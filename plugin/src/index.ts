@@ -47,7 +47,7 @@ const SYSTEM_PROMPT_TOKENS_EST = 6000; // Pi's prompt + tools for a fresh sub-ta
 
 const here = dirname(fileURLToPath(import.meta.url));
 const env = (name: string): string | undefined => (process.env[name] && process.env[name]!.length ? process.env[name] : undefined);
-const short = (m: string) => m.replace(/^amazon-bedrock\/global\.anthropic\.claude-/, "").replace(/^anthropic\/claude-/, "").replace(/^openrouter\//, "");
+const short = (m: string) => m.replace(/^amazon-bedrock\/global\.anthropic\.claude-/, "").replace(/^anthropic\/claude-/, "").replace(/^openrouter\//, "").replace(/^nvidia\//, "");
 
 function splitKey(key: string): [string, string] {
 	const i = key.indexOf("/");

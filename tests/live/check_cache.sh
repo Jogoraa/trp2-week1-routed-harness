@@ -4,13 +4,14 @@
 # provider-reported token counts per call (a cache read on calls 2-3 = caching works).
 # Runs inside copperline-pi-sandbox:1.8.0; the key comes from the git-ignored .env:
 #   set -a; . ./.env; set +a
+#   (for NVIDIA: PROVIDER=nvidia MODEL=nvidia/nemotron-3-ultra-550b-a55b and -e NVIDIA_API_KEY)
 #   MSYS_NO_PATHCONV=1 docker run --rm -e ANTHROPIC_API_KEY -e PROVIDER -e MODEL \
 #     -v "$PWD:/opt/copperline-router:ro" -v "$PWD/docs/evidence/cache-check:/out" \
 #     --entrypoint sh copperline-pi-sandbox:1.8.0 /opt/copperline-router/tests/live/check_cache.sh
 set -eu
 PROVIDER="${PROVIDER:-anthropic}"
 MODEL="${MODEL:-claude-haiku-5-5}"
-OUT="/out/$PROVIDER-$MODEL"; rm -rf "$OUT"; mkdir -p "$OUT"
+OUT="/out/$PROVIDER-$(echo "$MODEL" | tr / _)"; rm -rf "$OUT"; mkdir -p "$OUT"
 W="$(mktemp -d)"; cd "$W"
 export COPPERLINE_ROUTER=off COPPERLINE_TRACE_DIR="$OUT/trace" COPPERLINE_CONFIG=cache-check \
   COPPERLINE_TASK_ID=cache-check COPPERLINE_POLICY=/opt/copperline-router/policy/routing-policy.yaml

@@ -186,9 +186,12 @@ Per million tokens. Behaviours the responders rely on:
 - All Claude traffic goes to Anthropic's API with the default data location; `inference_geo`
   and data-residency rules are out of scope.
 - The free model's cache lifetime is assumed (300 s); it costs $0 either way.
-- The real pool in our runs uses one Anthropic organisation with prepaid credit and a free-tier
-  OpenRouter account (50 free requests a day). Copperline's OpenRouter account is assumed to
-  have bought credit (1,000 a day).
+- The real pool in our runs differs from Copperline's in one place: the cheap tier. Both run
+  the same model, Nemotron 3 Ultra. Copperline reaches it through OpenRouter, with an account
+  assumed to have bought credit (1,000 free requests a day). Our OpenRouter account allows 50 a
+  day, which we observed running out (SCN-02 rests on that). So from policy 1.4.0 our runs reach
+  the model through NVIDIA's own free API, and the world keeps Copperline on policy 1.3.0. The
+  Claude tiers are the same in both: one Anthropic organisation, prepaid credit in ours.
 - Earlier drafts of this world (before 2026-12-07 18:00 UTC) put the Claude tiers on Amazon
   Bedrock. We moved them to Anthropic's API when no AWS account was available for our runs, so
   the world matches what we can observe.

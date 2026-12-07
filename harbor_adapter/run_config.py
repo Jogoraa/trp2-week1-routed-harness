@@ -5,7 +5,7 @@
 
 Configurations (see README.md):
   A  Pi pinned to the strongest model (anthropic/claude-sonnet-5-5), default effort; plugin as observer
-  B  Pi pinned to the cheapest model (openrouter/nvidia/nemotron-3-ultra-550b-a55b:free); plugin as observer
+  B  Pi pinned to the cheapest model (nvidia/nvidia/nemotron-3-ultra-550b-a55b, NVIDIA's free API); plugin as observer
   C  pi-jev-router - not run (no TypeSafe/Jev credentials), see KNOWN_GAPS.md
   D  Pi with the router, engine 1 (rules, no LLM)
   E  Pi with the router, engine 2 (llm-judge on Claude Haiku 5.5)
@@ -40,12 +40,12 @@ DEFAULTS: dict[str, str] = {}
 CONFIGS: dict[str, dict] = {
     "A": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "anthropic/claude-sonnet-5-5", "env": {"COPPERLINE_ROUTER": "off"},
           "keys": ("ANTHROPIC_API_KEY",)},
-    "B": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free", "env": {"COPPERLINE_ROUTER": "off"},
-          "keys": ("OPENROUTER_API_KEY",)},
+    "B": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b", "env": {"COPPERLINE_ROUTER": "off"},
+          "keys": ("NVIDIA_API_KEY",)},
     "D": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "anthropic/copperline-router", "env": {"COPPERLINE_ENGINE": "rules"},
-          "keys": ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY")},
+          "keys": ("ANTHROPIC_API_KEY", "NVIDIA_API_KEY")},
     "E": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "anthropic/copperline-router", "env": {"COPPERLINE_ENGINE": "llm"},
-          "keys": ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY")},
+          "keys": ("ANTHROPIC_API_KEY", "NVIDIA_API_KEY")},
     "F": {"agent": "terminus-2", "model": "anthropic/claude-sonnet-5-5", "env": {}, "keys": ("ANTHROPIC_API_KEY",)},
     # Smoke configs: free OpenRouter models, capped turns. Mechanics checks only, never reported.
     "S1": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -57,7 +57,7 @@ CONFIGS: dict[str, dict] = {
 }
 
 # Provider keys: only those listed in a configuration's "keys" pass through.
-PROVIDER_KEYS = ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "MINIMAX_API_KEY", "OPENAI_API_KEY",
+PROVIDER_KEYS = ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "NVIDIA_API_KEY", "NVIDIA_NIM_API_KEY", "MINIMAX_API_KEY", "OPENAI_API_KEY",
                  "AWS_BEARER_TOKEN_BEDROCK", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
                  "AWS_PROFILE", "AWS_REGION", "AWS_DEFAULT_REGION")
 STRIP = PROVIDER_KEYS + ("ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL",

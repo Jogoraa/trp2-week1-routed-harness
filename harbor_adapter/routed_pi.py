@@ -11,7 +11,8 @@ What it adds to harbor.agents.installed.pi.Pi (Harbor 0.28.0):
   * build_cli_flags(): appends --extension /opt/copperline-router/plugin/src/index.ts,
     so the plugin loads in every configuration. A and B run it with
     COPPERLINE_ROUTER=off: a pinned observer that only writes records and receipts.
-  * extra env: forwards OPENROUTER_API_KEY when run_config.py lets it through (Harbor
+  * extra env: forwards NVIDIA_API_KEY (and OPENROUTER_API_KEY for the smoke configs)
+    when run_config.py lets it through (Harbor
     forwards the key of the selected model's provider itself),
     the router settings, the trace directory (/logs/agent/copperline, which Harbor
     syncs to jobs/<job>/<trial>/agent/copperline) and the task id.
@@ -35,8 +36,9 @@ REMOTE = PurePosixPath("/opt/copperline-router")
 EXTENSION = REMOTE / "plugin" / "src" / "index.ts"
 
 # Keys the router may need besides the selected model's own (which Harbor forwards):
-# the routed configurations call OpenRouter's free model for the cheap tier.
-FORWARD_FROM_HOST = ("OPENROUTER_API_KEY",)
+# the routed configurations call NVIDIA's free API for the cheap tier (policy 1.4.0);
+# the smoke configurations S1/S2 still use OpenRouter's free models.
+FORWARD_FROM_HOST = ("NVIDIA_API_KEY", "OPENROUTER_API_KEY")
 INSTALL_ATTEMPTS = 3
 
 

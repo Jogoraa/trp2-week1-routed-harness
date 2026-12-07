@@ -29,6 +29,7 @@ it ourselves. Aliases match the tags in the world and scenario files. Full refer
 | Context windows: Sonnet 5.5 and Haiku 5.5 on Anthropic's API, 1M tokens in Pi's catalog | WORLD §6 | Pi catalog | - |
 | Floors match path prefixes from a fixed list; rules engine keyword scoring; step-up/down and no-switch rules | SCN-01, SCN-04 | This repository: `policy/routing-policy.yaml`, `plugin/src/policy.ts`, `plugin/src/engines/rules.ts`, `plugin/src/features.ts` | Smoke run `billing-rules-on` (floor held strong against cheap advice) |
 | Direct requests are logged without usage | SCN-03 | This repository: `plugin/src/index.ts` (`route()`, direct branch); KNOWN_GAPS.md | - |
+| Our cheap tier from policy 1.4.0: Nemotron 3 Ultra on NVIDIA's API (`integrate.api.nvidia.com`, provider `nvidia` in Pi, key `NVIDIA_API_KEY`, $0 in Pi's catalog). Sign-up enrols the user in the NVIDIA Developer Program "to access NIM for development and testing"; rate limits are not stated on the pages read | WORLD §6 (our pool, not Copperline's) | Pi catalog; Pi providers; NVIDIA API quickstart; NVIDIA NIM FAQ; Harbor source (`PROVIDERS["nvidia"]`) | Live check pending (key not yet issued) |
 | Harbor passes `ANTHROPIC_API_KEY` into the agent container for `anthropic/…` models | WORLD §4 (agent CI) | Harbor source (`agent_auth_resolution.py`, `PROVIDERS["anthropic"]`) | To be observed in the first Anthropic Harbor run |
 | Harbor's Pi install can fail transiently and is reported as `NonZeroAgentExitCodeError` | WORLD §4 (agent CI) | Harbor source `harbor/agents/installed/pi.py` | `docs/evidence/harbor/S1-attempt1-install-failed/`, `docs/evidence/harbor/pi-install-repro.txt` |
 
@@ -64,6 +65,12 @@ move to Anthropic's API (see `PREDICTIONS.md`, revision of 2026-12-07).
   https://platform.claude.com/docs/en/api/errors, opened 2026-12-07.
 - **Anthropic usage report**: Anthropic, Usage and Cost API,
   https://platform.claude.com/docs/en/manage-claude/usage-cost-api, opened 2026-12-07.
+- **Pi providers**: `docs/providers.md` in `@earendil-works/pi-coding-agent@1.8.0` (key
+  variables per provider, e.g. `NVIDIA_API_KEY`).
+- **NVIDIA API quickstart**: NVIDIA, API Catalog Quickstart Guide,
+  https://docs.api.nvidia.com/nim/docs/api-quickstart, opened 2026-12-07.
+- **NVIDIA NIM FAQ**: NVIDIA, General FAQ, https://docs.api.nvidia.com/nim/docs/product, opened
+  2026-12-07.
 - **Gateway free-tier limits**: OpenRouter, Credit Limits and Rate Limits,
   https://openrouter.ai/docs/api_reference/limits, opened 2026-12-07 (saved copy outside the
   repository).

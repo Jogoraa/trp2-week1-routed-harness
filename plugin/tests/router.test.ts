@@ -34,8 +34,8 @@ const estimator = (f: SessionFeatures) => (from: Choice | null, to: Choice) => e
 const cheapAdvice = (confidence = 0.99) => ({ engine: "test", tier: "cheap" as const, effort: "low" as const, confidence, rationale: "injected", latencyMs: 0, costUsd: 0 });
 
 test("policy file loads and validates", () => {
-	assert.equal(policy.version, "1.3.0");
-	assert.equal(policy.tiers.cheap.model, "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free");
+	assert.equal(policy.version, "1.4.0");
+	assert.equal(policy.tiers.cheap.model, "nvidia/nvidia/nemotron-3-ultra-550b-a55b");
 	assert.equal(policy.tiers.strong.model, "anthropic/claude-sonnet-5-5");
 	assert.equal(policy.tiers.mid.model, "anthropic/claude-haiku-5-5");
 	assert.equal(policy.pinned_model, "anthropic/claude-sonnet-5-5");

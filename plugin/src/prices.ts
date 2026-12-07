@@ -19,6 +19,9 @@
 //    OpenRouter; limited to 20 requests a minute and 50 a day on an account that
 //    has never bought credit ("Gateway free-tier limits"). Cache lifetime unknown;
 //    300 s assumed (it does not change the $0 estimates).
+//  - NVIDIA's API (provider `nvidia`, integrate.api.nvidia.com): the Developer
+//    Program's free access; $0 per token in Pi's catalog. Used for the cheap tier
+//    from policy 1.4.0. Cache lifetime unknown; 300 s assumed ($0 either way).
 
 import type { Price, PriceTier } from "./types.ts";
 
@@ -50,6 +53,10 @@ export const FALLBACK_PRICES: Record<string, Omit<Price, "model">> = {
 		input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125, cacheTtlSec: 300,
 		tiers: [{ inputTokensAbove: 100_000, input: 0.5, output: 2.5, cacheRead: 0.05, cacheWrite: 0.625 }],
 		effortChangeKeepsCache: false, source: "fallback: Pi catalog (Bedrock global profile) 2026-12-07",
+	},
+	"nvidia/nvidia/nemotron-3-ultra-550b-a55b": {
+		input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cacheTtlSec: 300,
+		effortChangeKeepsCache: false, source: "fallback: NVIDIA API (Developer Program), $0 per token",
 	},
 	"openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
 		input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cacheTtlSec: 300,

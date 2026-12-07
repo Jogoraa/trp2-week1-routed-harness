@@ -117,7 +117,7 @@ export function receiptText(r: Receipt): string {
 }
 
 function short(model: string): string {
-	return model.replace(/^amazon-bedrock\/global\.anthropic\.claude-/, "").replace(/^anthropic\/claude-/, "").replace(/^openrouter\//, "");
+	return model.replace(/^amazon-bedrock\/global\.anthropic\.claude-/, "").replace(/^anthropic\/claude-/, "").replace(/^openrouter\//, "").replace(/^nvidia\//, "");
 }
 
 /** Plain words for one decision, for /route. */
