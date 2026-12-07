@@ -31,3 +31,11 @@ Note: the tuning tasks are all Python; the held-out window spans Go, Java, Pytho
 | 18 | `nolar__kopf-1225` | 2026-01-30 | 4 | 34 | no | no |
 | 19 | `mempalace__mempalace-1004` | 2026-04-18 | 2 | 68 | no | no |
 | 20 | `packit__packit-2684` | 2026-02-10 | 3 | 29 | no | no |
+
+## Tuning log
+
+- **2026-12-07, offline, no model calls.** `eval/score_tasks.ts` ran the rules engine and the
+  floors on each task's `instruction.md` (what Pi receives as the first message). Result in
+  `eval/tuning-first-call.md`: first calls 7 strong, 7 mid, 6 cheap; no floor fired. It also
+  showed the hard keyword "race" matching inside "Traceback" (FAILURES.md F-05); keywords now
+  match at word starts. The split stayed 7/7/6.

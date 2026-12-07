@@ -31,6 +31,11 @@ const HARD = ["race", "concurren", "thread", "async", "deadlock", "leak", "perfo
 const EASY = ["typo", "docstring", "documentation", "readme", "rename", "deprecat", "error message", "log message",
 	"add a parameter", "add an option", "default value", "spelling"];
 
+/** Keyword at the start of a word ("race" in "race condition", not in "Traceback"). */
+function startsWord(text: string, k: string): boolean {
+	return new RegExp("\\b" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(text);
+}
+
 const TEST_CMD = /\b(pytest|py\.test|tox|nox|unittest|go test|cargo test|npm (run )?test|yarn test|pnpm test|jest|vitest|mvn( -\S+)* test|gradle(w)? test|\.\/gradlew test|make test|phpunit|rspec|ctest)\b/;
 
 export function textOf(m: Msg): string {
@@ -174,8 +179,8 @@ export function computeFeatures(messages: readonly Msg[], opts: FeatureOptions):
 		taskPathsMentioned: paths.size,
 		taskHasTraceback: /Traceback \(most recent call last\)|panic:|Exception in thread|at [\w.$]+\([\w.]+:\d+\)|^\s+File ".*", line \d+/m.test(task),
 		taskCodeBlocks: Math.floor((task.match(/```/g) ?? []).length / 2),
-		taskHardKeywords: HARD.filter((k) => lower.includes(k)),
-		taskEasyKeywords: EASY.filter((k) => lower.includes(k)),
+		taskHardKeywords: HARD.filter((k) => startsWord(lower, k)),
+		taskEasyKeywords: EASY.filter((k) => startsWord(lower, k)),
 		calls: callIdx,
 		callsSinceAnchor: Math.max(0, callIdx - opts.anchorCall),
 		failedCommandsInARow: failedInARow,

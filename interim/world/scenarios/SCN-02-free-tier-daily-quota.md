@@ -105,5 +105,6 @@ reaches its limit mid-afternoon Toronto time, and OpenRouter refuses free-model 
 
 **As a test case for the plugin.** The unit test "daily free quota moves up and the tier is
 avoided" uses the refusal text observed on 2026-12-07; the live run is in
-`docs/evidence/free-quota-live/`. Still to add: a sub-task started on the cheap tier after the
-limit (today it fails; after the fix the child should start on mid).
+`docs/evidence/free-quota-live/`. The unit test "a sub-task started after the parent saw a daily
+refusal skips the refused tier" shows both sides: with the parent's refusal the child starts on
+mid; without it the child starts on cheap, which is this scenario's gap.

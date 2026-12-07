@@ -262,3 +262,22 @@ test("provider refusal on the top tier stays (nothing higher to move to)", () =>
 	assert.equal(d.choice.tier, "strong");
 	assert.equal(d.rule, "provider_error:at_top");
 });
+
+test("task keywords match at word starts: a traceback is not a race", () => {
+	const f = (text: string) => computeFeatures([{ role: "user", content: [{ type: "text", text }] as never }], { anchorCall: 0, now: 0 });
+	assert.deepEqual(f("Traceback (most recent call last): boom").taskHardKeywords, []);
+	assert.deepEqual(f("There is a race condition in the scheduler").taskHardKeywords, ["race"]);
+	assert.deepEqual(f("Concurrency bug when threading").taskHardKeywords, ["concurren", "thread"]);
+});
+
+test("a sub-task started after the parent saw a daily refusal skips the refused tier", () => {
+	// Mirrors index.ts `delegate`: the child decision gets the parent's floor and unavailable tiers.
+	const f = features({ calls: 0 });
+	const state = { ...initialState(), unavailableTiers: ["cheap" as const] };
+	const d = decide(policy, { reason: "subtask", level: "subtask", previous: null, advice: cheapAdvice(), features: f, state, estimate: estimator(f) });
+	assert.equal(d.choice.tier, "mid");
+	assert.match(d.rule, /avoid_unavailable/);
+	// Without a refusal seen by the parent, the same advice starts the child on cheap (the SCN-02 gap).
+	const d0 = decide(policy, { reason: "subtask", level: "subtask", previous: null, advice: cheapAdvice(), features: f, state: initialState(), estimate: estimator(f) });
+	assert.equal(d0.choice.tier, "cheap");
+});
