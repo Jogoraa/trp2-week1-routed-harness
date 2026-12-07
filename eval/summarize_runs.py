@@ -2,6 +2,7 @@
 
     python -I eval/summarize_runs.py                 # batch runs: runs/tuning-<config>-<task>
     python -I eval/summarize_runs.py --prefix tuning-A-first --prefix tuning-B-first
+    python -I eval/summarize_runs.py --split heldout --json eval/heldout-rows.json
 
 Every cost appears twice, as the brief requires:
   * at the prices paid: the plugin's receipt (`cost_usd`); for F (terminus-2, no plugin) Harbor's
@@ -15,8 +16,18 @@ A third figure, standalone (ESTIMATE), prices each trial as if no other trial ha
 provider's cache. Anthropic shares a cache between requests with the same prefix for 5 minutes, so
 trials of one task that start within 5 minutes of each other (A x3 above all) read each other's
 system prompt, tools and even identical early turns. Cache reads beyond what the trial itself had
-written are repriced as cache writes. On task 1 this was 3,204 to 4,119+ tokens a call for the
-second and third A trials (runs/tuning-A-a2aproject__a2a-python-682_interface).
+sent before are repriced as cache writes. On task 1 this was 3,204 and 4,513 tokens for the second
+and third A trials (runs/tuning-A-a2aproject__a2a-python-682_interface).
+
+The second table has the other figures the brief asks for per configuration: cost per passed task
+split into cached input, uncached input (cache writes included) and output, plus the llm-judge's
+calls; cache hit rate (cache-read tokens / all prompt tokens); latency per LLM call (median and
+90th percentile, successful calls); wall-clock per task (Harbor's agent execution, which includes
+the plugin's decision time); the plugin's own decision time; and switches.
+For F, per-call latency is terminus-2's `api_request_times_msec`; its cost split is derived from
+Harbor's token counts at Sonnet 5.5's prices (cache writes cannot be told apart, so they count as
+uncached input).
+
 A trial whose Pi session ended on a provider or network error is reported apart and not counted
 in pass rates (it is rerun). A trial with a Harbor exception is counted as reported by Harbor and
 flagged.
@@ -36,10 +47,11 @@ JOB = re.compile(r"^(tuning|heldout)-([A-Z][0-9]?)-(.+)$")
 # USD per million tokens: Pi 1.8.0's catalog, the same figures as plugin/src/prices.ts. Only the
 # models with a paid cache matter here; NVIDIA's free endpoint costs 0 either way.
 PRICES = {
-    "anthropic/claude-sonnet-5-5": [(0, {"cacheRead": 0.1, "cacheWrite": 2.5})],
-    "anthropic/claude-haiku-5-5": [(0, {"cacheRead": 0.01, "cacheWrite": 0.125}),
-                                   (100_000, {"cacheRead": 0.05, "cacheWrite": 0.625})],
+    "anthropic/claude-sonnet-5-5": [(0, {"input": 2, "output": 10, "cacheRead": 0.1, "cacheWrite": 2.5})],
+    "anthropic/claude-haiku-5-5": [(0, {"input": 0.1, "output": 0.5, "cacheRead": 0.01, "cacheWrite": 0.125}),
+                                   (100_000, {"input": 0.5, "output": 2.5, "cacheRead": 0.05, "cacheWrite": 0.625})],
 }
+SONNET = PRICES["anthropic/claude-sonnet-5-5"][0][1]
 CACHE_TTL_S = 300
 
 
@@ -48,6 +60,23 @@ def load(p: Path):
         return json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+
+
+def seconds(span: dict | None) -> float | None:
+    if not span or not span.get("started_at") or not span.get("finished_at"):
+        return None
+    a = datetime.fromisoformat(span["started_at"].replace("Z", "+00:00"))
+    b = datetime.fromisoformat(span["finished_at"].replace("Z", "+00:00"))
+    return (b - a).total_seconds()
+
+
+def pct(values: list[float], q: float) -> float | None:
+    """Nearest-rank percentile (q in 0..100)."""
+    if not values:
+        return None
+    v = sorted(values)
+    k = max(0, min(len(v) - 1, int(-(-q * len(v) // 100)) - 1))
+    return v[k]
 
 
 def cross_trial_reads(records: list[dict]) -> tuple[int, float]:
@@ -84,7 +113,8 @@ def trial_row(job: str, cfg: str, tdir: Path) -> dict:
     rewards = (res.get("verifier_result") or {}).get("rewards") or {}
     reward = rewards.get("reward")
     exc = (res.get("exception_info") or {}).get("exception_type")
-    harbor_cost = ((res.get("agent_result") or {}).get("cost_usd")) or 0.0
+    ar = res.get("agent_result") or {}
+    harbor_cost = ar.get("cost_usd") or 0.0
     rec = load(tdir / "agent" / "copperline" / "receipt.json")
     ended_error = None
     records: list[dict] = []
@@ -96,26 +126,55 @@ def trial_row(job: str, cfg: str, tdir: Path) -> dict:
             if a.get("stopReason") == "error":
                 ended_error = (a.get("errorMessage") or "")[:100]
     cross_tokens, cross_extra = cross_trial_reads(records)
-    paid = rec["cost_usd"] if rec else harbor_cost
-    sonnet = rec["pinned_estimate"]["cost_usd"] if rec else harbor_cost
+
+    prompt_tokens = cached_tokens = 0
+    latencies_ms: list[float] = []
+    if rec:
+        paid = rec["cost_usd"]
+        sonnet = rec["pinned_estimate"]["cost_usd"]
+        split = dict(rec.get("cost_split_usd") or {})
+        for r in records:
+            a = r.get("actual") or {}
+            if not a:
+                continue
+            prompt_tokens += (a.get("input") or 0) + (a.get("cacheRead") or 0) + (a.get("cacheWrite") or 0)
+            cached_tokens += a.get("cacheRead") or 0
+            if a.get("stopReason") != "error" and a.get("durationMs") is not None:
+                latencies_ms.append(float(a["durationMs"]))
+    else:  # F: terminus-2 has no plugin; Harbor's counts at Sonnet 5.5's prices
+        paid = sonnet = harbor_cost
+        prompt_tokens = ar.get("n_input_tokens") or 0
+        cached_tokens = ar.get("n_cache_tokens") or 0
+        cached = cached_tokens * SONNET["cacheRead"] / 1e6
+        output = (ar.get("n_output_tokens") or 0) * SONNET["output"] / 1e6
+        split = {"cached_input": cached, "uncached_input": max(0.0, harbor_cost - cached - output),
+                 "output": output, "engine": 0.0}
+        latencies_ms = [float(x) for x in ((ar.get("metadata") or {}).get("api_request_times_msec") or [])]
     mix = ", ".join(f"{m['model'].split('/')[-1]} {m['calls']}" for m in (rec or {}).get("model_mix", []))
     return {
         "job": job, "config": cfg, "trial": tdir.name, "task": res.get("task_name", "").split("/")[-1],
         "reward": reward, "exception": exc, "ended_on_error": ended_error,
-        "cost_paid_usd": round(paid, 6), "cost_at_sonnet_usd_estimate": round(sonnet, 6),
+        "cost_paid_usd": round(paid, 6),
         "cost_standalone_usd_estimate": round(paid + cross_extra, 6),
+        "cost_at_sonnet_usd_estimate": round(sonnet, 6),
         "cross_trial_cache_read_tokens": cross_tokens,
         "harbor_cost_usd": round(harbor_cost, 6),
-        "calls": (rec or {}).get("calls"), "failed_calls": (rec or {}).get("failed_calls"),
+        "cost_split_usd": {k: round(v, 6) for k, v in split.items()},
+        "prompt_tokens": prompt_tokens, "cache_read_tokens": cached_tokens,
+        "latencies_ms": [round(x) for x in latencies_ms],
+        "agent_wall_clock_s": seconds(res.get("agent_execution")),
+        "decide_ms_total": (rec or {}).get("decide_ms_total"),
+        "calls": (rec or {}).get("calls", len(latencies_ms) or None), "failed_calls": (rec or {}).get("failed_calls"),
         "model_switches": (rec or {}).get("model_switches"), "effort_changes": (rec or {}).get("effort_changes"),
-        "cache_hit_rate": (rec or {}).get("cache_hit_rate"), "model_mix": mix,
-        "wall_clock_s": (rec or {}).get("wall_clock_s"),
+        "cache_hit_rate": (rec or {}).get("cache_hit_rate", round(cached_tokens / prompt_tokens, 4) if prompt_tokens else None),
+        "model_mix": mix or "claude-sonnet-5-5 (terminus-2)",
     }
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--prefix", action="append", help="job-name prefixes to include (default: batch jobs)")
+    ap.add_argument("--split", default=None, choices=["tuning", "heldout"])
     ap.add_argument("--json", default=None, help="also write the rows to this file")
     a = ap.parse_args()
 
@@ -123,6 +182,8 @@ def main() -> int:
     for jdir in sorted((REPO / "runs").iterdir()):
         m = JOB.match(jdir.name)
         if not m or not jdir.is_dir():
+            continue
+        if a.split and m.group(1) != a.split:
             continue
         if a.prefix and not any(jdir.name.startswith(p) for p in a.prefix):
             continue
@@ -141,7 +202,9 @@ def main() -> int:
               f"{r['cross_trial_cache_read_tokens']:,} | {r['calls']} ({r['failed_calls']}) | {r['model_switches']} | "
               f"{r['model_mix']} | {flags} |")
 
-    agg = defaultdict(lambda: {"n": 0, "scored": 0, "passed": 0, "paid": 0.0, "standalone": 0.0, "sonnet": 0.0, "errors": 0, "switches": 0})
+    agg: dict[str, dict] = defaultdict(lambda: {
+        "n": 0, "scored": 0, "passed": 0, "paid": 0.0, "standalone": 0.0, "sonnet": 0.0, "errors": 0,
+        "switches": 0, "split": defaultdict(float), "prompt": 0, "cached": 0, "lat": [], "wall": [], "decide": []})
     for r in rows:
         g = agg[r["config"]]
         g["n"] += 1
@@ -149,11 +212,24 @@ def main() -> int:
         g["sonnet"] += r["cost_at_sonnet_usd_estimate"]
         g["standalone"] += r["cost_standalone_usd_estimate"]
         g["switches"] += r["model_switches"] or 0
+        for k, v in r["cost_split_usd"].items():
+            g["split"][k] += v
+        g["prompt"] += r["prompt_tokens"]
+        g["cached"] += r["cache_read_tokens"]
+        g["lat"] += r["latencies_ms"]
+        if r["agent_wall_clock_s"] is not None:
+            g["wall"].append(r["agent_wall_clock_s"])
+        if r["decide_ms_total"] is not None:
+            g["decide"].append(r["decide_ms_total"])
         if r["ended_on_error"]:
             g["errors"] += 1
             continue
         g["scored"] += 1
         g["passed"] += 1 if (r["reward"] or 0) >= 1 else 0
+
+    def f4(x: float | None) -> str:
+        return "-" if x is None or x != x else f"{x:.4f}"
+
     print()
     print("| Config | Trials | Scored | Passed | Pass rate | Paid, total ($) | Paid per scored trial ($) | Paid per pass ($) | Standalone, total ($, ESTIMATE) | At Sonnet 5.5, total ($, ESTIMATE) | Ended on error | Model switches |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|")
@@ -163,7 +239,22 @@ def main() -> int:
         per = g["paid"] / g["scored"] if g["scored"] else 0
         per_pass = g["paid"] / g["passed"] if g["passed"] else float("nan")
         print(f"| {cfg} | {g['n']} | {g['scored']} | {g['passed']} | {rate:.0%} | {g['paid']:.4f} | {per:.4f} | "
-              f"{per_pass:.4f} | {g['standalone']:.4f} | {g['sonnet']:.4f} | {g['errors']} | {g['switches']} |")
+              f"{f4(per_pass)} | {g['standalone']:.4f} | {g['sonnet']:.4f} | {g['errors']} | {g['switches']} |")
+
+    print()
+    print("| Config | Per pass: cached input ($) | Per pass: uncached input ($) | Per pass: output ($) | Per pass: llm-judge ($) | Cache hit rate | LLM call latency median / p90 (s) | Agent wall-clock per task median / p90 (s) | Plugin decision time per task, mean (ms) | Switches per trial |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
+    for cfg in sorted(agg):
+        g = agg[cfg]
+        p = g["passed"] or float("nan")
+        s = g["split"]
+        hit = g["cached"] / g["prompt"] if g["prompt"] else None
+        lat = f"{pct(g['lat'], 50) / 1000:.1f} / {pct(g['lat'], 90) / 1000:.1f}" if g["lat"] else "-"
+        wall = f"{pct(g['wall'], 50):.0f} / {pct(g['wall'], 90):.0f}" if g["wall"] else "-"
+        decide = f"{sum(g['decide']) / len(g['decide']):.0f}" if g["decide"] else "-"
+        print(f"| {cfg} | {f4(s['cached_input'] / p)} | {f4(s['uncached_input'] / p)} | {f4(s['output'] / p)} | "
+              f"{f4(s['engine'] / p)} | {'-' if hit is None else f'{hit:.1%}'} | {lat} | {wall} | {decide} | "
+              f"{g['switches'] / g['n']:.2f} |")
     if a.json:
         Path(a.json).write_text(json.dumps(rows, indent=1), encoding="utf-8")
     return 0
