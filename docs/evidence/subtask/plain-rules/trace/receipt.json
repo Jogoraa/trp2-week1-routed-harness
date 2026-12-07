@@ -1,0 +1,36 @@
+{
+  "config": "subtask-demo-rules",
+  "task_id": "subtask-demo-plain",
+  "policy_version": "1.4.1",
+  "engine": "rules",
+  "routing": "on",
+  "calls": 6,
+  "failed_calls": 0,
+  "subtasks": 1,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 6,
+      "prompt_tokens": 24958,
+      "output_tokens": 1831,
+      "cost_usd": 0.002093
+    }
+  ],
+  "cost_usd": 0.002093,
+  "cost_split_usd": {
+    "cached_input": 0.000169,
+    "uncached_input": 0.001009,
+    "output": 0.000916,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.6764,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.040164,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 55,
+  "wall_clock_s": 31
+}

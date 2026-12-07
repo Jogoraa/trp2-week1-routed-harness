@@ -1,0 +1,36 @@
+{
+  "config": "subtask-demo-rules",
+  "task_id": "subtask-demo-billing",
+  "policy_version": "1.4.1",
+  "engine": "rules",
+  "routing": "on",
+  "calls": 5,
+  "failed_calls": 0,
+  "subtasks": 1,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-sonnet-5-5",
+      "calls": 5,
+      "prompt_tokens": 24233,
+      "output_tokens": 1594,
+      "cost_usd": 0.033592
+    }
+  ],
+  "cost_usd": 0.033592,
+  "cost_split_usd": {
+    "cached_input": 0.001788,
+    "uncached_input": 0.015864,
+    "output": 0.01594,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.738,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.033582,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 69,
+  "wall_clock_s": 36
+}

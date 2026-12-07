@@ -1,0 +1,10 @@
+Copperline router receipt - subtask-demo-plain
+  routing on | engine rules | policy v1.4.1
+  6 model calls, 1 sub-tasks, 0 model switches, 0 effort changes
+  model mix:
+    anthropic/claude-haiku-5-5            6 calls  $0.0021
+  cost: $0.0021  (cached input $0.0002, uncached input $0.0010, output $0.0009, decision engine $0.0000)
+  cache hit rate: 67.6%
+  pinned to anthropic/claude-sonnet-5-5: ~$0.0402  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 55 ms | task wall clock 31 s
+  turn routing off: /route off

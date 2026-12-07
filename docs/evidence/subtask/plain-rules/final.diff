@@ -1,0 +1,46 @@
+diff --git a/tests/__pycache__/__init__.cpython-311.pyc b/tests/__pycache__/__init__.cpython-311.pyc
+new file mode 100644
+index 0000000..a2786f0
+Binary files /dev/null and b/tests/__pycache__/__init__.cpython-311.pyc differ
+diff --git a/tests/__pycache__/test_words.cpython-311.pyc b/tests/__pycache__/test_words.cpython-311.pyc
+new file mode 100644
+index 0000000..bf2352e
+Binary files /dev/null and b/tests/__pycache__/test_words.cpython-311.pyc differ
+diff --git a/tests/test_words.py b/tests/test_words.py
+new file mode 100644
+index 0000000..035adc9
+--- /dev/null
++++ b/tests/test_words.py
+@@ -0,0 +1,15 @@
++import unittest
++
++from textutil.words import count_words
++
++
++class TestCountWords(unittest.TestCase):
++    def test_collapses_extra_whitespace(self):
++        self.assertEqual(count_words("  two   words "), 2)
++
++    def test_empty_string(self):
++        self.assertEqual(count_words(""), 0)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/textutil/__pycache__/__init__.cpython-311.pyc b/textutil/__pycache__/__init__.cpython-311.pyc
+new file mode 100644
+index 0000000..6d7b00e
+Binary files /dev/null and b/textutil/__pycache__/__init__.cpython-311.pyc differ
+diff --git a/textutil/__pycache__/words.cpython-311.pyc b/textutil/__pycache__/words.cpython-311.pyc
+new file mode 100644
+index 0000000..aedd6fe
+Binary files /dev/null and b/textutil/__pycache__/words.cpython-311.pyc differ
+diff --git a/textutil/words.py b/textutil/words.py
+index 386a07e..e89a7a0 100644
+--- a/textutil/words.py
++++ b/textutil/words.py
+@@ -1,3 +1,3 @@
+ def count_words(s):
+     """Number of whitespace-separated words in s."""
+-    return len(s.split(" "))
++    return len(s.split())

@@ -29,7 +29,7 @@ Advice names a tier, never a model (`engines/llm.ts:64`). The engine is asked on
 | Sub-task: the `delegate` tool (`index.ts:445-522`) | A written spec (`subtask.ts:20-33`) plus Pi's own prompt and tools; no parent history. The child runs with `--no-extensions`, so without the router (`subtask.ts:71-74`) | A cold cache. Engine advice on the spec, else cheap; the parent's floor holds (`policy.ts:212-216`, `index.ts:485`). One record (`index.ts:495-514`) |
 | Direct, e.g. a compaction summary (`index.ts:256-262`) | Whatever Pi sends | One mid-tier call, logged without usage |
 
-No run in `runs/` has called `delegate` yet; this level has unit tests only.
+No graded run has called `delegate` yet. Two live sandbox runs did (`docs/evidence/subtask/`): the child ran on the tier the policy chose from the spec, and a parent's payments floor held in its sub-task.
 
 ## 3. The switch-cost model
 
