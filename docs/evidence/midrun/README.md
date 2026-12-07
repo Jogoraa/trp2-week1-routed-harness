@@ -57,6 +57,8 @@ The raw Pi JSON stream is in [`pi-output-openrouter-free.jsonl`](pi-output-openr
    stayed on the first model. Fixed by splitting on the first `/` only; the fourth run is the
    one reported above.
 
-Limit: tested with OpenRouter (OpenAI-completions API). The Anthropic path will be re-checked
-from the first real Harbor run's traces (each decision record stores the model that actually
-answered).
+Limit: tested with OpenRouter (OpenAI-completions API); `setModel` itself was not re-run on
+Anthropic's API. The router does not use `setModel`: it chooses through `route()` before every
+request. In the tuning runs to 2026-12-07 23:40 UTC, all 200 successful routed calls were
+answered by the model `route()` chose, on Anthropic's API and on NVIDIA's (each decision
+record's `actual.provider/model` against `chosen.model`).

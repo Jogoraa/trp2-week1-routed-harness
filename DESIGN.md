@@ -68,4 +68,4 @@ A compaction rewrites the prefix, so the next call misses every model's cache. T
 
 Finding for Pi 1.8.0: `pi.setModel()` called while the agent loop runs takes effect at the next LLM call of the same run (`docs/evidence/midrun/README.md`). A probe extension (`tests/midrun/midrun-probe.ts`, run in the sandbox container by `tests/midrun/run_probe.sh`) calls it from `tool_execution_end` and logs the model of every payload and answer. On two free OpenRouter models, the turn after `setModel` (48 ms later) went to and was answered by the new model.
 
-All 171 successful routed calls in `runs/` so far were answered by the model `route()` chose.
+All 200 successful routed calls in `runs/` by 2026-12-07 23:40 UTC were answered by the model `route()` chose.
