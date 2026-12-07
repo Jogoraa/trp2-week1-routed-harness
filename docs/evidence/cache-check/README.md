@@ -81,3 +81,39 @@ Two further facts from attempt 4:
 
 F-07 is therefore partly fixed. The first-call estimate went from 28 to 1,272 against about
 2,350; what remains is listed in `FAILURES.md`. Attempts 3 and 4 cost $0.0004 together.
+
+## NVIDIA's API (cheap tier from policy 1.4.0): 2026-12-07 19:10–19:25 UTC
+
+The model is `nvidia/nemotron-3-ultra-550b-a55b` on `integrate.api.nvidia.com`, with a free
+NVIDIA Developer Program key. The key was replaced once by the user; both keys worked.
+
+**Direct requests** (Node `fetch` in the sandbox, "Reply with the single word OK.",
+`max_tokens` 300):
+
+| When (UTC) | Key | Status | Latency | Usage |
+|---|---|---|---|---|
+| 19:11 | first | 200 | 39.0 s | 23 prompt, 14 completion (11 reasoning) |
+| ~19:24 | second | 200 | **141.0 s** | answered "OK" |
+| ~19:24 | second | 200 | 16.7 s | answered "OK" |
+
+- Response headers: `nvcf-reqid`, `nvcf-status: fulfilled`, `x-request-id`, content headers.
+  **No rate-limit headers**, so the limits are still unknown (SOURCES: not stated on the pages
+  read).
+- Latency is high and uneven, worst on the first request after a pause. Harbor gives each
+  SWE-rebench task 3,000 s for the agent (`task.toml`), so slow calls can run a pinned-NVIDIA
+  trial (config B) out of time.
+
+**Pi run** (`nvidia-nvidia_nemotron-3-ultra-550b-a55b/`, `tests/live/check_cache.sh`,
+19:13 UTC, first key):
+
+| Call | Uncached input | Cache read | Output | Duration | Stop |
+|---|---|---|---|---|---|
+| 1 | 1,563 | 0 | 71 | 78.1 s | toolUse |
+| 2 | 1,658 | 0 | 23 | 15.3 s | stop |
+
+- Pi works with the `nvidia` provider. The model ran both commands in one turn, so there were
+  two calls.
+- No cache reads were reported, so the prompt is processed afresh each call. It costs $0, but it
+  is a reason for the latency.
+- Pi's prompt here was about 1,560 tokens against about 2,350 on Anthropic. Tokenizers and tool
+  formats differ.

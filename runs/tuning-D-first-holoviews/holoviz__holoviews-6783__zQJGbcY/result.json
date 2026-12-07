@@ -1,0 +1,143 @@
+{
+    "schema_version": 1,
+    "id": "07598427-6ed3-487f-8fd0-62d1f1a27e3f",
+    "task_name": "swe-rebench/holoviz__holoviews-6783",
+    "trial_name": "holoviz__holoviews-6783__zQJGbcY",
+    "trial_uri": "file:///D:/Docs/Tenacious/trp2-week1-routed-harness/jobs/tuning-D-first-holoviews/holoviz__holoviews-6783__zQJGbcY",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "holoviz__holoviews-6783",
+        "ref": "sha256:d70fdb7daa1edc6c142dd4440c257e3bf821eb7594c7e0455e0849a760a7796b"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "3e5b1b3e8a2d5d94ac1501a51e57140f85eb8513e81abcd558b8f36763178e80",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/holoviz__holoviews-6783",
+            "ref": "sha256:d70fdb7daa1edc6c142dd4440c257e3bf821eb7594c7e0455e0849a760a7796b",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "holoviz__holoviews-6783__zQJGbcY",
+        "trials_dir": "D:\\Docs\\Tenacious\\trp2-week1-routed-harness\\jobs\\tuning-D-first-holoviews",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "harbor_adapter.routed_pi:RoutedPi",
+            "import_path": null,
+            "model_name": "anthropic/copperline-router",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0"
+            },
+            "env": {
+                "COPPERLINE_ENGINE": "rules",
+                "COPPERLINE_CONFIG": "D"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "65d93d9e-1831-42a0-803e-b71185e80c11",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "copperline-router",
+            "provider": "anthropic"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 81131,
+        "n_cache_tokens": 68334,
+        "n_output_tokens": 1595,
+        "cost_usd": 0.0547679,
+        "model_usage": {
+            "anthropic/copperline-router": {
+                "n_input_tokens": 81131,
+                "n_cache_tokens": 68334,
+                "n_output_tokens": 1595,
+                "cost_usd": 0.054767899999999994
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-07T19:21:25.950915Z",
+    "finished_at": "2026-12-07T19:26:19.244448Z",
+    "environment_setup": {
+        "started_at": "2026-12-07T19:21:27.535343Z",
+        "finished_at": "2026-12-07T19:21:49.562574Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-07T19:21:49.562757Z",
+        "finished_at": "2026-12-07T19:25:21.094550Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-07T19:25:21.126497Z",
+        "finished_at": "2026-12-07T19:25:54.960448Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-07T19:25:57.495084Z",
+        "finished_at": "2026-12-07T19:26:12.195182Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}
