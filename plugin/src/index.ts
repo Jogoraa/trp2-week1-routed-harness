@@ -37,7 +37,7 @@ import { estimateSwitch } from "./switchcost.ts";
 import { SCHEMA, Tracer, checkEstimate, engineInputsOf, type ActualUsage, type DecisionRecord } from "./trace.ts";
 import { TIERS, initialState, type Choice, type DecisionEngine, type Effort, type Price, type RouterState, type Tier } from "./types.ts";
 
-export const PLUGIN_VERSION = "1.0.3";
+export const PLUGIN_VERSION = "1.0.4";
 // The router appears as a model of this provider so Pi (and Harbor, which forwards the key of
 // the selected model's provider) treat it like any model. Smoke tests on free models set
 // COPPERLINE_VIRTUAL_PROVIDER=openrouter so no Anthropic key is needed.
@@ -65,7 +65,10 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 	const policyPath = env("COPPERLINE_POLICY") ?? join(here, "..", "..", "policy", "routing-policy.yaml");
 	const policy: Policy = loadPolicy(policyPath);
 	const policySha = createHash("sha256").update(readFileSync(policyPath)).digest("hex").slice(0, 16);
-	const engineName = env("COPPERLINE_ENGINE") ?? "rules";
+	// An unknown name runs the rules engine and is recorded as "rules", so records never name an
+	// engine that did not run (the requested name is kept in plugin_loaded as engine_requested).
+	const engineRequested = env("COPPERLINE_ENGINE") ?? "rules";
+	const engineName = ["rules", "llm", "llm-judge"].includes(engineRequested) ? engineRequested : "rules";
 	const configLabel = env("COPPERLINE_CONFIG") ?? null;
 	const taskId = env("COPPERLINE_TASK_ID") ?? null;
 	const startOff = env("COPPERLINE_ROUTER") === "off";
@@ -368,7 +371,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		const t = ensureTracer(ctx);
 		records = [];
 		t.event("plugin_loaded", {
-			plugin: "copperline-router", plugin_version: PLUGIN_VERSION, pi_version: VERSION, node: process.version,
+			plugin: "copperline-router", plugin_version: PLUGIN_VERSION, engine_requested: engineRequested, pi_version: VERSION, node: process.version,
 			policy_version: policy.version, policy_sha256_16: policySha, policy_path: policyPath, engine: engineName,
 			routing: routingOn ? "on" : "off", selected_model: ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : null,
 			config: configLabel, task_id: taskId, harbor: env("COPPERLINE_HARBOR") ?? null, session_reason: event.reason, cwd: ctx.cwd,
@@ -481,7 +484,10 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 					advice = await makeEngine(ctx).suggest({ taskText: spec, features, current: null, reason: "subtask", level: "subtask" });
 					d = decide(policy, { reason: "subtask", level: "subtask", previous: null, advice, features, state: { ...initialState(), floorName: lastState.floorName, floorTier: lastState.floorTier, floorEffort: lastState.floorEffort, unavailableTiers: lastState.unavailableTiers ?? [] }, estimate });
 					choice = d.choice; rule = d.rule; because = d.because;
+					sideSpentUsd += advice?.costUsd ?? 0;
 				}
+				// The decision ends here; the child's run time is not decision time.
+				const decideMs = performance.now() - t0;
 				const modelKey = tierModel(choice.tier);
 				const piBin = env("COPPERLINE_PI_BIN");
 				const [cmd, pre] = piBin ? [piBin, [] as string[]] : [process.execPath, [process.argv[1]!]];
@@ -502,7 +508,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 					engine: { name: engineName, consulted: !!advice, inputs: engineInputsOf(features), output: advice },
 					policy: { rule, because, floor: d?.floor ?? null, blocked_by: null, proposed: d?.proposed ?? null },
 					previous: null, chosen: { ...choice, model: modelKey }, switched_model: false, changed_effort: false,
-					estimate: est, alternatives: [], decide_ms: performance.now() - t0, actual, estimate_check: null,
+					estimate: est, alternatives: [], decide_ms: decideMs, actual, estimate_check: null,
 					subtask: { spec_chars: spec.length, turns: out.turns, tool_calls: out.toolCalls, exit_code: res.code, summary: out.finalText.slice(0, 500) },
 					outcome: null,
 				};
