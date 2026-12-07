@@ -11,6 +11,8 @@ export interface Receipt {
 	engine: string;
 	routing: "on" | "off";
 	calls: number;
+	/** Calls that ended in a provider or network error (Pi may have retried them). */
+	failed_calls: number;
 	subtasks: number;
 	model_switches: number;
 	effort_changes: number;
@@ -29,7 +31,7 @@ export function buildReceipt(
 ): Receipt {
 	const mix = new Map<string, { calls: number; prompt: number; out: number; cost: number }>();
 	let cost = 0, cachedUsd = 0, uncachedUsd = 0, outUsd = 0, engineUsd = 0;
-	let read = 0, prompt = 0, switches = 0, effortChanges = 0, decideMs = 0, subtasks = 0, calls = 0;
+	let read = 0, prompt = 0, switches = 0, effortChanges = 0, decideMs = 0, subtasks = 0, calls = 0, failedCalls = 0;
 	let pinned = 0;
 	let prevPrompt = 0;
 	let prevEnd: number | null = null;
@@ -44,6 +46,8 @@ export function buildReceipt(
 		const a = r.actual;
 		if (!a) continue;
 		calls += 1;
+		const failed = a.stopReason === "error";
+		if (failed) failedCalls += 1;
 		const p = a.input + a.cacheRead + a.cacheWrite;
 		const key = `${a.provider}/${a.model}`;
 		const m = mix.get(key) ?? { calls: 0, prompt: 0, out: 0, cost: 0 };
@@ -62,7 +66,8 @@ export function buildReceipt(
 		const warm = r.level === "session" && prevEnd !== null && (Date.parse(r.ts) - prevEnd) / 1000 <= ttl && r.estimate?.coldReason !== "compaction since last call";
 		const cached = warm ? Math.min(prevPrompt, p) : r.level === "subtask" ? a.cacheRead : 0;
 		pinned += callCost(opts.pinnedPrice, cached, p - cached, a.output).usd;
-		if (r.level === "session") { prevPrompt = p; prevEnd = end; }
+		// A failed call (usually no usage) leaves the cache as the last good call left it.
+		if (r.level === "session" && !failed) { prevPrompt = p; prevEnd = end; }
 	}
 
 	return {
@@ -72,6 +77,7 @@ export function buildReceipt(
 		engine: opts.engine,
 		routing: opts.routing,
 		calls,
+		failed_calls: failedCalls,
 		subtasks,
 		model_switches: switches,
 		effort_changes: effortChanges,
@@ -98,7 +104,7 @@ export function receiptText(r: Receipt): string {
 	const lines = [
 		`Copperline router receipt${r.task_id ? ` - ${r.task_id}` : ""}`,
 		`  routing ${r.routing} | engine ${r.engine} | policy v${r.policy_version}`,
-		`  ${r.calls} model calls, ${r.subtasks} sub-tasks, ${r.model_switches} model switches, ${r.effort_changes} effort changes`,
+		`  ${r.calls} model calls${r.failed_calls ? ` (${r.failed_calls} failed)` : ""}, ${r.subtasks} sub-tasks, ${r.model_switches} model switches, ${r.effort_changes} effort changes`,
 		`  model mix:`,
 		...r.model_mix.map((m) => `    ${m.model.padEnd(34)} ${String(m.calls).padStart(4)} calls  $${m.cost_usd.toFixed(4)}`),
 		`  cost: $${r.cost_usd.toFixed(4)}  (cached input $${r.cost_split_usd.cached_input.toFixed(4)}, uncached input $${r.cost_split_usd.uncached_input.toFixed(4)}, output $${r.cost_split_usd.output.toFixed(4)}, decision engine $${r.cost_split_usd.engine.toFixed(4)})`,

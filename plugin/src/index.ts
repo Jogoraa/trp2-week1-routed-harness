@@ -158,6 +158,20 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 	}
 
 	/** Build a decision record from a policy decision (session level). */
+	/** Pi's system prompt plus the active tools' declarations, in estimated tokens. The `context`
+	 * event leaves system messages out, so on the first observed call this is the part of the
+	 * prompt the messages do not show (FAILURES.md F-07). Best effort: 0 if Pi cannot say. */
+	function systemPromptTokens(ctx: ExtensionContext): number {
+		let chars = 0;
+		try { chars += (ctx as { getSystemPrompt?: () => string }).getSystemPrompt?.()?.length ?? 0; } catch { /* not available */ }
+		try {
+			const active = new Set(pi.getActiveTools());
+			const tools = pi.getAllTools().filter((t) => active.has(t.name)).map((t) => ({ name: t.name, description: t.description, parameters: t.parameters }));
+			chars += JSON.stringify(tools).length;
+		} catch { /* not available */ }
+		return Math.ceil(chars / 4);
+	}
+
 	function sessionRecord(ctx: ExtensionContext, args: {
 		reason: string; mode: "routed" | "pinned"; callIndex: number; t0: number; now: number;
 		features: ReturnType<typeof computeFeatures>; consulted: boolean; advice: DecisionRecord["engine"]["output"];
@@ -285,6 +299,8 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		if (taskStartedAt === null) taskStartedAt = now;
 		const messages = event.messages as unknown as Msg[];
 		const features = computeFeatures(messages, { anchorCall: 0, now });
+		// `context` has no system messages: add the prompt and tools on the first call (F-07).
+		if (!features.calls) features.newTokensSinceLastCall += systemPromptTokens(ctx);
 		const key = `${ctx.model.provider}/${ctx.model.id}`;
 		const tier = TIERS.find((t) => tierModel(t) === key) ?? "strong";
 		const effort = normEffort(ctx.thinkingLevel, policy.pinned_effort);

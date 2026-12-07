@@ -23,6 +23,9 @@ export interface Msg {
 	provider?: string;
 	model?: string;
 	stopReason?: string;
+	/** System messages: named prompt sections and tool declarations (Pi message-types.md). */
+	sections?: Record<string, string | null>;
+	toolsAdded?: unknown[];
 }
 
 const HARD = ["race", "concurren", "thread", "async", "deadlock", "leak", "performance", "regression", "refactor",
@@ -42,6 +45,16 @@ export function textOf(m: Msg): string {
 	if (typeof m.content === "string") return m.content;
 	if (!Array.isArray(m.content)) return "";
 	return m.content.map((b) => (b.type === "text" && typeof (b as { text?: unknown }).text === "string" ? (b as { text: string }).text : "")).join("\n");
+}
+
+/** Characters a system message adds to the prompt: its text (or, without text, its named
+ * sections) plus the tool declarations it adds. The leading system message carries Pi's whole
+ * prompt and tool list, which is most of a task's first-call input. */
+export function systemChars(m: Msg): number {
+	let n = textOf(m).length;
+	if (!n && m.sections) for (const v of Object.values(m.sections)) n += v ? v.length : 0;
+	if (Array.isArray(m.toolsAdded) && m.toolsAdded.length) n += JSON.stringify(m.toolsAdded).length;
+	return n;
 }
 
 export function taskTextOf(messages: readonly Msg[]): string {
@@ -124,6 +137,7 @@ export function computeFeatures(messages: readonly Msg[], opts: FeatureOptions):
 			continue;
 		}
 		if (m.role === "toolResult" || m.role === "user") tokensAfterLast += Math.ceil(textOf(m).length / 4);
+		if (m.role === "system") tokensAfterLast += Math.ceil(systemChars(m) / 4);
 		if (m.role !== "toolResult" || callIdx <= opts.anchorCall) continue;
 
 		const call = m.toolCallId ? calls.get(m.toolCallId) : undefined;

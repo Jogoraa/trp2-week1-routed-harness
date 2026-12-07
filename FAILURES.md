@@ -2,7 +2,7 @@
 
 Every failure of the plugin seen so far, plus failures of the provider or the harness that
 stopped or changed a run. Each is matched to a scenario in `PREDICTIONS.md` where one fits.
-Times are UTC. Last updated 2026-12-07 18:05 UTC, before any paid run.
+Times are UTC. Last updated 2026-12-07 18:35 UTC (after the cache check and the first paid Harbor run).
 
 ## Plugin and routing
 
@@ -14,6 +14,8 @@ Times are UTC. Last updated 2026-12-07 18:05 UTC, before any paid run.
 | F-04 | 2026-12-07 | First smoke attempts (`docs/evidence/smoke/README.md`) | Pi refused to select the router model: "No API key found for anthropic". | Pi checks the credentials of the provider a virtual model is listed under; no Anthropic key was set. | - | Fixed: the provider is configurable (`COPPERLINE_VIRTUAL_PROVIDER`; default `anthropic` since policy 1.3.0, `amazon-bedrock` before). |
 | F-05 | 2026-12-07 | Offline scoring of the tuning tasks (`eval/tuning-first-call.md`) | The rules engine counted the hard keyword "race" inside "Traceback", so tasks with a stack trace scored the trace twice. | Substring match in `features.ts`. | - | Fixed: keywords match at word starts; unit test added. First-call tiers on the tuning set unchanged (7 strong, 7 mid, 6 cheap). |
 | F-06 | 2026-12-07 | Code review (no run affected) | The fallback price entry for `anthropic/claude-haiku-5-5` said an effort change resets the cache; Pi's catalog marks that model as taking per-message effort. | Wrong flag copied into `prices.ts`. | - | Fixed. The entry was never used: Pi's catalog has the model and its flag, and the price lookup reads the catalog first. |
+| F-07 | 2026-12-07 18:18 | Anthropic cache check (`docs/evidence/cache-check/README.md`, attempt 2) | On the first call of a task the switch-cost estimate expected 28 new input tokens; Anthropic billed 2,355 (2,351 cache write). From call 2 on the estimate was within 0.2% of the cache read. | The estimate counts the conversation messages but not Pi's system prompt and tool definitions (about 2,350 tokens here, more in Harbor). | - | Partly fixed (attempts 3–4): system messages are counted when routing (`route()` sees them), and with routing off the plugin adds `ctx.getSystemPrompt()` and the active tools' schemas. The first-call estimate went from 28 to 1,272 against about 2,350 billed. What remains: characters ÷ 4 undercounts tool schemas and the provider's tool-use prompt, and a first call can read a cache another task left within 5 minutes (1,310 tokens in attempt 4). Each is under $0.003 per task on Sonnet and the same on every tier. For KNOWN_GAPS.md. |
+| F-08 | 2026-12-07 18:26 | First paid Harbor run (`runs/tuning-A-first-holoviews/NOTES.md`) | The receipt's pinned-to-Sonnet estimate was $0.0636 for a run that was itself on Sonnet and cost $0.0419. | `receipt.ts`: a failed call (no usage) reset the estimate's cached prefix to 0, so the retry after it was priced as fully uncached. | - | Fixed: failed calls no longer move the cache state; the receipt counts them (`failed_calls`). Unit test added; rebuilt from the run's records the estimate is $0.0418. |
 
 ## Provider and harness (not the plugin)
 
@@ -24,3 +26,4 @@ Times are UTC. Last updated 2026-12-07 18:05 UTC, before any paid run.
 | N-03 | 2026-12-07 | `docs/evidence/midrun/README.md` (attempt 1) | MiniMax answered `402 insufficient_balance_error`; Pi does not retry it, so the run ended. MiniMax has since left the pool. | - |
 | N-04 | 2026-12-07 | Smoke `plain-llm-on` | The llm-judge call hit a network reset; the engine returned confidence 0 and the policy started the task on the strong tier, as designed. The main call then timed out and Pi retried it. | - |
 | N-05 | 2026-12-07 18:06 | `docs/evidence/cache-check/README.md` (attempt 1) | First call to Anthropic refused: `400 invalid_request_error … This API key is not scoped to a workspace, so this request must include the anthropic-workspace-id header …`. Pi does not retry a 400; the run ended after one call, $0 billed. The key is scoped to the organisation, and Pi sends the workspace header only for federation and OAuth logins. | - (not a spend or billing refusal, so not SCN-05) |
+| N-06 | 2026-12-07 18:25 | `runs/tuning-A-first-holoviews/` (call 2) | A Sonnet 5.5 request ended with `Request timed out.` after 10.5 s and no usage; Pi retried it and the retry succeeded. Pi's documented idle timeout is 300 s, so the cause is not that; unknown (network from the task container is the likeliest). | - |

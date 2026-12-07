@@ -281,3 +281,37 @@ test("a sub-task started after the parent saw a daily refusal skips the refused 
 	const d0 = decide(policy, { reason: "subtask", level: "subtask", previous: null, advice: cheapAdvice(), features: f, state: initialState(), estimate: estimator(f) });
 	assert.equal(d0.choice.tier, "cheap");
 });
+
+test("the first call's new tokens include the system prompt and tool declarations (F-07)", () => {
+	const tools = [{ name: "bash", description: "Run a shell command", parameters: { type: "object", properties: { command: { type: "string" } } } }];
+	const sys = { role: "system", content: "x".repeat(8000), toolsAdded: tools } as unknown as Msg;
+	const user = { role: "user", content: "fix the bug" } as Msg;
+	const first = computeFeatures([sys, user], { anchorCall: 0, now: 0 });
+	const toolChars = JSON.stringify(tools).length;
+	assert.equal(first.newTokensSinceLastCall, Math.ceil((8000 + toolChars) / 4) + Math.ceil(11 / 4));
+	// After a call the system message is part of the cached prefix and is not counted again.
+	const asst = { role: "assistant", content: [{ type: "text", text: "ok" }], usage: { input: 10, output: 5, cacheRead: 0, cacheWrite: 2100, totalTokens: 2115, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } }, timestamp: 1 } as unknown as Msg;
+	const later = computeFeatures([sys, user, asst, { role: "user", content: "and now?" } as Msg], { anchorCall: 0, now: 2 });
+	assert.equal(later.newTokensSinceLastCall, 5 + Math.ceil(8 / 4));
+	assert.equal(later.lastPromptTokens, 2110);
+});
+
+test("a failed call does not reset the pinned estimate's warm cache (first Harbor run, call 2)", () => {
+	const mk = (i: number, inp: number, cr: number, cw: number, out: number, stop: string, ms: number) => ({
+		schema: "copperline-router/decision/v1", id: `s:${i}`, ts: new Date(1_000_000 + ms).toISOString(), config: "A", task_id: "t", session_id: "s",
+		plugin_version: "1", policy_version: "1.3.0", level: "session", call_index: i, reason: "continuation", mode: "pinned",
+		engine: { name: "rules", consulted: false, inputs: {}, output: null }, policy: { rule: "pinned", because: "", floor: null, blocked_by: null, proposed: null },
+		previous: null, chosen: { tier: "strong", effort: "medium", model: "anthropic/claude-sonnet-5-5" }, switched_model: false, changed_effort: false, estimate: null, alternatives: [], decide_ms: 1,
+		actual: { provider: "anthropic", model: "claude-sonnet-5-5", input: inp, cacheRead: cr, cacheWrite: cw, output: out, costUsd: 0, durationMs: 1000, stopReason: stop, thinkingLevel: "medium" },
+		estimate_check: null, outcome: null,
+	}) as never;
+	const opts = { config: "A", taskId: "t", policyVersion: "1.3.0", engine: "rules", routing: "off" as const, pinnedPrice: price("anthropic/claude-sonnet-5-5"), prices: (k: string) => FALLBACK_PRICES[k] ? price(k) : null, startedAt: 1_000_000, endedAt: 1_060_000 };
+	const ok1 = mk(1, 4, 0, 9068, 142, "toolUse", 0);
+	const failed = mk(2, 0, 0, 0, 0, "error", 10_000);
+	const retry = mk(2, 2, 9068, 440, 97, "toolUse", 22_000);
+	const without = buildReceipt([ok1, retry], opts);
+	const withFailed = buildReceipt([ok1, failed, retry], opts);
+	assert.equal(withFailed.failed_calls, 1);
+	assert.equal(withFailed.calls, 3);
+	assert.equal(withFailed.pinned_estimate.cost_usd, without.pinned_estimate.cost_usd);
+});
