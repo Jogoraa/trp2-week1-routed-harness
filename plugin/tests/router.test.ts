@@ -332,3 +332,21 @@ test("the judge's answer is read despite a raw newline or a broken string (F-09)
 	assert.equal(advice.confidence, 0);
 	assert.equal(advice.costUsd, 0.0003);
 });
+
+test("switching back to a model whose cache is still warm is priced as a cache read (F-10)", () => {
+	const sonnet = price("anthropic/claude-sonnet-5-5");
+	const haiku = price("anthropic/claude-haiku-5-5");
+	const base = { prefixTokens: 20_000, newTokens: 1_000, expectedOutputTokens: 500, secondsSinceLastCall: 30,
+		compactedSinceLastCall: false, from: { price: sonnet, effort: "medium" as const }, to: { price: haiku, effort: "medium" as const }, effortChanging: false };
+	const cold = estimateSwitch(base);
+	const warm = estimateSwitch({ ...base, toWarmTokens: 18_000 });
+	assert.equal(cold.switchTo!.warmTokens, 0);
+	assert.equal(warm.switchTo!.warmTokens, 18_000);
+	assert.equal(warm.switchTo!.cost.cachedReadTokens, 18_000);
+	assert.equal(warm.switchTo!.cost.writtenTokens, 3_000);
+	assert.ok(warm.switchTo!.cost.usd < cold.switchTo!.cost.usd);
+	// After a compaction the old prefix is gone for every model.
+	assert.equal(estimateSwitch({ ...base, toWarmTokens: 18_000, compactedSinceLastCall: true }).switchTo!.warmTokens, 0);
+	// Never more than the prefix itself.
+	assert.equal(estimateSwitch({ ...base, toWarmTokens: 99_000 }).switchTo!.warmTokens, 20_000);
+});

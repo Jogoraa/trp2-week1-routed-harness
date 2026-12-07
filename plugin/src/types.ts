@@ -132,7 +132,7 @@ export interface SwitchEstimate {
 	cacheTtlSec: number;
 	coldReason: string | null;
 	stay: { model: string; effort: Effort; cost: CallCost };
-	switchTo: { model: string; effort: Effort; cost: CallCost } | null;
+	switchTo: { model: string; effort: Effort; cost: CallCost; warmTokens?: number } | null;
 	/** Extra cost of the first call after switching, compared with staying. */
 	switchPremiumUsd: number | null;
 	/** Saving per later call once the new model's cache is warm (positive = target is cheaper). */

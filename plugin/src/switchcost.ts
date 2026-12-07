@@ -7,7 +7,11 @@
 //
 //   stay, warm   = P x cacheRead(m)  + N x write(m) + O x output(m)
 //   stay, cold   = (P+N) x write(m)                 + O x output(m)
-//   switch to n  = (P+N) x write(n)                 + O x output(n)   (n has no cache for this prefix)
+//   switch to n  = K x cacheRead(n) + (P+N-K) x write(n) + O x output(n)
+//                  K = the part of this prefix n still has cached from its own last call in this
+//                  task (its prompt then, if that call was within n's cache lifetime), else 0.
+//                  Switching BACK to a model used minutes ago is cheap; plugin 1.0.0 always took
+//                  K = 0 (FAILURES.md F-10).
 //   steady(n)    = P x cacheRead(n)  + N x write(n) + O x output(n)   (a later call on n, warm)
 //
 //   premium       = switch - stay           (what the first call costs extra)
@@ -32,6 +36,8 @@ export interface EstimateInput {
 	from: { price: Price; effort: Effort } | null; // null = nothing to stay on (task start)
 	to: { price: Price; effort: Effort } | null; // null = only estimate staying
 	effortChanging: boolean;
+	/** Tokens of this prefix the target model still has cached from its own earlier call (K). */
+	toWarmTokens?: number;
 }
 
 export function callCost(price: Price, cached: number, written: number, output: number): CallCost {
@@ -63,8 +69,9 @@ export function estimateSwitch(i: EstimateInput): SwitchEstimate {
 	let saving: number | null = null;
 	let payback: number | null = null;
 	if (i.to && i.from && i.to.price.model !== i.from.price.model) {
-		const first = callCost(i.to.price, 0, P + N, O);
-		switchTo = { model: i.to.price.model, effort: i.to.effort, cost: first };
+		const K = i.compactedSinceLastCall ? 0 : Math.min(P, Math.max(0, Math.round(i.toWarmTokens ?? 0)));
+		const first = callCost(i.to.price, K, P + N - K, O);
+		switchTo = { model: i.to.price.model, effort: i.to.effort, cost: first, warmTokens: K };
 		premium = first.usd - stay.usd;
 		const steadyFrom = callCost(i.from.price, P, N, O).usd;
 		const steadyTo = callCost(i.to.price, P, N, O).usd;

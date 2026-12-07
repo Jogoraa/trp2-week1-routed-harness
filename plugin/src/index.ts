@@ -37,7 +37,7 @@ import { estimateSwitch } from "./switchcost.ts";
 import { SCHEMA, Tracer, checkEstimate, engineInputsOf, type ActualUsage, type DecisionRecord } from "./trace.ts";
 import { TIERS, initialState, type Choice, type DecisionEngine, type Effort, type Price, type RouterState, type Tier } from "./types.ts";
 
-export const PLUGIN_VERSION = "1.0.1";
+export const PLUGIN_VERSION = "1.0.2";
 // The router appears as a model of this provider so Pi (and Harbor, which forwards the key of
 // the selected model's provider) treat it like any model. Smoke tests on free models set
 // COPPERLINE_VIRTUAL_PROVIDER=openrouter so no Anthropic key is needed.
@@ -75,6 +75,14 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 	let records: DecisionRecord[] = [];
 	let pending: DecisionRecord | null = null;
 	let compactedSinceLastCall = false;
+	// Each model's last successful call in this task: when, and how big its prompt was. A model
+	// switched back to within its cache lifetime still has that prefix cached (F-10).
+	const lastCallByModel = new Map<string, { at: number; promptTokens: number }>();
+	const warmTokensFor = (ctx: ExtensionContext, modelKey: string, now: number): number => {
+		const last = lastCallByModel.get(modelKey);
+		if (!last) return 0;
+		return (now - last.at) / 1000 <= priceOf(ctx, modelKey).cacheTtlSec ? last.promptTokens : 0;
+	};
 	let taskStartedAt: number | null = null;
 	let routingOn = !startOff;
 	let lastState: RouterState = initialState();
@@ -187,6 +195,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 					compactedSinceLastCall: compactedSinceLastCall,
 					from: { price: priceOf(ctx, tierModel(args.previous!.tier)), effort: args.previous!.effort },
 					to: { price: priceOf(ctx, tierModel(t)), effort: policy.tiers[t].default_effort }, effortChanging: false,
+					toWarmTokens: warmTokensFor(ctx, tierModel(t), args.now),
 				});
 				return { model: tierModel(t), first_call_usd: e.switchTo?.cost.usd ?? 0, payback_calls: e.paybackCalls };
 			})
@@ -261,8 +270,9 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 				from: from ? { price: priceOf(ctx, tierModel(from.tier)), effort: from.effort } : null,
 				to: { price: priceOf(ctx, tierModel(to.tier)), effort: to.effort },
 				effortChanging: !!from && from.tier === to.tier && from.effort !== to.effort,
+				toWarmTokens: warmTokensFor(ctx, tierModel(to.tier), now),
 			});
-			const cold = !previous || !estimate(previous, previous).cacheWarm;
+			const cold =!previous || !estimate(previous, previous).cacheWarm;
 			const every = policy.no_switch.ask_engine_every_calls;
 			const consult = !previous || request.reason === "user" || cold || (every > 0 && features.calls > 0 && features.calls % every === 0);
 			const advice = consult
@@ -326,6 +336,9 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		if (m.role !== "assistant" || !pending) return;
 		const a = actualOf(m);
 		pending.actual = a;
+		if (a.stopReason !== "error" && a.stopReason !== "aborted") {
+			lastCallByModel.set(`${a.provider}/${a.model}`, { at: Date.now(), promptTokens: a.input + a.cacheRead + a.cacheWrite });
+		}
 		pending.estimate_check = checkEstimate(pending.estimate, `${a.provider}/${a.model}`, a, inputSideFor(ctx, `${a.provider}/${a.model}`));
 		commit(pending);
 		pending = null;
@@ -334,6 +347,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 	// Compaction rewrites the prefix: the next call is a cache miss whatever the model.
 	pi.on("session_compact", (event, ctx) => {
 		compactedSinceLastCall = true;
+		lastCallByModel.clear(); // the old prefix is gone for every model
 		ensureTracer(ctx).event("compaction", { reason: event.reason, treated_as: "cache reset", will_retry: event.willRetry });
 	});
 
