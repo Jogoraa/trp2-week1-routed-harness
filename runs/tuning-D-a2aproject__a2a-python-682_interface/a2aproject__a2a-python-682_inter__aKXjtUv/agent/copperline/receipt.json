@@ -1,0 +1,36 @@
+{
+  "config": "D",
+  "task_id": "a2aproject__a2a-python-682_inter",
+  "policy_version": "1.4.0",
+  "engine": "rules",
+  "routing": "on",
+  "calls": 4,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-sonnet-5-5",
+      "calls": 4,
+      "prompt_tokens": 17461,
+      "output_tokens": 942,
+      "cost_usd": 0.023555
+    }
+  ],
+  "cost_usd": 0.023555,
+  "cost_split_usd": {
+    "cached_input": 0.00123,
+    "uncached_input": 0.012905,
+    "output": 0.00942,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.7043,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.023541,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 28,
+  "wall_clock_s": 10
+}

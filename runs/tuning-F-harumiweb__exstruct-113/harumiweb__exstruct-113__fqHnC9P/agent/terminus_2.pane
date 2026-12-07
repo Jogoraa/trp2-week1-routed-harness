@@ -1,0 +1,1146 @@
+[?2004h(testbed) root@0357389c7cb1:/testbed# asciinema rec --stdin /logs/agent/recording.cast
+[?2004l[0;32masciinema: recording asciicast to /logs/agent/recording.cast[0m
+[0;32masciinema: press <ctrl-d> or type "exit" when you're done[0m
+[?2004h(testbed) root@0357389c7cb1:/testbed# clear
+[?2004l[H[J[3J[?2004h(testbed) root@0357389c7cb1:/testbed# cd /testbed && git log --oneline | head -3 && cat src/exstruct/__init__.py && grep -rn "from exstruct import\|import exstruct" src tests | head -30
+[?2004lc0c8c52 Merge pull request #112 from harumiWeb/feat/cli-optimize
+369587c Restore validate CLI error boundary for #108
+ffdff72 Address Codacy and review feedback for #108
+"""Public ExStruct package exports and convenience APIs."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+import logging
+from pathlib import Path
+from typing import TYPE_CHECKING, Literal, TextIO
+
+if TYPE_CHECKING:
+    from .core.cells import set_table_detection_params
+    from .core.integrate import extract_workbook
+    from .engine import (
+        ColorsOptions,
+        DestinationOptions,
+        ExStructEngine,
+        FilterOptions,
+        FormatOptions,
+        OutputOptions,
+        StructOptions,
+    )
+    from .errors import (
+        ConfigError,
+        ExstructError,
+        MissingDependencyError,
+        PrintAreaError,
+        RenderError,
+        SerializationError,
+    )
+    from .io import serialize_workbook
+    from .models import (
+        CellRow,
+        Chart,
+        ChartSeries,
+        PrintArea,
+        PrintAreaView,
+        Shape,
+        SheetData,
+        WorkbookData,
+        col_index_to_alpha,
+        convert_row_keys_to_alpha,
+        convert_sheet_keys_to_alpha,
+        convert_workbook_keys_to_alpha,
+    )
+    from .render import export_pdf, export_sheet_images
+
+logger = logging.getLogger(__name__)
+
+__all__ = [
+    "extract",
+    "export",
+    "export_sheets",
+    "export_sheets_as",
+    "export_print_areas_as",
+    "export_auto_page_breaks",
+    "export_pdf",
+    "export_sheet_images",
+    "ExstructError",
+    "ConfigError",
+    "MissingDependencyError",
+    "RenderError",
+    "SerializationError",
+    "PrintAreaError",
+    "process_excel",
+    "ExtractionMode",
+    "CellRow",
+    "Shape",
+    "ChartSeries",
+    "Chart",
+    "SheetData",
+    "WorkbookData",
+    "PrintArea",
+    "PrintAreaView",
+    "set_table_detection_params",
+    "extract_workbook",
+    "ExStructEngine",
+    "StructOptions",
+    "OutputOptions",
+    "FilterOptions",
+    "FormatOptions",
+    "DestinationOptions",
+    "ColorsOptions",
+    "serialize_workbook",
+    "export_auto_page_breaks",
+    "col_index_to_alpha",
+    "convert_row_keys_to_alpha",
+    "convert_sheet_keys_to_alpha",
+    "convert_workbook_keys_to_alpha",
+]
+
+
+ExtractionMode = Literal["light", "libreoffice", "standard", "verbose"]
+
+LazyExportLoader = Callable[[], object]
+
+
+def _load_engine_attr(name: str) -> object:
+    from . import engine as engine_module
+
+    return getattr(engine_module, name)
+
+
+def _load_error_attr(name: str) -> object:
+    from . import errors as errors_module
+
+    return getattr(errors_module, name)
+
+
+def _load_model_attr(name: str) -> object:
+    from . import models as models_module
+
+    return getattr(models_module, name)
+
+
+def _load_render_attr(name: str) -> object:
+    from . import render as render_module
+
+    return getattr(render_module, name)
+
+
+def _load_io_attr(name: str) -> object:
+    from . import io as io_module
+
+    return getattr(io_module, name)
+
+
+def _load_core_cells_attr(name: str) -> object:
+    from .core import cells as cells_module
+
+    return getattr(cells_module, name)
+
+
+def _load_core_integrate_attr(name: str) -> object:
+    from .core import integrate as integrate_module
+
+    return getattr(integrate_module, name)
+
+
+_LAZY_EXPORTS: dict[str, LazyExportLoader] = {
+    "ColorsOptions": lambda: _load_engine_attr("ColorsOptions"),
+    "ConfigError": lambda: _load_error_attr("ConfigError"),
+    "DestinationOptions": lambda: _load_engine_attr("DestinationOptions"),
+    "ExStructEngine": lambda: _load_engine_attr("ExStructEngine"),
+    "ExstructError": lambda: _load_error_attr("ExstructError"),
+    "FilterOptions": lambda: _load_engine_attr("FilterOptions"),
+    "FormatOptions": lambda: _load_engine_attr("FormatOptions"),
+    "MissingDependencyError": lambda: _load_error_attr("MissingDependencyError"),
+    "OutputOptions": lambda: _load_engine_attr("OutputOptions"),
+    "PrintArea": lambda: _load_model_attr("PrintArea"),
+    "PrintAreaError": lambda: _load_error_attr("PrintAreaError"),
+    "PrintAreaView": lambda: _load_model_attr("PrintAreaView"),
+    "RenderError": lambda: _load_error_attr("RenderError"),
+    "SerializationError": lambda: _load_error_attr("SerializationError"),
+    "StructOptions": lambda: _load_engine_attr("StructOptions"),
+    "WorkbookData": lambda: _load_model_attr("WorkbookData"),
+    "CellRow": lambda: _load_model_attr("CellRow"),
+    "Chart": lambda: _load_model_attr("Chart"),
+    "ChartSeries": lambda: _load_model_attr("ChartSeries"),
+    "Shape": lambda: _load_model_attr("Shape"),
+    "SheetData": lambda: _load_model_attr("SheetData"),
+    "col_index_to_alpha": lambda: _load_model_attr("col_index_to_alpha"),
+    "convert_row_keys_to_alpha": lambda: _load_model_attr("convert_row_keys_to_alpha"),
+    "convert_sheet_keys_to_alpha": lambda: _load_model_attr(
+        "convert_sheet_keys_to_alpha"
+    ),
+    "convert_workbook_keys_to_alpha": lambda: _load_model_attr(
+        "convert_workbook_keys_to_alpha"
+    ),
+    "export_pdf": lambda: _load_render_attr("export_pdf"),
+    "export_sheet_images": lambda: _load_render_attr("export_sheet_images"),
+    "extract_workbook": lambda: _load_core_integrate_attr("extract_workbook"),
+    "serialize_workbook": lambda: _load_io_attr("serialize_workbook"),
+    "set_table_detection_params": lambda: _load_core_cells_attr(
+        "set_table_detection_params"
+    ),
+}
+
+
+def _resolve_lazy_export(name: str) -> object:
+    value = _LAZY_EXPORTS[name]()
+    globals()[name] = value
+    return value
+
+
+def _lazy_type(name: str) -> object:
+    return _resolve_lazy_export(name)
+
+
+def __getattr__(name: str) -> object:
+    if name not in _LAZY_EXPORTS:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    return _resolve_lazy_export(name)
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | set(__all__))
+
+
+def extract(
+    file_path: str | Path, mode: ExtractionMode = "standard", *, alpha_col: bool = False
+) -> WorkbookData:
+    """
+    Extracts an Excel workbook into a WorkbookData structure.
+
+    Parameters:
+        file_path (str | Path): Path to the workbook file (.xlsx, .xlsm, .xls).
+        mode (ExtractionMode): Extraction detail level. "light" includes cells and table detection only (no COM, shapes/charts empty; print areas via openpyxl). "libreoffice" is a best-effort non-COM mode that adds merged cells, shapes, connectors, and charts when the LibreOffice backend is available. "standard" includes texted shapes, arrows, charts (COM if available) and print areas. "verbose" also includes shape/chart sizes, cell link map, colors map, and formulas map.
+        alpha_col: When True, convert CellRow column keys to Excel-style ABC names (A, B, ..., Z, AA, ...) instead of 0-based numeric strings.
+
+    Returns:
+        WorkbookData: Parsed workbook representation containing sheets, rows, shapes, charts, and print areas.
+    """
+    from .engine import ExStructEngine, StructOptions
+
+    include_links = True if mode == "verbose" else False
+    include_colors_map = True if mode == "verbose" else None
+    include_formulas_map = True if mode == "verbose" else None
+    engine = ExStructEngine(
+        options=StructOptions(
+            mode=mode,
+            include_cell_links=include_links,
+            include_colors_map=include_colors_map,
+            include_formulas_map=include_formulas_map,
+            alpha_col=alpha_col,
+        )
+    )
+    return engine.extract(file_path, mode=mode)
+
+
+def export(
+    data: WorkbookData,
+    path: str | Path,
+    fmt: Literal["json", "yaml", "yml", "toon"] | None = None,
+    *,
+    pretty: bool = False,
+    indent: int | None = None,
+    include_backend_metadata: bool = False,
+) -> None:
+    """
+    Save WorkbookData to a file (format inferred from extension).
+
+    Args:
+        data: WorkbookData from `extract` or similar
+        path: destination path; extension is used to infer format
+        fmt: explicitly set format if desired (json/yaml/yml/toon)
+        pretty: pretty-print JSON
+        indent: JSON indent width (defaults to 2 when pretty=True and indent is None)
+
+    Raises:
+        ValueError: If the format is unsupported.
+
+    Examples:
+        Write pretty JSON and YAML (requires pyyaml):
+
+        >>> from exstruct import export, extract
+        >>> wb = extract("input.xlsx")
+        >>> export(wb, "out.json", pretty=True)
+        >>> export(wb, "out.yaml", fmt="yaml")  # doctest: +SKIP
+    """
+    from .io import save_as_json, save_as_toon, save_as_yaml
+
+    dest = Path(path)
+    format_hint = (fmt or dest.suffix.lstrip(".") or "json").lower()
+    match format_hint:
+        case "json":
+            save_as_json(
+                data,
+                dest,
+                pretty=pretty,
+                indent=indent,
+                include_backend_metadata=include_backend_metadata,
+            )
+        case "yaml" | "yml":
+            save_as_yaml(data, dest, include_backend_metadata=include_backend_metadata)
+        case "toon":
+            save_as_toon(data, dest, include_backend_metadata=include_backend_metadata)
+        case _:
+            raise ValueError(f"Unsupported export format: {format_hint}")
+
+
+def export_sheets(
+    data: WorkbookData,
+    dir_path: str | Path,
+    *,
+    include_backend_metadata: bool = False,
+) -> dict[str, Path]:
+    """
+    Export each sheet as an individual JSON file.
+
+    - Payload: {book_name, sheet_name, sheet: SheetData}
+    - Returns: {sheet_name: Path}
+
+    Args:
+        data: WorkbookData to split by sheet.
+        dir_path: Output directory.
+
+    Returns:
+        Mapping from sheet name to written JSON path.
+
+    Examples:
+        >>> from exstruct import export_sheets, extract
+        >>> wb = extract("input.xlsx")
+        >>> paths = export_sheets(wb, "out_sheets")
+        >>> "Sheet1" in paths
+        True
+    """
+    from .io import save_sheets
+
+    return save_sheets(
+        data,
+        Path(dir_path),
+        fmt="json",
+        include_backend_metadata=include_backend_metadata,
+    )
+
+
+def export_sheets_as(
+    data: WorkbookData,
+    dir_path: str | Path,
+    fmt: Literal["json", "yaml", "yml", "toon"] = "json",
+    *,
+    pretty: bool = False,
+    indent: int | None = None,
+    include_backend_metadata: bool = False,
+) -> dict[str, Path]:
+    """
+    Export each sheet in the given format (json/yaml/toon); returns sheet name to path map.
+
+    Args:
+        data: WorkbookData to split by sheet.
+        dir_path: Output directory.
+        fmt: Output format; inferred defaults to json.
+        pretty: Pretty-print JSON.
+        indent: JSON indent width (defaults to 2 when pretty=True and indent is None).
+
+    Returns:
+        Mapping from sheet name to written file path.
+
+    Raises:
+        ValueError: If an unsupported format is passed.
+
+    Examples:
+        Export per sheet as YAML (requires pyyaml):
+
+        >>> from exstruct import export_sheets_as, extract
+        >>> wb = extract("input.xlsx")
+        >>> _ = export_sheets_as(wb, "out_yaml", fmt="yaml")  # doctest: +SKIP
+    """
+    from .io import save_sheets
+
+    return save_sheets(
+        data,
+        Path(dir_path),
+        fmt=fmt,
+        pretty=pretty,
+        indent=indent,
+        include_backend_metadata=include_backend_metadata,
+    )
+
+
+def export_print_areas_as(
+    data: WorkbookData,
+    dir_path: str | Path,
+    fmt: Literal["json", "yaml", "yml", "toon"] = "json",
+    *,
+    pretty: bool = False,
+    indent: int | None = None,
+    normalize: bool = False,
+    include_backend_metadata: bool = False,
+) -> dict[str, Path]:
+    """
+    Export each print area as a PrintAreaView.
+
+    Args:
+        data: WorkbookData that contains print areas
+        dir_path: output directory
+        fmt: json/yaml/yml/toon
+        pretty: Pretty-print JSON output.
+        indent: JSON indent width (defaults to 2 when pretty is True and indent is None).
+        normalize: rebase row/col indices to the print-area origin when True
+
+    Returns:
+        dict mapping area key to path (e.g., "Sheet1#1": /.../Sheet1_area1_...json)
+
+    Examples:
+        Export print areas when present:
+
+        >>> from exstruct import export_print_areas_as, extract
+        >>> wb = extract("input.xlsx", mode="standard")
+        >>> paths = export_print_areas_as(wb, "areas")
+        >>> isinstance(paths, dict)
+        True
+    """
+    from .io import save_print_area_views
+
+    return save_print_area_views(
+        data,
+        Path(dir_path),
+        fmt=fmt,
+        pretty=pretty,
+        indent=indent,
+        normalize=normalize,
+        include_backend_metadata=include_backend_metadata,
+    )
+
+
+def export_auto_page_breaks(
+    data: WorkbookData,
+    dir_path: str | Path,
+    fmt: Literal["json", "yaml", "yml", "toon"] = "json",
+    *,
+    pretty: bool = False,
+    indent: int | None = None,
+    normalize: bool = False,
+    include_backend_metadata: bool = False,
+) -> dict[str, Path]:
+    """
+    Export auto page-break areas (COM-computed) as PrintAreaView files.
+
+    Args:
+        data: WorkbookData containing auto_print_areas (COM extraction with auto breaks enabled)
+        dir_path: output directory
+        fmt: json/yaml/yml/toon
+        pretty: Pretty-print JSON output.
+        indent: JSON indent width (defaults to 2 when pretty is True and indent is None).
+        normalize: rebase row/col indices to the area origin when True
+
+    Returns:
+        dict mapping area key to path (e.g., "Sheet1#1": /.../Sheet1_auto_page1_...json)
+
+    Raises:
+        PrintAreaError: If no auto page-break areas are present.
+
+    Examples:
+        >>> from exstruct import export_auto_page_breaks, extract
+        >>> wb = extract("input.xlsx", mode="standard")
+        >>> try:
+        ...     export_auto_page_breaks(wb, "auto_areas")
+        ... except PrintAreaError:
+        ...     pass
+    """
+    from .errors import PrintAreaError
+    from .io import save_auto_page_break_views
+
+    if not any(sheet.auto_print_areas for sheet in data.sheets.values()):
+        message = "No auto page-break areas found. Enable COM-based auto page breaks before exporting."
+        logger.warning(message)
+        raise PrintAreaError(message)
+    return save_auto_page_break_views(
+        data,
+        Path(dir_path),
+        fmt=fmt,
+        pretty=pretty,
+        indent=indent,
+        normalize=normalize,
+        include_backend_metadata=include_backend_metadata,
+    )
+
+
+def process_excel(
+    file_path: str | Path,
+    output_path: str | Path | None = None,
+    out_fmt: str = "json",
+    image: bool = False,
+    pdf: bool = False,
+    dpi: int = 72,
+    mode: ExtractionMode = "standard",
+    pretty: bool = False,
+    indent: int | None = None,
+    sheets_dir: str | Path | None = None,
+    print_areas_dir: str | Path | None = None,
+    auto_page_breaks_dir: str | Path | None = None,
+    stream: TextIO | None = None,
+    *,
+    alpha_col: bool = False,
+    include_backend_metadata: bool = False,
+) -> None:
+    """
+    Convenience wrapper: extract -> serialize (file or stdout) -> optional PDF/PNG.
+
+    Args:
+        file_path: Input Excel workbook (path string or Path).
+        output_path: None for stdout; otherwise, write to file (string or Path).
+        out_fmt: json/yaml/yml/toon.
+        image: True to also output PNGs (requires Excel + COM + pypdfium2 and is
+            not supported in `mode="libreoffice"`).
+        pdf: True to also output PDF (requires Excel + COM + pypdfium2 and is not
+            supported in `mode="libreoffice"`).
+        dpi: DPI for image output.
+        mode: light/libreoffice/standard/verbose (same meaning as `extract`).
+        pretty: Pretty-print JSON.
+        indent: JSON indent width.
+        sheets_dir: Directory to write per-sheet files (string or Path).
+        print_areas_dir: Directory to write per-print-area files (string or Path).
+        auto_page_breaks_dir: Directory to write per-auto-page-break files (COM only
+            and not supported in `mode="libreoffice"`).
+        stream: IO override when output_path is None.
+        alpha_col: When True, convert CellRow column keys to Excel-style
+            ABC names (A, B, ...) instead of 0-based numeric strings.
+        include_backend_metadata: When True, include shape/chart backend metadata
+            fields (`provenance`, `approximation_level`, `confidence`) in output.
+
+    Raises:
+        ConfigError: If `mode="libreoffice"` is combined with PDF/PNG rendering or
+            auto page-break export.
+        ValueError: If an unsupported format or mode is given.
+        PrintAreaError: When exporting auto page breaks without available data.
+        RenderError: When rendering fails (Excel/COM/pypdfium2 issues).
+
+    Examples:
+        Extract and write JSON to stdout, plus per-sheet files:
+
+        >>> from pathlib import Path
+        >>> from exstruct import process_excel
+        >>> process_excel(Path("input.xlsx"), output_path=None, sheets_dir=Path("sheets"))
+
+        Render PDF only (COM + Excel required):
+
+        >>> process_excel(Path("input.xlsx"), output_path=Path("out.json"), pdf=True)  # doctest: +SKIP
+    """
+    from .engine import (
+        DestinationOptions,
+        ExStructEngine,
+        FilterOptions,
+        FormatOptions,
+        OutputOptions,
+        StructOptions,
+    )
+
+    engine = ExStructEngine(
+        options=StructOptions(mode=mode, alpha_col=alpha_col),
+        output=OutputOptions(
+            format=FormatOptions(fmt=out_fmt, pretty=pretty, indent=indent),
+            filters=FilterOptions(
+                include_print_areas=None if mode == "light" else True,
+                include_shape_size=True if mode == "verbose" else False,
+                include_chart_size=True if mode == "verbose" else False,
+                include_backend_metadata=include_backend_metadata,
+            ),
+            destinations=DestinationOptions(
+                sheets_dir=sheets_dir,
+                print_areas_dir=print_areas_dir,
+                auto_page_breaks_dir=auto_page_breaks_dir,
+                stream=stream,
+            ),
+        ),
+    )
+    engine.process(
+        file_path=file_path,
+        output_path=output_path,
+        out_fmt=out_fmt,
+        image=image,
+        pdf=pdf,
+        dpi=dpi,
+        mode=mode,
+        pretty=pretty,
+        indent=indent,
+        sheets_dir=sheets_dir,
+        print_areas_dir=print_areas_dir,
+        auto_page_breaks_dir=auto_page_breaks_dir,
+        stream=stream,
+    )
+
+
+def _patch_runtime_annotations() -> None:
+    annotations_map: dict[Callable[..., object], dict[str, str]] = {
+        extract: {"return": "_lazy_type('WorkbookData')"},
+        export: {"data": "_lazy_type('WorkbookData')"},
+        export_sheets: {"data": "_lazy_type('WorkbookData')"},
+        export_sheets_as: {"data": "_lazy_type('WorkbookData')"},
+        export_print_areas_as: {"data": "_lazy_type('WorkbookData')"},
+        export_auto_page_breaks: {"data": "_lazy_type('WorkbookData')"},
+    }
+    for function, function_annotations in annotations_map.items():
+        function.__annotations__.update(function_annotations)
+
+
+_patch_runtime_annotations()
+src/exstruct/__init__.py:255:        >>> from exstruct import export, extract
+src/exstruct/__init__.py:301:        >>> from exstruct import export_sheets, extract
+src/exstruct/__init__.py:345:        >>> from exstruct import export_sheets_as, extract
+src/exstruct/__init__.py:388:        >>> from exstruct import export_print_areas_as, extract
+src/exstruct/__init__.py:435:        >>> from exstruct import export_auto_page_breaks, extract
+src/exstruct/__init__.py:514:        >>> from exstruct import process_excel
+src/exstruct/mcp/tools.py:10:from exstruct import ExtractionMode
+src/exstruct/mcp/patch/internal.py:5:import exstruct.edit.internal as edit_internal
+src/exstruct/mcp/patch/service.py:15:import exstruct.edit.runtime as edit_runtime
+src/exstruct/mcp/patch/service.py:16:import exstruct.edit.service as edit_service
+src/exstruct/mcp/patch/service.py:22:import exstruct.mcp.patch.runtime as runtime
+src/exstruct/mcp/patch_runner.py:4:import exstruct.edit.internal as edit_internal
+src/exstruct/mcp/patch_runner.py:26:import exstruct.edit.runtime as edit_runtime
+src/exstruct/mcp/server.py:19:from exstruct import ExtractionMode
+src/exstruct/mcp/extract_runner.py:9:from exstruct import ExtractionMode, process_excel
+src/exstruct/mcp/render_runner.py:8:from exstruct import render
+tests/render/test_render_init.py:20:import exstruct.render as render
+tests/edit/test_edit_service.py:17:import exstruct.edit.service as edit_service
+tests/edit/test_architecture.py:31:            "import exstruct.edit, sys; print('exstruct.mcp' in sys.modules)",
+tests/test_constraints.py:7:from exstruct import ConfigError
+tests/integration/test_end_to_end_light.py:8:from exstruct import (
+tests/mcp/patch/test_service.py:45:    import exstruct.mcp.patch_runner as patch_runner
+tests/mcp/patch/test_service.py:71:    import exstruct.mcp.patch_runner as patch_runner
+tests/mcp/patch/test_ops.py:40:    import exstruct.mcp.patch.internal as legacy_runner
+tests/mcp/patch/test_ops.py:127:    import exstruct.mcp.patch.internal as legacy_runner
+tests/mcp/patch/test_ops.py:152:    import exstruct.mcp.patch.engine.xlwings_engine as engine_module
+tests/mcp/test_render_runner.py:7:from exstruct import render
+tests/mcp/test_make_runner.py:10:import exstruct.edit.internal as edit_internal
+tests/mcp/test_make_runner.py:11:import exstruct.edit.runtime as edit_runtime
+tests/mcp/test_make_runner.py:12:import exstruct.edit.service as edit_service
+[?2004h(testbed) root@0357389c7cb1:/testbed# git status --short; wc -l src/exstruct/__init__.py; sed -n 120,250p src/exstruct/__init__.py
+[?2004l578 src/exstruct/__init__.py
+
+def _load_io_attr(name: str) -> object:
+    from . import io as io_module
+
+    return getattr(io_module, name)
+
+
+def _load_core_cells_attr(name: str) -> object:
+    from .core import cells as cells_module
+
+    return getattr(cells_module, name)
+
+
+def _load_core_integrate_attr(name: str) -> object:
+    from .core import integrate as integrate_module
+
+    return getattr(integrate_module, name)
+
+
+_LAZY_EXPORTS: dict[str, LazyExportLoader] = {
+    "ColorsOptions": lambda: _load_engine_attr("ColorsOptions"),
+    "ConfigError": lambda: _load_error_attr("ConfigError"),
+    "DestinationOptions": lambda: _load_engine_attr("DestinationOptions"),
+    "ExStructEngine": lambda: _load_engine_attr("ExStructEngine"),
+    "ExstructError": lambda: _load_error_attr("ExstructError"),
+    "FilterOptions": lambda: _load_engine_attr("FilterOptions"),
+    "FormatOptions": lambda: _load_engine_attr("FormatOptions"),
+    "MissingDependencyError": lambda: _load_error_attr("MissingDependencyError"),
+    "OutputOptions": lambda: _load_engine_attr("OutputOptions"),
+    "PrintArea": lambda: _load_model_attr("PrintArea"),
+    "PrintAreaError": lambda: _load_error_attr("PrintAreaError"),
+    "PrintAreaView": lambda: _load_model_attr("PrintAreaView"),
+    "RenderError": lambda: _load_error_attr("RenderError"),
+    "SerializationError": lambda: _load_error_attr("SerializationError"),
+    "StructOptions": lambda: _load_engine_attr("StructOptions"),
+    "WorkbookData": lambda: _load_model_attr("WorkbookData"),
+    "CellRow": lambda: _load_model_attr("CellRow"),
+    "Chart": lambda: _load_model_attr("Chart"),
+    "ChartSeries": lambda: _load_model_attr("ChartSeries"),
+    "Shape": lambda: _load_model_attr("Shape"),
+    "SheetData": lambda: _load_model_attr("SheetData"),
+    "col_index_to_alpha": lambda: _load_model_attr("col_index_to_alpha"),
+    "convert_row_keys_to_alpha": lambda: _load_model_attr("convert_row_keys_to_alpha"),
+    "convert_sheet_keys_to_alpha": lambda: _load_model_attr(
+        "convert_sheet_keys_to_alpha"
+    ),
+    "convert_workbook_keys_to_alpha": lambda: _load_model_attr(
+        "convert_workbook_keys_to_alpha"
+    ),
+    "export_pdf": lambda: _load_render_attr("export_pdf"),
+    "export_sheet_images": lambda: _load_render_attr("export_sheet_images"),
+    "extract_workbook": lambda: _load_core_integrate_attr("extract_workbook"),
+    "serialize_workbook": lambda: _load_io_attr("serialize_workbook"),
+    "set_table_detection_params": lambda: _load_core_cells_attr(
+        "set_table_detection_params"
+    ),
+}
+
+
+def _resolve_lazy_export(name: str) -> object:
+    value = _LAZY_EXPORTS[name]()
+    globals()[name] = value
+    return value
+
+
+def _lazy_type(name: str) -> object:
+    return _resolve_lazy_export(name)
+
+
+def __getattr__(name: str) -> object:
+    if name not in _LAZY_EXPORTS:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    return _resolve_lazy_export(name)
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | set(__all__))
+
+
+def extract(
+    file_path: str | Path, mode: ExtractionMode = "standard", *, alpha_col: bool = False
+) -> WorkbookData:
+    """
+    Extracts an Excel workbook into a WorkbookData structure.
+
+    Parameters:
+        file_path (str | Path): Path to the workbook file (.xlsx, .xlsm, .xls).
+        mode (ExtractionMode): Extraction detail level. "light" includes cells and table detection only (no COM, shapes/charts empty; print areas via openpyxl). "libreoffice" is a best-effort non-COM mode that adds merged cells, shapes, connectors, and charts when the LibreOffice backend is available. "standard" includes texted shapes, arrows, charts (COM if available) and print areas. "verbose" also includes shape/chart sizes, cell link map, colors map, and formulas map.
+        alpha_col: When True, convert CellRow column keys to Excel-style ABC names (A, B, ..., Z, AA, ...) instead of 0-based numeric strings.
+
+    Returns:
+        WorkbookData: Parsed workbook representation containing sheets, rows, shapes, charts, and print areas.
+    """
+    from .engine import ExStructEngine, StructOptions
+
+    include_links = True if mode == "verbose" else False
+    include_colors_map = True if mode == "verbose" else None
+    include_formulas_map = True if mode == "verbose" else None
+    engine = ExStructEngine(
+        options=StructOptions(
+            mode=mode,
+            include_cell_links=include_links,
+            include_colors_map=include_colors_map,
+            include_formulas_map=include_formulas_map,
+            alpha_col=alpha_col,
+        )
+    )
+    return engine.extract(file_path, mode=mode)
+
+
+def export(
+    data: WorkbookData,
+    path: str | Path,
+    fmt: Literal["json", "yaml", "yml", "toon"] | None = None,
+    *,
+    pretty: bool = False,
+    indent: int | None = None,
+    include_backend_metadata: bool = False,
+) -> None:
+    """
+    Save WorkbookData to a file (format inferred from extension).
+
+    Args:
+        data: WorkbookData from `extract` or similar
+        path: destination path; extension is used to infer format
+        fmt: explicitly set format if desired (json/yaml/yml/toon)
+        pretty: pretty-print JSON
+        indent: JSON indent width (defaults to 2 when pretty=True and indent is None)
+
+    Raises:
+        ValueError: If the format is unsupported.
+[?2004h(testbed) root@0357389c7cb1:/testbed# python -c "import sys, exstruct; print(sorted(m for m in sys.modules if m.split('.')[0] in ('pandas','numpy','xlwings','openpyxl','pydantic','exstruct'))[:60])"
+[?2004l['exstruct']
+[?2004h(testbed) root@0357389c7cb1:/testbed# python -X importtime -c 'import exstruct' 2>&1 | tail -5
+[?2004limport time:       417 |       1322 |     pathlib._local
+import time:       178 |       2351 |   pathlib
+import time:        55 |         55 |     _typing
+import time:      2511 |       2566 |   typing
+import time:       438 |      16175 | exstruct
+[?2004h(testbed) root@0357389c7cb1:/testbed# grep -rn 'from exstruct import' src | grep -v '>>>' | head -20; ls src/exstruct
+[?2004lgrep: src/exstruct/__pycache__/__init__.cpython-313.pyc: binary file matches
+src/exstruct/mcp/tools.py:10:from exstruct import ExtractionMode
+src/exstruct/mcp/server.py:19:from exstruct import ExtractionMode
+src/exstruct/mcp/extract_runner.py:9:from exstruct import ExtractionMode, process_excel
+src/exstruct/mcp/render_runner.py:8:from exstruct import render
+__init__.py  __pycache__  cli  constraints.py  core  edit  engine.py  errors.py  io  mcp  models  py.typed  render
+[?2004h(testbed) root@0357389c7cb1:/testbed# grep -rn "import" src/exstruct/cli/*.py | head -50
+[?2004lsrc/exstruct/cli/availability.py:1:from __future__ import annotations
+src/exstruct/cli/availability.py:3:import logging
+src/exstruct/cli/availability.py:4:import os
+src/exstruct/cli/availability.py:5:import sys
+src/exstruct/cli/availability.py:7:from pydantic import BaseModel, Field
+src/exstruct/cli/availability.py:8:import xlwings as xw
+src/exstruct/cli/edit.py:3:from __future__ import annotations
+src/exstruct/cli/edit.py:5:import argparse
+src/exstruct/cli/edit.py:6:from collections.abc import Callable
+src/exstruct/cli/edit.py:7:from functools import lru_cache
+src/exstruct/cli/edit.py:8:import json
+src/exstruct/cli/edit.py:9:from pathlib import Path
+src/exstruct/cli/edit.py:10:import sys
+src/exstruct/cli/edit.py:11:from typing import Any, cast, get_args
+src/exstruct/cli/edit.py:50:    from exstruct.edit.api import patch_workbook as patch_workbook_impl
+src/exstruct/cli/edit.py:56:    from exstruct.edit.api import make_workbook as make_workbook_impl
+src/exstruct/cli/edit.py:62:    from exstruct.edit.normalize import (
+src/exstruct/cli/edit.py:70:    from exstruct.mcp.validate_input import validate_input as validate_input_impl
+src/exstruct/cli/edit.py:76:    from exstruct.edit.types import OnConflictPolicy
+src/exstruct/cli/edit.py:82:    from exstruct.edit.types import PatchBackend
+src/exstruct/cli/edit.py:88:    from exstruct.edit.models import PatchRequest
+src/exstruct/cli/edit.py:94:    from exstruct.edit.models import MakeRequest
+src/exstruct/cli/edit.py:100:    from exstruct.edit.models import PatchOp
+src/exstruct/cli/edit.py:106:    from exstruct.edit.op_schema import list_patch_op_schemas
+src/exstruct/cli/edit.py:112:    from exstruct.edit.op_schema import get_patch_op_schema
+src/exstruct/cli/edit.py:118:    from exstruct.mcp.validate_input import ValidateInputRequest
+src/exstruct/cli/edit.py:124:    from pydantic import ValidationError
+src/exstruct/cli/main.py:3:from __future__ import annotations
+src/exstruct/cli/main.py:5:import argparse
+src/exstruct/cli/main.py:6:from collections.abc import Callable
+src/exstruct/cli/main.py:7:from importlib import import_module
+src/exstruct/cli/main.py:8:from pathlib import Path
+src/exstruct/cli/main.py:9:import sys
+src/exstruct/cli/main.py:10:from typing import TYPE_CHECKING, cast
+src/exstruct/cli/main.py:13:    from exstruct.cli.availability import ComAvailability
+src/exstruct/cli/main.py:24:    module = import_module("exstruct")
+src/exstruct/cli/main.py:29:    module = import_module("exstruct.cli.edit")
+src/exstruct/cli/main.py:34:    module = import_module("exstruct.cli.edit")
+src/exstruct/cli/main.py:39:    module = import_module("exstruct.cli.availability")
+src/exstruct/cli/main.py:44:    module = import_module("exstruct.constraints")
+[?2004h(testbed) root@0357389c7cb1:/testbed# ls tests tests/cli 2>/dev/null | head -50; grep -rln "lazy\|importtime\|sys.modules" tests | head -20
+[?2004ltests:
+__init__.py
+assets
+backends
+cli
+com
+conftest.py
+core
+edit
+engine
+export
+integration
+io
+mcp
+models
+render
+test_conftest_libreoffice_runtime.py
+test_constraints.py
+utils
+utils.py
+
+tests/cli:
+test_cli.py
+test_cli_alpha_col.py
+test_cli_lazy_imports.py
+test_edit_cli.py
+tests/render/test_render_init.py
+tests/edit/test_architecture.py
+tests/cli/test_cli_lazy_imports.py
+tests/conftest.py
+tests/core/test_libreoffice_bridge.py
+[?2004h(testbed) root@0357389c7cb1:/testbed# cat tests/cli/test_cli_lazy_imports.py; sed -n 15,60p src/exstruct/cli/main.py
+[?2004lfrom __future__ import annotations
+
+import json
+import subprocess
+import sys
+from typing import cast
+
+
+def _run_python(code: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-c", code],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+
+def _run_probe(code: str) -> dict[str, object]:
+    result = _run_python(code)
+    assert result.returncode == 0, result.stderr or result.stdout
+    return cast(dict[str, object], json.loads(result.stdout))
+
+
+def test_import_exstruct_stays_lightweight() -> None:
+    payload = _run_probe(
+        """
+import json
+import sys
+import exstruct
+print(json.dumps({
+    "core_integrate": "exstruct.core.integrate" in sys.modules,
+    "engine": "exstruct.engine" in sys.modules,
+    "pandas": "pandas" in sys.modules,
+    "openpyxl": "openpyxl" in sys.modules,
+    "xlwings": "xlwings" in sys.modules,
+}))
+"""
+    )
+
+    assert payload == {
+        "core_integrate": False,
+        "engine": False,
+        "pandas": False,
+        "openpyxl": False,
+        "xlwings": False,
+    }
+
+
+def test_import_cli_main_does_not_load_edit_or_extraction_modules() -> None:
+    payload = _run_probe(
+        """
+import json
+import sys
+import exstruct.cli.main
+print(json.dumps({
+    "cli_edit": "exstruct.cli.edit" in sys.modules,
+    "mcp": "exstruct.mcp" in sys.modules,
+    "core_integrate": "exstruct.core.integrate" in sys.modules,
+    "engine": "exstruct.engine" in sys.modules,
+}))
+"""
+    )
+
+    assert payload == {
+        "cli_edit": False,
+        "mcp": False,
+        "core_integrate": False,
+        "engine": False,
+    }
+
+
+def test_import_cli_edit_does_not_load_mcp_or_edit_execution_modules() -> None:
+    payload = _run_probe(
+        """
+import json
+import sys
+import exstruct.cli.edit
+print(json.dumps({
+    "pydantic": "pydantic" in sys.modules,
+    "mcp": "exstruct.mcp" in sys.modules,
+    "extract_runner": "exstruct.mcp.extract_runner" in sys.modules,
+    "edit_api": "exstruct.edit.api" in sys.modules,
+    "edit_service": "exstruct.edit.service" in sys.modules,
+}))
+"""
+    )
+
+    assert payload == {
+        "pydantic": False,
+        "mcp": False,
+        "extract_runner": False,
+        "edit_api": False,
+        "edit_service": False,
+    }
+
+
+def test_public_type_hints_resolve_lazy_exports_at_runtime() -> None:
+    payload = _run_probe(
+        """
+import json
+import sys
+import typing
+
+import exstruct
+
+before = {
+    "models": "exstruct.models" in sys.modules,
+    "pydantic": "pydantic" in sys.modules,
+}
+hints = typing.get_type_hints(exstruct.extract)
+
+print(json.dumps({
+    "before": before,
+    "return_module": hints["return"].__module__,
+    "return_name": hints["return"].__name__,
+    "after_models": "exstruct.models" in sys.modules,
+}))
+"""
+    )
+
+    assert payload["before"] == {"models": False, "pydantic": False}
+    assert payload["return_module"] == "exstruct.models"
+    assert payload["return_name"] == "WorkbookData"
+    assert payload["after_models"] is True
+
+
+def test_help_path_keeps_lightweight_import_boundaries() -> None:
+    payload = _run_probe(
+        """
+import io
+import json
+import sys
+from contextlib import redirect_stderr, redirect_stdout
+
+from exstruct.cli.main import main
+
+stdout_buffer = io.StringIO()
+stderr_buffer = io.StringIO()
+with redirect_stdout(stdout_buffer), redirect_stderr(stderr_buffer):
+    try:
+        help_exit = main(["--help"])
+    except SystemExit as exc:
+        help_exit = exc.code
+help_text = stdout_buffer.getvalue()
+
+print(json.dumps({
+    "help_exit": help_exit,
+    "help_has_option": "--auto-page-breaks-dir" in help_text,
+    "cli_edit": "exstruct.cli.edit" in sys.modules,
+    "mcp": "exstruct.mcp" in sys.modules,
+    "core_integrate": "exstruct.core.integrate" in sys.modules,
+}))
+"""
+    )
+
+    assert payload["help_exit"] == 0
+    assert payload["help_has_option"] is True
+    assert payload["cli_edit"] is False
+    assert payload["mcp"] is False
+    assert payload["core_integrate"] is False
+
+
+def test_ops_list_keeps_mcp_and_extraction_lightweight() -> None:
+    payload = _run_probe(
+        """
+import io
+import json
+import sys
+from contextlib import redirect_stderr, redirect_stdout
+
+from exstruct.cli.main import main
+
+stdout_buffer = io.StringIO()
+stderr_buffer = io.StringIO()
+with redirect_stdout(stdout_buffer), redirect_stderr(stderr_buffer):
+    ops_exit = main(["ops", "list"])
+ops_payload = json.loads(stdout_buffer.getvalue())
+
+print(json.dumps({
+    "ops_exit": ops_exit,
+    "ops_has_set_value": any(item["op"] == "set_value" for item in ops_payload["ops"]),
+    "cli_edit": "exstruct.cli.edit" in sys.modules,
+    "mcp": "exstruct.mcp" in sys.modules,
+    "extract_runner": "exstruct.mcp.extract_runner" in sys.modules,
+    "core_integrate": "exstruct.core.integrate" in sys.modules,
+}))
+"""
+    )
+
+    assert payload["ops_exit"] == 0
+    assert payload["ops_has_set_value"] is True
+    assert payload["cli_edit"] is True
+    assert payload["mcp"] is False
+    assert payload["extract_runner"] is False
+    assert payload["core_integrate"] is False
+ProcessExcelFn = Callable[..., None]
+EditPredicateFn = Callable[[list[str]], bool]
+RunEditCliFn = Callable[[list[str]], int]
+ComAvailabilityFn = Callable[[], "ComAvailability"]
+LibreOfficeValidatorFn = Callable[..., Path]
+_EDIT_SUBCOMMAND_NAMES = frozenset({"patch", "make", "ops", "validate"})
+
+
+def _load_process_excel() -> ProcessExcelFn:
+    module = import_module("exstruct")
+    return cast(ProcessExcelFn, module.process_excel)
+
+
+def _load_is_edit_subcommand() -> EditPredicateFn:
+    module = import_module("exstruct.cli.edit")
+    return cast(EditPredicateFn, module.is_edit_subcommand)
+
+
+def _load_run_edit_cli() -> RunEditCliFn:
+    module = import_module("exstruct.cli.edit")
+    return cast(RunEditCliFn, module.run_edit_cli)
+
+
+def _load_get_com_availability() -> ComAvailabilityFn:
+    module = import_module("exstruct.cli.availability")
+    return cast(ComAvailabilityFn, module.get_com_availability)
+
+
+def _load_libreoffice_validator() -> LibreOfficeValidatorFn:
+    module = import_module("exstruct.constraints")
+    return cast(
+        LibreOfficeValidatorFn,
+        module.validate_libreoffice_process_request,
+    )
+
+
+def process_excel(*args: object, **kwargs: object) -> None:
+    """Compatibility wrapper that resolves `exstruct.process_excel` lazily."""
+
+    _load_process_excel()(*args, **kwargs)
+
+
+def is_edit_subcommand(argv: list[str]) -> bool:
+    """Compatibility wrapper that resolves the edit router lazily."""
+
+    if not argv:
+[?2004h(testbed) root@0357389c7cb1:/testbed# python -c "import sys, exstruct, typing; print(exstruct.__all__.count('export_auto_page_breaks')); print(typing.get_type_hints(exstruct.extract)); print('pandas' in sys.modules)"
+[?2004l2
+{'file_path': str | pathlib._local.Path, 'mode': typing.Literal['light', 'libreoffice', 'standard', 'verbose'], 'alpha_col': <class 'bool'>, 'return': <class 'exstruct.models.WorkbookData'>}
+False
+[?2004h(testbed) root@0357389c7cb1:/testbed# python -X importtime -c 'import exstruct.cli.main' 2>&1 | tail -3
+[?2004limport time:      1479 |       2495 |   argparse
+import time:       180 |        180 |   importlib
+import time:      5176 |      30006 | exstruct.cli.main
+[?2004h(testbed) root@0357389c7cb1:/testbed# python -m pytest tests/cli tests/test_constraints.py tests/render/test_render_init.py -q 2>&1 | tail -8
+[?2004l..s..................................................................... [ 63%]
+.........................................                                [100%]
+112 passed, 1 skipped in 3.96s
+[?2004h(testbed) root@0357389c7cb1:/testbed# git status --short; python -c "import exstruct,sys; print([n for n in exstruct.__all__ if not hasattr(exstruct,n)]); print(sorted(m for m in sys.modules if m.startswith('exstruct')))"
+[?2004l[]
+['exstruct', 'exstruct.constraints', 'exstruct.core', 'exstruct.core.backends', 'exstruct.core.backends.base', 'exstruct.core.backends.com_backend', 'exstruct.core.backends.libreoffice_backend', 'exstruct.core.backends.openpyxl_backend', 'exstruct.core.cells', 'exstruct.core.charts', 'exstruct.core.integrate', 'exstruct.core.libreoffice', 'exstruct.core.logging_utils', 'exstruct.core.modeling', 'exstruct.core.ooxml_drawing', 'exstruct.core.pipeline', 'exstruct.core.ranges', 'exstruct.core.shapes', 'exstruct.core.workbook', 'exstruct.engine', 'exstruct.errors', 'exstruct.io', 'exstruct.io.serialize', 'exstruct.models', 'exstruct.models.maps', 'exstruct.models.types', 'exstruct.render']
+[?2004h(testbed) root@0357389c7cb1:/testbed# grep -n '^    "export_auto_page_breaks",' src/exstruct/__init__.py
+[?2004l55:    "export_auto_page_breaks",
+84:    "export_auto_page_breaks",
+[?2004h(testbed) root@0357389c7cb1:/testbed# L=$(grep -n '^    "export_auto_page_breaks",' src/exstruct/__init__.py | tail -1 | cut -d: -f1); sed -i "${L}d" src/exstruct/__init__.py; python -c "import exstruct; print(exstruct.__all__.count('export_auto_page_breaks'))"; python -m pytest tests/cli -q 2>&1 | tail -2; git diff --stat
+[?2004l1
+..s...........................................................           [100%]
+61 passed, 1 skipped in 2.45s
+ src/exstruct/__init__.py | 1 [31m-[m
+ 1 file changed, 1 deletion(-)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[7m--More--[K(END)[27m[K[?2004h(testbed) root@0357389c7cb1:/testbed# git --no-pager diff --stat; python -m pytest tests/cli/test_cli_lazy_imports.py -q 2>&1 | tail -2
+[?2004l src/exstruct/__init__.py | 1 [31m-[m
+ 1 file changed, 1 deletion(-)
+......                                                                   [100%]
+6 passed in 0.64s
+[?2004h(testbed) root@0357389c7cb1:/testbed# 

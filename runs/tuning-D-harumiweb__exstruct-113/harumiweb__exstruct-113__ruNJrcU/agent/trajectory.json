@@ -1,0 +1,581 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a2523b-b146-74b3-8a5b-54a6f08aec68",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "anthropic/copperline-router"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-07T20:39:35.086Z",
+      "source": "user",
+      "message": "Package import optimization: lighten exstruct.__init__ and introduce lazy exports\n### Before submitting\n\n- [x] I understand that this project is maintained in spare time and that not all issues may result in changes.\n\n### Description\n\n### Summary\n\n`exstruct/__init__.py` currently re-exports multiple public APIs for convenience.\nHowever, this also makes `import exstruct` relatively heavy, and in the CLI path it contributes to early loading of transitive dependencies through imports such as `from exstruct import process_excel`.\n\nTo reduce package import overhead, we should **lighten `exstruct/__init__.py` and introduce lazy exports for public APIs**.\n\n### Problem\n\nHeavy imports in `__init__.py` cause several issues:\n\n* `import exstruct` itself becomes slower\n* the CLI pays broad import cost just to access `process_excel`\n* convenience re-exports negatively impact startup performance\n* Python API consumers also pay unnecessary initial import cost\n\nThis becomes especially costly when imports eventually pull in dependencies such as `pandas`, `numpy`, `xlwings`, or rendering-related modules.\n\n### Proposal\n\nAdopt one of the following approaches, or a combination of them:\n\n#### Option 1: Wrapper-function exports\n\nExpose public functions such as `process_excel` via thin wrappers in `__init__.py`, and import the real implementation inside the wrapper body.\n\n#### Option 2: PEP 562 lazy exports\n\nUse module-level `__getattr__` so symbols are imported only when accessed.\n\n#### Option 3: Reduce re-export surface\n\nKeep `__init__.py` minimal and require heavier APIs to be imported from submodules directly.\n\n### Expected benefits\n\n* Faster `import exstruct`\n* Lower startup cost for CLI code paths that currently rely on `from exstruct import process_excel`\n* Clearer package boundaries\n* Better import-time performance for Python API consumers\n\n### Scope\n\nPotential files:\n\n* `src/exstruct/__init__.py`\n* possibly `src/exstruct/engine.py`\n* possibly related render/core import-path cleanup\n\n### Acceptance criteria\n\n* `import exstruct` shows measurable improvement in import time\n* Public API compatibility is preserved as much as possible\n* CLI startup cost related to importing `process_excel` is reduced\n* Type-checking and documentation tooling remain usable with acceptable impact\n\n### Notes\n\nThis change benefits not only the CLI but also Python API users, so it has broader architectural value.\nHowever, because it touches the public package surface, it should be handled a bit more carefully than A/B.\n\n\n### Minimal example (optional)\n\n_No response_\n\n### Additional notes (optional)\n\n_No response_",
+      "extra": {
+        "pi_event_id": "29814bec",
+        "pi_parent_id": "4e25173e"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-07T20:39:38.877Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "I'll start by checking the current `__init__.py`, the CLI import path, and the existing tests.",
+      "reasoning_content": "I'll start by checking the repo, keeping the look efficient.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01FnzHp6wVVwAFSEfLLAUVqV",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && cat src/exstruct/__init__.py && echo ---- && grep -rn \"^from\\|^import\" src/exstruct/cli/*.py src/exstruct/cli.py 2>/dev/null | head -50; echo ----; ls src/exstruct; echo ----; grep -rn \"from exstruct import\\|import exstruct\" src tests | head -40; python -c \"import sys; print(sys.version)\"; cat tasks/lessons.md 2>/dev/null | head -30",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01FnzHp6wVVwAFSEfLLAUVqV",
+            "content": "\"\"\"Public ExStruct package exports and convenience APIs.\"\"\"\n\nfrom __future__ import annotations\n\nfrom collections.abc import Callable\nimport logging\nfrom pathlib import Path\nfrom typing import TYPE_CHECKING, Literal, TextIO\n\nif TYPE_CHECKING:\n    from .core.cells import set_table_detection_params\n    from .core.integrate import extract_workbook\n    from .engine import (\n        ColorsOptions,\n        DestinationOptions,\n        ExStructEngine,\n        FilterOptions,\n        FormatOptions,\n        OutputOptions,\n        StructOptions,\n    )\n    from .errors import (\n        ConfigError,\n        ExstructError,\n        MissingDependencyError,\n        PrintAreaError,\n        RenderError,\n        SerializationError,\n    )\n    from .io import serialize_workbook\n    from .models import (\n        CellRow,\n        Chart,\n        ChartSeries,\n        PrintArea,\n        PrintAreaView,\n        Shape,\n        SheetData,\n        WorkbookData,\n        col_index_to_alpha,\n        convert_row_keys_to_alpha,\n        convert_sheet_keys_to_alpha,\n        convert_workbook_keys_to_alpha,\n    )\n    from .render import export_pdf, export_sheet_images\n\nlogger = logging.getLogger(__name__)\n\n__all__ = [\n    \"extract\",\n    \"export\",\n    \"export_sheets\",\n    \"export_sheets_as\",\n    \"export_print_areas_as\",\n    \"export_auto_page_breaks\",\n    \"export_pdf\",\n    \"export_sheet_images\",\n    \"ExstructError\",\n    \"ConfigError\",\n    \"MissingDependencyError\",\n    \"RenderError\",\n    \"SerializationError\",\n    \"PrintAreaError\",\n    \"process_excel\",\n    \"ExtractionMode\",\n    \"CellRow\",\n    \"Shape\",\n    \"ChartSeries\",\n    \"Chart\",\n    \"SheetData\",\n    \"WorkbookData\",\n    \"PrintArea\",\n    \"PrintAreaView\",\n    \"set_table_detection_params\",\n    \"extract_workbook\",\n    \"ExStructEngine\",\n    \"StructOptions\",\n    \"OutputOptions\",\n    \"FilterOptions\",\n    \"FormatOptions\",\n    \"DestinationOptions\",\n    \"ColorsOptions\",\n    \"serialize_workbook\",\n    \"export_auto_page_breaks\",\n    \"col_index_to_alpha\",\n    \"convert_row_keys_to_alpha\",\n    \"convert_sheet_keys_to_alpha\",\n    \"convert_workbook_keys_to_alpha\",\n]\n\n\nExtractionMode = Literal[\"light\", \"libreoffice\", \"standard\", \"verbose\"]\n\nLazyExportLoader = Callable[[], object]\n\n\ndef _load_engine_attr(name: str) -> object:\n    from . import engine as engine_module\n\n    return getattr(engine_module, name)\n\n\ndef _load_error_attr(name: str) -> object:\n    from . import errors as errors_module\n\n    return getattr(errors_module, name)\n\n\ndef _load_model_attr(name: str) -> object:\n    from . import models as models_module\n\n    return getattr(models_module, name)\n\n\ndef _load_render_attr(name: str) -> object:\n    from . import render as render_module\n\n    return getattr(render_module, name)\n\n\ndef _load_io_attr(name: str) -> object:\n    from . import io as io_module\n\n    return getattr(io_module, name)\n\n\ndef _load_core_cells_attr(name: str) -> object:\n    from .core import cells as cells_module\n\n    return getattr(cells_module, name)\n\n\ndef _load_core_integrate_attr(name: str) -> object:\n    from .core import integrate as integrate_module\n\n    return getattr(integrate_module, name)\n\n\n_LAZY_EXPORTS: dict[str, LazyExportLoader] = {\n    \"ColorsOptions\": lambda: _load_engine_attr(\"ColorsOptions\"),\n    \"ConfigError\": lambda: _load_error_attr(\"ConfigError\"),\n    \"DestinationOptions\": lambda: _load_engine_attr(\"DestinationOptions\"),\n    \"ExStructEngine\": lambda: _load_engine_attr(\"ExStructEngine\"),\n    \"ExstructError\": lambda: _load_error_attr(\"ExstructError\"),\n    \"FilterOptions\": lambda: _load_engine_attr(\"FilterOptions\"),\n    \"FormatOptions\": lambda: _load_engine_attr(\"FormatOptions\"),\n    \"MissingDependencyError\": lambda: _load_error_attr(\"MissingDependencyError\"),\n    \"OutputOptions\": lambda: _load_engine_attr(\"OutputOptions\"),\n    \"PrintArea\": lambda: _load_model_attr(\"PrintArea\"),\n    \"PrintAreaError\": lambda: _load_error_attr(\"PrintAreaError\"),\n    \"PrintAreaView\": lambda: _load_model_attr(\"PrintAreaView\"),\n    \"RenderError\": lambda: _load_error_attr(\"RenderError\"),\n    \"SerializationError\": lambda: _load_error_attr(\"SerializationError\"),\n    \"StructOptions\": lambda: _load_engine_attr(\"StructOptions\"),\n    \"WorkbookData\": lambda: _load_model_attr(\"WorkbookData\"),\n    \"CellRow\": lambda: _load_model_attr(\"CellRow\"),\n    \"Chart\": lambda: _load_model_attr(\"Chart\"),\n    \"ChartSeries\": lambda: _load_model_attr(\"ChartSeries\"),\n    \"Shape\": lambda: _load_model_attr(\"Shape\"),\n    \"SheetData\": lambda: _load_model_attr(\"SheetData\"),\n    \"col_index_to_alpha\": lambda: _load_model_attr(\"col_index_to_alpha\"),\n    \"convert_row_keys_to_alpha\": lambda: _load_model_attr(\"convert_row_keys_to_alpha\"),\n    \"convert_sheet_keys_to_alpha\": lambda: _load_model_attr(\n        \"convert_sheet_keys_to_alpha\"\n    ),\n    \"convert_workbook_keys_to_alpha\": lambda: _load_model_attr(\n        \"convert_workbook_keys_to_alpha\"\n    ),\n    \"export_pdf\": lambda: _load_render_attr(\"export_pdf\"),\n    \"export_sheet_images\": lambda: _load_render_attr(\"export_sheet_images\"),\n    \"extract_workbook\": lambda: _load_core_integrate_attr(\"extract_workbook\"),\n    \"serialize_workbook\": lambda: _load_io_attr(\"serialize_workbook\"),\n    \"set_table_detection_params\": lambda: _load_core_cells_attr(\n        \"set_table_detection_params\"\n    ),\n}\n\n\ndef _resolve_lazy_export(name: str) -> object:\n    value = _LAZY_EXPORTS[name]()\n    globals()[name] = value\n    return value\n\n\ndef _lazy_type(name: str) -> object:\n    return _resolve_lazy_export(name)\n\n\ndef __getattr__(name: str) -> object:\n    if name not in _LAZY_EXPORTS:\n        raise AttributeError(f\"module {__name__!r} has no attribute {name!r}\")\n    return _resolve_lazy_export(name)\n\n\ndef __dir__() -> list[str]:\n    return sorted(set(globals()) | set(__all__))\n\n\ndef extract(\n    file_path: str | Path, mode: ExtractionMode = \"standard\", *, alpha_col: bool = False\n) -> WorkbookData:\n    \"\"\"\n    Extracts an Excel workbook into a WorkbookData structure.\n\n    Parameters:\n        file_path (str | Path): Path to the workbook file (.xlsx, .xlsm, .xls).\n        mode (ExtractionMode): Extraction detail level. \"light\" includes cells and table detection only (no COM, shapes/charts empty; print areas via openpyxl). \"libreoffice\" is a best-effort non-COM mode that adds merged cells, shapes, connectors, and charts when the LibreOffice backend is available. \"standard\" includes texted shapes, arrows, charts (COM if available) and print areas. \"verbose\" also includes shape/chart sizes, cell link map, colors map, and formulas map.\n        alpha_col: When True, convert CellRow column keys to Excel-style ABC names (A, B, ..., Z, AA, ...) instead of 0-based numeric strings.\n\n    Returns:\n        WorkbookData: Parsed workbook representation containing sheets, rows, shapes, charts, and print areas.\n    \"\"\"\n    from .engine import ExStructEngine, StructOptions\n\n    include_links = True if mode == \"verbose\" else False\n    include_colors_map = True if mode == \"verbose\" else None\n    include_formulas_map = True if mode == \"verbose\" else None\n    engine = ExStructEngine(\n        options=StructOptions(\n            mode=mode,\n            include_cell_links=include_links,\n            include_colors_map=include_colors_map,\n            include_formulas_map=include_formulas_map,\n            alpha_col=alpha_col,\n        )\n    )\n    return engine.extract(file_path, mode=mode)\n\n\ndef export(\n    data: WorkbookData,\n    path: str | Path,\n    fmt: Literal[\"json\", \"yaml\", \"yml\", \"toon\"] | None = None,\n    *,\n    pretty: bool = False,\n    indent: int | None = None,\n    include_backend_metadata: bool = False,\n) -> None:\n    \"\"\"\n    Save WorkbookData to a file (format inferred from extension).\n\n    Args:\n        data: WorkbookData from `extract` or similar\n        path: destination path; extension is used to infer format\n        fmt: explicitly set format if desired (json/yaml/yml/toon)\n        pretty: pretty-print JSON\n        indent: JSON indent width (defaults to 2 when pretty=True and indent is None)\n\n    Raises:\n        ValueError: If the format is unsupported.\n\n    Examples:\n        Write pretty JSON and YAML (requires pyyaml):\n\n        >>> from exstruct import export, extract\n        >>> wb = extract(\"input.xlsx\")\n        >>> export(wb, \"out.json\", pretty=True)\n        >>> export(wb, \"out.yaml\", fmt=\"yaml\")  # doctest: +SKIP\n    \"\"\"\n    from .io import save_as_json, save_as_toon, save_as_yaml\n\n    dest = Path(path)\n    format_hint = (fmt or dest.suffix.lstrip(\".\") or \"json\").lower()\n    match format_hint:\n        case \"json\":\n            save_as_json(\n                data,\n                dest,\n                pretty=pretty,\n                indent=indent,\n                include_backend_metadata=include_backend_metadata,\n            )\n        case \"yaml\" | \"yml\":\n            save_as_yaml(data, dest, include_backend_metadata=include_backend_metadata)\n        case \"toon\":\n            save_as_toon(data, dest, include_backend_metadata=include_backend_metadata)\n        case _:\n            raise ValueError(f\"Unsupported export format: {format_hint}\")\n\n\ndef export_sheets(\n    data: WorkbookData,\n    dir_path: str | Path,\n    *,\n    include_backend_metadata: bool = False,\n) -> dict[str, Path]:\n    \"\"\"\n    Export each sheet as an individual JSON file.\n\n    - Payload: {book_name, sheet_name, sheet: SheetData}\n    - Returns: {sheet_name: Path}\n\n    Args:\n        data: WorkbookData to split by sheet.\n        dir_path: Output directory.\n\n    Returns:\n        Mapping from sheet name to written JSON path.\n\n    Examples:\n        >>> from exstruct import export_sheets, extract\n        >>> wb = extract(\"input.xlsx\")\n        >>> paths = export_sheets(wb, \"out_sheets\")\n        >>> \"Sheet1\" in paths\n        True\n    \"\"\"\n    from .io import save_sheets\n\n    return save_sheets(\n        data,\n        Path(dir_path),\n        fmt=\"json\",\n        include_backend_metadata=include_backend_metadata,\n    )\n\n\ndef export_sheets_as(\n    data: WorkbookData,\n    dir_path: str | Path,\n    fmt: Literal[\"json\", \"yaml\", \"yml\", \"toon\"] = \"json\",\n    *,\n    pretty: bool = False,\n    indent: int | None = None,\n    include_backend_metadata: bool = False,\n) -> dict[str, Path]:\n    \"\"\"\n    Export each sheet in the given format (json/yaml/toon); returns sheet name to path map.\n\n    Args:\n        data: WorkbookData to split by sheet.\n        dir_path: Output directory.\n        fmt: Output format; inferred defaults to json.\n        pretty: Pretty-print JSON.\n        indent: JSON indent width (defaults to 2 when pretty=True and indent is None).\n\n    Returns:\n        Mapping from sheet name to written file path.\n\n    Raises:\n        ValueError: If an unsupported format is passed.\n\n    Examples:\n        Export per sheet as YAML (requires pyyaml):\n\n        >>> from exstruct import export_sheets_as, extract\n        >>> wb = extract(\"input.xlsx\")\n        >>> _ = export_sheets_as(wb, \"out_yaml\", fmt=\"yaml\")  # doctest: +SKIP\n    \"\"\"\n    from .io import save_sheets\n\n    return save_sheets(\n        data,\n        Path(dir_path),\n        fmt=fmt,\n        pretty=pretty,\n        indent=indent,\n        include_backend_metadata=include_backend_metadata,\n    )\n\n\ndef export_print_areas_as(\n    data: WorkbookData,\n    dir_path: str | Path,\n    fmt: Literal[\"json\", \"yaml\", \"yml\", \"toon\"] = \"json\",\n    *,\n    pretty: bool = False,\n    indent: int | None = None,\n    normalize: bool = False,\n    include_backend_metadata: bool = False,\n) -> dict[str, Path]:\n    \"\"\"\n    Export each print area as a PrintAreaView.\n\n    Args:\n        data: WorkbookData that contains print areas\n        dir_path: output directory\n        fmt: json/yaml/yml/toon\n        pretty: Pretty-print JSON output.\n        indent: JSON indent width (defaults to 2 when pretty is True and indent is None).\n        normalize: rebase row/col indices to the print-area origin when True\n\n    Returns:\n        dict mapping area key to path (e.g., \"Sheet1#1\": /.../Sheet1_area1_...json)\n\n    Examples:\n        Export print areas when present:\n\n        >>> from exstruct import export_print_areas_as, extract\n        >>> wb = extract(\"input.xlsx\", mode=\"standard\")\n        >>> paths = export_print_areas_as(wb, \"areas\")\n        >>> isinstance(paths, dict)\n        True\n    \"\"\"\n    from .io import save_print_area_views\n\n    return save_print_area_views(\n        data,\n        Path(dir_path),\n        fmt=fmt,\n        pretty=pretty,\n        indent=indent,\n        normalize=normalize,\n        include_backend_metadata=include_backend_metadata,\n    )\n\n\ndef export_auto_page_breaks(\n    data: WorkbookData,\n    dir_path: str | Path,\n    fmt: Literal[\"json\", \"yaml\", \"yml\", \"toon\"] = \"json\",\n    *,\n    pretty: bool = False,\n    indent: int | None = None,\n    normalize: bool = False,\n    include_backend_metadata: bool = False,\n) -> dict[str, Path]:\n    \"\"\"\n    Export auto page-break areas (COM-computed) as PrintAreaView files.\n\n    Args:\n        data: WorkbookData containing auto_print_areas (COM extraction with auto breaks enabled)\n        dir_path: output directory\n        fmt: json/yaml/yml/toon\n        pretty: Pretty-print JSON output.\n        indent: JSON indent width (defaults to 2 when pretty is True and indent is None).\n        normalize: rebase row/col indices to the area origin when True\n\n    Returns:\n        dict mapping area key to path (e.g., \"Sheet1#1\": /.../Sheet1_auto_page1_...json)\n\n    Raises:\n        PrintAreaError: If no auto page-break areas are present.\n\n    Examples:\n        >>> from exstruct import export_auto_page_breaks, extract\n        >>> wb = extract(\"input.xlsx\", mode=\"standard\")\n        >>> try:\n        ...     export_auto_page_breaks(wb, \"auto_areas\")\n        ... except PrintAreaError:\n        ...     pass\n    \"\"\"\n    from .errors import PrintAreaError\n    from .io import save_auto_page_break_views\n\n    if not any(sheet.auto_print_areas for sheet in data.sheets.values()):\n        message = \"No auto page-break areas found. Enable COM-based auto page breaks before exporting.\"\n        logger.warning(message)\n        raise PrintAreaError(message)\n    return save_auto_page_break_views(\n        data,\n        Path(dir_path),\n        fmt=fmt,\n        pretty=pretty,\n        indent=indent,\n        normalize=normalize,\n        include_backend_metadata=include_backend_metadata,\n    )\n\n\ndef process_excel(\n    file_path: str | Path,\n    output_path: str | Path | None = None,\n    out_fmt: str = \"json\",\n    image: bool = False,\n    pdf: bool = False,\n    dpi: int = 72,\n    mode: ExtractionMode = \"standard\",\n    pretty: bool = False,\n    indent: int | None = None,\n    sheets_dir: str | Path | None = None,\n    print_areas_dir: str | Path | None = None,\n    auto_page_breaks_dir: str | Path | None = None,\n    stream: TextIO | None = None,\n    *,\n    alpha_col: bool = False,\n    include_backend_metadata: bool = False,\n) -> None:\n    \"\"\"\n    Convenience wrapper: extract -> serialize (file or stdout) -> optional PDF/PNG.\n\n    Args:\n        file_path: Input Excel workbook (path string or Path).\n        output_path: None for stdout; otherwise, write to file (string or Path).\n        out_fmt: json/yaml/yml/toon.\n        image: True to also output PNGs (requires Excel + COM + pypdfium2 and is\n            not supported in `mode=\"libreoffice\"`).\n        pdf: True to also output PDF (requires Excel + COM + pypdfium2 and is not\n            supported in `mode=\"libreoffice\"`).\n        dpi: DPI for image output.\n        mode: light/libreoffice/standard/verbose (same meaning as `extract`).\n        pretty: Pretty-print JSON.\n        indent: JSON indent width.\n        sheets_dir: Directory to write per-sheet files (string or Path).\n        print_areas_dir: Directory to write per-print-area files (string or Path).\n        auto_page_breaks_dir: Directory to write per-auto-page-break files (COM only\n            and not supported in `mode=\"libreoffice\"`).\n        stream: IO override when output_path is None.\n        alpha_col: When True, convert CellRow column keys to Excel-style\n            ABC names (A, B, ...) instead of 0-based numeric strings.\n        include_backend_metadata: When True, include shape/chart backend metadata\n            fields (`provenance`, `approximation_level`, `confidence`) in output.\n\n    Raises:\n        ConfigError: If `mode=\"libreoffice\"` is combined with PDF/PNG rendering or\n            auto page-break export.\n        ValueError: If an unsupported format or mode is given.\n        PrintAreaError: When exporting auto page breaks without available data.\n        RenderError: When rendering fails (Excel/COM/pypdfium2 issues).\n\n    Examples:\n        Extract and write JSON to stdout, plus per-sheet files:\n\n        >>> from pathlib import Path\n        >>> from exstruct import process_excel\n        >>> process_excel(Path(\"input.xlsx\"), output_path=None, sheets_dir=Path(\"sheets\"))\n\n        Render PDF only (COM + Excel required):\n\n        >>> process_excel(Path(\"input.xlsx\"), output_path=Path(\"out.json\"), pdf=True)  # doctest: +SKIP\n    \"\"\"\n    from .engine import (\n        DestinationOptions,\n        ExStructEngine,\n        FilterOptions,\n        FormatOptions,\n        OutputOptions,\n        StructOptions,\n    )\n\n    engine = ExStructEngine(\n        options=StructOptions(mode=mode, alpha_col=alpha_col),\n        output=OutputOptions(\n            format=FormatOptions(fmt=out_fmt, pretty=pretty, indent=indent),\n            filters=FilterOptions(\n                include_print_areas=None if mode == \"light\" else True,\n                include_shape_size=True if mode == \"verbose\" else False,\n                include_chart_size=True if mode == \"verbose\" else False,\n                include_backend_metadata=include_backend_metadata,\n            ),\n            destinations=DestinationOptions(\n                sheets_dir=sheets_dir,\n                print_areas_dir=print_areas_dir,\n                auto_page_breaks_dir=auto_page_breaks_dir,\n                stream=stream,\n            ),\n        ),\n    )\n    engine.process(\n        file_path=file_path,\n        output_path=output_path,\n        out_fmt=out_fmt,\n        image=image,\n        pdf=pdf,\n        dpi=dpi,\n        mode=mode,\n        pretty=pretty,\n        indent=indent,\n        sheets_dir=sheets_dir,\n        print_areas_dir=print_areas_dir,\n        auto_page_breaks_dir=auto_page_breaks_dir,\n        stream=stream,\n    )\n\n\ndef _patch_runtime_annotations() -> None:\n    annotations_map: dict[Callable[..., object], dict[str, str]] = {\n        extract: {\"return\": \"_lazy_type('WorkbookData')\"},\n        export: {\"data\": \"_lazy_type('WorkbookData')\"},\n        export_sheets: {\"data\": \"_lazy_type('WorkbookData')\"},\n        export_sheets_as: {\"data\": \"_lazy_type('WorkbookData')\"},\n        export_print_areas_as: {\"data\": \"_lazy_type('WorkbookData')\"},\n        export_auto_page_breaks: {\"data\": \"_lazy_type('WorkbookData')\"},\n    }\n    for function, function_annotations in annotations_map.items():\n        function.__annotations__.update(function_annotations)\n\n\n_patch_runtime_annotations()\n----\nsrc/exstruct/cli/availability.py:1:from __future__ import annotations\nsrc/exstruct/cli/availability.py:3:import logging\nsrc/exstruct/cli/availability.py:4:import os\nsrc/exstruct/cli/availability.py:5:import sys\nsrc/exstruct/cli/availability.py:7:from pydantic import BaseModel, Field\nsrc/exstruct/cli/availability.py:8:import xlwings as xw\nsrc/exstruct/cli/edit.py:3:from __future__ import annotations\nsrc/exstruct/cli/edit.py:5:import argparse\nsrc/exstruct/cli/edit.py:6:from collections.abc import Callable\nsrc/exstruct/cli/edit.py:7:from functools import lru_cache\nsrc/exstruct/cli/edit.py:8:import json\nsrc/exstruct/cli/edit.py:9:from pathlib import Path\nsrc/exstruct/cli/edit.py:10:import sys\nsrc/exstruct/cli/edit.py:11:from typing import Any, cast, get_args\nsrc/exstruct/cli/main.py:3:from __future__ import annotations\nsrc/exstruct/cli/main.py:5:import argparse\nsrc/exstruct/cli/main.py:6:from collections.abc import Callable\nsrc/exstruct/cli/main.py:7:from importlib import import_module\nsrc/exstruct/cli/main.py:8:from pathlib import Path\nsrc/exstruct/cli/main.py:9:import sys\nsrc/exstruct/cli/main.py:10:from typing import TYPE_CHECKING, cast\n----\n__init__.py\ncli\nconstraints.py\ncore\nedit\nengine.py\nerrors.py\nio\nmcp\nmodels\npy.typed\nrender\n----\nsrc/exstruct/__init__.py:255:        >>> from exstruct import export, extract\nsrc/exstruct/__init__.py:301:        >>> from exstruct import export_sheets, extract\nsrc/exstruct/__init__.py:345:        >>> from exstruct import export_sheets_as, extract\nsrc/exstruct/__init__.py:388:        >>> from exstruct import export_print_areas_as, extract\nsrc/exstruct/__init__.py:435:        >>> from exstruct import export_auto_page_breaks, extract\nsrc/exstruct/__init__.py:514:        >>> from exstruct import process_excel\nsrc/exstruct/mcp/tools.py:10:from exstruct import ExtractionMode\nsrc/exstruct/mcp/patch/internal.py:5:import exstruct.edit.internal as edit_internal\nsrc/exstruct/mcp/patch/service.py:15:import exstruct.edit.runtime as edit_runtime\nsrc/exstruct/mcp/patch/service.py:16:import exstruct.edit.service as edit_service\nsrc/exstruct/mcp/patch/service.py:22:import exstruct.mcp.patch.runtime as runtime\nsrc/exstruct/mcp/patch_runner.py:4:import exstruct.edit.internal as edit_internal\nsrc/exstruct/mcp/patch_runner.py:26:import exstruct.edit.runtime as edit_runtime\nsrc/exstruct/mcp/server.py:19:from exstruct import ExtractionMode\nsrc/exstruct/mcp/extract_runner.py:9:from exstruct import ExtractionMode, process_excel\nsrc/exstruct/mcp/render_runner.py:8:from exstruct import render\ntests/render/test_render_init.py:20:import exstruct.render as render\ntests/edit/test_edit_service.py:17:import exstruct.edit.service as edit_service\ntests/edit/test_architecture.py:31:            \"import exstruct.edit, sys; print('exstruct.mcp' in sys.modules)\",\ntests/test_constraints.py:7:from exstruct import ConfigError\ntests/integration/test_end_to_end_light.py:8:from exstruct import (\ntests/mcp/patch/test_service.py:45:    import exstruct.mcp.patch_runner as patch_runner\ntests/mcp/patch/test_service.py:71:    import exstruct.mcp.patch_runner as patch_runner\ntests/mcp/patch/test_ops.py:40:    import exstruct.mcp.patch.internal as legacy_runner\ntests/mcp/patch/test_ops.py:127:    import exstruct.mcp.patch.internal as legacy_runner\ntests/mcp/patch/test_ops.py:152:    import exstruct.mcp.patch.engine.xlwings_engine as engine_module\ntests/mcp/test_render_runner.py:7:from exstruct import render\ntests/mcp/test_make_runner.py:10:import exstruct.edit.internal as edit_internal\ntests/mcp/test_make_runner.py:11:import exstruct.edit.runtime as edit_runtime\ntests/mcp/test_make_runner.py:12:import exstruct.edit.service as edit_service\ntests/mcp/test_patch_runner.py:11:import exstruct.edit.runtime as edit_runtime\ntests/mcp/test_patch_runner.py:12:import exstruct.edit.service as edit_service\ntests/com/test_render_smoke.py:6:from exstruct import process_excel\ntests/cli/test_cli_lazy_imports.py:29:import exstruct\ntests/cli/test_cli_lazy_imports.py:54:import exstruct.cli.main\ntests/cli/test_cli_lazy_imports.py:77:import exstruct.cli.edit\ntests/cli/test_cli_lazy_imports.py:104:import exstruct\ntests/cli/test_edit_cli.py:12:import exstruct.cli.edit as edit_cli_module\ntests/cli/test_edit_cli.py:14:import exstruct.cli.main as cli_main_module\ntests/core/test_mode_output.py:15:from exstruct import ConfigError, ExStructEngine, ExtractionMode, extract, process_excel\n3.12.4 | packaged by Anaconda, Inc. | (main, Jun 18 2024, 15:12:24) [GCC 11.2.0]\n## 2026-02-27 Review Fix Lessons\n\n- When introducing structured error wrappers (`PatchOpError`), re-check outer fallback branches (`backend=auto`) so resilience paths are not accidentally bypassed.\n- For `failed_field` inference from message text, avoid single hard-coded mapping for shared phrases like `sheet not found`; infer from contextual tokens (`category`) when available.\n\n## 2026-02-27 apply_table_style COM compatibility lessons\n\n- If helper functions are introduced to normalize API variants (property/callable), remove or relax pre-checks at call sites that can short-circuit before the helper runs.\n- For COM compatibility fixes, add at least one integration-adjacent unit test at the higher-level caller path, not only helper-level tests.\n\n## 2026-02-28 spec/implementation alignment lessons\n\n- When a feature spec changes policy (for example, mixed-op allow/deny), re-run a direct implementation-vs-spec check before reporting completion.\n- For policy flips, add one positive test and one negative boundary test in the same change so behavior drift is detected immediately.\n\n## 2026-02-28 capture_sheet_images timeout hardening lessons\n\n- For long-running COM/render paths exposed via MCP, always add an explicit tool-level timeout so client-side disconnects do not look like random transport failures.\n- In multiprocessing paths, do not use unbounded `join()`; enforce `join(timeout)` and terminate/kill fallback to avoid hung workers blocking COM cleanup.\n\n## 2026-02-28 non-finite timeout validation lessons\n\n- For any env-based timeout parsed via `float()`, always reject non-finite values (`NaN`, `inf`, `-inf`) with `math.isfinite(...)` before range checks.\n- When adding timeout hardening, include explicit regression tests for `NaN/inf/-inf`; testing only invalid strings and `<= 0` is insufficient.\n\n## 2026-03-03 subprocess wait-order regression lessons\n\n- In multi-stage timeout flows, define one primary end-to-end budget explicitly (here: join timeout) and ensure secondary timeouts are only local grace windows.\n- When changing wait order, add regression tests that exceed the secondary timeout while staying inside the primary timeout to prevent accidental global timeout shrinkage.",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 7158,
+        "completion_tokens": 285,
+        "cached_tokens": 0,
+        "cost_usd": 0.00103715,
+        "extra": {
+          "cache_write_tokens": 7154,
+          "reasoning_tokens": 20,
+          "pi_total_tokens": 7443
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "a1127b8c",
+        "pi_parent_id": "ef19d63f",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011Cho1c3ZzY27Ts3t3zaAS3",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-07T20:39:42.533Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "The package already has a PEP 562 `__getattr__` scaffold. Next I'll check git state, the existing lazy-import test, and what `import exstruct` actually pulls in.",
+      "reasoning_content": "I see the `__init__` already has lazy exports partly set up, but `process_excel` and `extract` are still defined directly in it. Next I'll check git status and the existing lazy import test, then measure the import time.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01CsgWXProLY4yUHnHPqY6cx",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && git status --short && git log --oneline | head -3; cat tests/cli/test_cli_lazy_imports.py; echo ----; python -X importtime -c \"import exstruct\" 2>&1 | sort -t'|' -k2 -n | tail -15; echo ----; python -c \"\nimport sys, exstruct\nprint(sorted(m for m in sys.modules if m.split('.')[0] in ('pandas','numpy','xlwings','openpyxl','pypdfium2','yaml','pydantic','exstruct')))\"; echo ----; grep -n \"from exstruct\\|import\" src/exstruct/cli/main.py | head -30",
+            "timeout": 60
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01CsgWXProLY4yUHnHPqY6cx",
+            "content": "c0c8c52 Merge pull request #112 from harumiWeb/feat/cli-optimize\n369587c Restore validate CLI error boundary for #108\nffdff72 Address Codacy and review feedback for #108\nfrom __future__ import annotations\n\nimport json\nimport subprocess\nimport sys\nfrom typing import cast\n\n\ndef _run_python(code: str) -> subprocess.CompletedProcess[str]:\n    return subprocess.run(\n        [sys.executable, \"-c\", code],\n        check=False,\n        capture_output=True,\n        text=True,\n    )\n\n\ndef _run_probe(code: str) -> dict[str, object]:\n    result = _run_python(code)\n    assert result.returncode == 0, result.stderr or result.stdout\n    return cast(dict[str, object], json.loads(result.stdout))\n\n\ndef test_import_exstruct_stays_lightweight() -> None:\n    payload = _run_probe(\n        \"\"\"\nimport json\nimport sys\nimport exstruct\nprint(json.dumps({\n    \"core_integrate\": \"exstruct.core.integrate\" in sys.modules,\n    \"engine\": \"exstruct.engine\" in sys.modules,\n    \"pandas\": \"pandas\" in sys.modules,\n    \"openpyxl\": \"openpyxl\" in sys.modules,\n    \"xlwings\": \"xlwings\" in sys.modules,\n}))\n\"\"\"\n    )\n\n    assert payload == {\n        \"core_integrate\": False,\n        \"engine\": False,\n        \"pandas\": False,\n        \"openpyxl\": False,\n        \"xlwings\": False,\n    }\n\n\ndef test_import_cli_main_does_not_load_edit_or_extraction_modules() -> None:\n    payload = _run_probe(\n        \"\"\"\nimport json\nimport sys\nimport exstruct.cli.main\nprint(json.dumps({\n    \"cli_edit\": \"exstruct.cli.edit\" in sys.modules,\n    \"mcp\": \"exstruct.mcp\" in sys.modules,\n    \"core_integrate\": \"exstruct.core.integrate\" in sys.modules,\n    \"engine\": \"exstruct.engine\" in sys.modules,\n}))\n\"\"\"\n    )\n\n    assert payload == {\n        \"cli_edit\": False,\n        \"mcp\": False,\n        \"core_integrate\": False,\n        \"engine\": False,\n    }\n\n\ndef test_import_cli_edit_does_not_load_mcp_or_edit_execution_modules() -> None:\n    payload = _run_probe(\n        \"\"\"\nimport json\nimport sys\nimport exstruct.cli.edit\nprint(json.dumps({\n    \"pydantic\": \"pydantic\" in sys.modules,\n    \"mcp\": \"exstruct.mcp\" in sys.modules,\n    \"extract_runner\": \"exstruct.mcp.extract_runner\" in sys.modules,\n    \"edit_api\": \"exstruct.edit.api\" in sys.modules,\n    \"edit_service\": \"exstruct.edit.service\" in sys.modules,\n}))\n\"\"\"\n    )\n\n    assert payload == {\n        \"pydantic\": False,\n        \"mcp\": False,\n        \"extract_runner\": False,\n        \"edit_api\": False,\n        \"edit_service\": False,\n    }\n\n\ndef test_public_type_hints_resolve_lazy_exports_at_runtime() -> None:\n    payload = _run_probe(\n        \"\"\"\nimport json\nimport sys\nimport typing\n\nimport exstruct\n\nbefore = {\n    \"models\": \"exstruct.models\" in sys.modules,\n    \"pydantic\": \"pydantic\" in sys.modules,\n}\nhints = typing.get_type_hints(exstruct.extract)\n\nprint(json.dumps({\n    \"before\": before,\n    \"return_module\": hints[\"return\"].__module__,\n    \"return_name\": hints[\"return\"].__name__,\n    \"after_models\": \"exstruct.models\" in sys.modules,\n}))\n\"\"\"\n    )\n\n    assert payload[\"before\"] == {\"models\": False, \"pydantic\": False}\n    assert payload[\"return_module\"] == \"exstruct.models\"\n    assert payload[\"return_name\"] == \"WorkbookData\"\n    assert payload[\"after_models\"] is True\n\n\ndef test_help_path_keeps_lightweight_import_boundaries() -> None:\n    payload = _run_probe(\n        \"\"\"\nimport io\nimport json\nimport sys\nfrom contextlib import redirect_stderr, redirect_stdout\n\nfrom exstruct.cli.main import main\n\nstdout_buffer = io.StringIO()\nstderr_buffer = io.StringIO()\nwith redirect_stdout(stdout_buffer), redirect_stderr(stderr_buffer):\n    try:\n        help_exit = main([\"--help\"])\n    except SystemExit as exc:\n        help_exit = exc.code\nhelp_text = stdout_buffer.getvalue()\n\nprint(json.dumps({\n    \"help_exit\": help_exit,\n    \"help_has_option\": \"--auto-page-breaks-dir\" in help_text,\n    \"cli_edit\": \"exstruct.cli.edit\" in sys.modules,\n    \"mcp\": \"exstruct.mcp\" in sys.modules,\n    \"core_integrate\": \"exstruct.core.integrate\" in sys.modules,\n}))\n\"\"\"\n    )\n\n    assert payload[\"help_exit\"] == 0\n    assert payload[\"help_has_option\"] is True\n    assert payload[\"cli_edit\"] is False\n    assert payload[\"mcp\"] is False\n    assert payload[\"core_integrate\"] is False\n\n\ndef test_ops_list_keeps_mcp_and_extraction_lightweight() -> None:\n    payload = _run_probe(\n        \"\"\"\nimport io\nimport json\nimport sys\nfrom contextlib import redirect_stderr, redirect_stdout\n\nfrom exstruct.cli.main import main\n\nstdout_buffer = io.StringIO()\nstderr_buffer = io.StringIO()\nwith redirect_stdout(stdout_buffer), redirect_stderr(stderr_buffer):\n    ops_exit = main([\"ops\", \"list\"])\nops_payload = json.loads(stdout_buffer.getvalue())\n\nprint(json.dumps({\n    \"ops_exit\": ops_exit,\n    \"ops_has_set_value\": any(item[\"op\"] == \"set_value\" for item in ops_payload[\"ops\"]),\n    \"cli_edit\": \"exstruct.cli.edit\" in sys.modules,\n    \"mcp\": \"exstruct.mcp\" in sys.modules,\n    \"extract_runner\": \"exstruct.mcp.extract_runner\" in sys.modules,\n    \"core_integrate\": \"exstruct.core.integrate\" in sys.modules,\n}))\n\"\"\"\n    )\n\n    assert payload[\"ops_exit\"] == 0\n    assert payload[\"ops_has_set_value\"] is True\n    assert payload[\"cli_edit\"] is True\n    assert payload[\"mcp\"] is False\n    assert payload[\"extract_runner\"] is False\n    assert payload[\"core_integrate\"] is False\n----\nimport time:       230 |        230 |   posix\nimport time:       213 |        278 |           operator\nimport time:       272 |        317 |   codecs\nimport time:       327 |        327 |   encodings.aliases\nimport time:       135 |        360 |     importlib\nimport time:       383 |        383 |   _distutils_hack\nimport time:       554 |        554 |     _collections_abc\nimport time:       297 |        746 | _frozen_importlib_external\nimport time:       243 |       1068 |   os\nimport time:       703 |       1516 |         collections\nimport time:       885 |       1527 | encodings\nimport time:       439 |       1998 |       functools\nimport time:       552 |       2728 |     threading\nimport time:       117 |       3331 |   importlib.util\nimport time:       845 |       6246 | site\n----\nTraceback (most recent call last):\n  File \"<string>\", line 2, in <module>\nModuleNotFoundError: No module named 'exstruct'\n----\n3:from __future__ import annotations\n5:import argparse\n6:from collections.abc import Callable\n7:from importlib import import_module\n8:from pathlib import Path\n9:import sys\n10:from typing import TYPE_CHECKING, cast\n13:    from exstruct.cli.availability import ComAvailability\n24:    module = import_module(\"exstruct\")\n29:    module = import_module(\"exstruct.cli.edit\")\n34:    module = import_module(\"exstruct.cli.edit\")\n39:    module = import_module(\"exstruct.cli.availability\")\n44:    module = import_module(\"exstruct.constraints\")",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17848,
+        "completion_tokens": 465,
+        "cached_tokens": 7154,
+        "cost_usd": 0.00164074,
+        "extra": {
+          "cache_write_tokens": 10692,
+          "reasoning_tokens": 121,
+          "pi_total_tokens": 18313
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "e9badef4",
+        "pi_parent_id": "7ec55e56",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011Cho1cK97jajRocCBL3Q2K",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-07T20:39:46.076Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "The package isn't importable from the system Python, so I'll use the project's venv. Then I'll run the existing lazy-import tests to see where things stand.",
+      "reasoning_content": "I'm checking whether the package is installed in the Python environment, and trying `uv run python` to see which interpreter is in use. The lazy import scaffolding in `process_excel` already seems to be there, so I'm now looking at what remains, including the test status and how the CLI in `main.py` calls `process_excel`.\n\nI'm checking how the CLI in `main.py` imports and calls `process_excel`, and I'm going to run the tests next.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_015sSCskFYhnTnMf7HgmD5Mo",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && ls -a | head -40; which uv; uv run python -c \"import exstruct,sys; print(exstruct.__file__)\" 2>&1 | tail -2; uv run pytest tests/cli/test_cli_lazy_imports.py -q 2>&1 | tail -15",
+            "timeout": 300
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_015sSCskFYhnTnMf7HgmD5Mo",
+            "content": ".\n..\n.agents\n.bandit\n.codacy.yml\n.git\n.github\n.gitignore\n.pre-commit-config.yaml\n.python-version\nAGENTS.md\nCHANGELOG.md\nCONTRIBUTING.md\nLICENSE\nREADME.ja.md\nREADME.md\nbenchmark\ncodecov.yml\ndev-docs\ndocs\nmkdocs.yml\npyproject.toml\npytest.ini\nsample\nschemas\nscripts\nsrc\ntasks\ntests\nuv.lock\n/usr/local/bin/uv\nInstalled 73 packages in 1.16s\n/testbed/src/exstruct/__init__.py\n   Building exstruct @ file:///testbed\n      Built exstruct @ file:///testbed\nUninstalled 1 package in 4ms\nInstalled 1 package in 2ms\n......                                                                   [100%]\n6 passed in 1.15s",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21050,
+        "completion_tokens": 378,
+        "cached_tokens": 17846,
+        "cost_usd": 0.00076791,
+        "extra": {
+          "cache_write_tokens": 3202,
+          "reasoning_tokens": 164,
+          "pi_total_tokens": 21428
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "9ec3fdbb",
+        "pi_parent_id": "39b46fa6",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011Cho1caRsos8Af2Fa7ioVF",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-07T20:40:51.828Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "The existing lazy-import tests already pass, so some of this work is in place. I'll measure what `import exstruct` costs now and what gets loaded when the CLI touches `process_excel`.",
+      "reasoning_content": "Tests already pass, so the lazy-loading scaffolding seems to be in place. Next I want to measure import time and trace the CLI's process_excel path, since the issue says that path still pulls in heavy dependencies.\n\nI'm going to measure the import time for `import exstruct` and see what lands in `sys.modules`, then do the same after running the CLI's `--version` path. The `process_excel` call in `main.py` will load the engine, but that part is unavoidable. I also noticed a few cleanup candidates in `__init__`: `export_auto_page_breaks` is listed twice in `__all__`, and the `_LAZY_EXPORTS` boilerplate could be simplified.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_016cvVXUuDPGeEojdGTzuBri",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && for i in 1 2 3; do uv run python -c \"import time;t=time.perf_counter();import exstruct;print(round((time.perf_counter()-t)*1000,1),'ms')\"; done; uv run python -c \"\nimport sys,time\nt=time.perf_counter()\nfrom exstruct import process_excel\nprint('process_excel import', round((time.perf_counter()-t)*1000,1),'ms')\nprint(sorted({m.split('.')[0] for m in sys.modules} & {'pandas','numpy','xlwings','openpyxl','pydantic','pypdfium2','yaml','PIL','exstruct'}))\nprint(sorted(m for m in sys.modules if m.startswith('exstruct')))\n\"; uv run python -X importtime -c \"import exstruct\" 2>&1 | grep -i exstruct | head; echo ---; uv run python -X importtime -c \"from exstruct.cli.main import main\" 2>&1 | sort -t'|' -k2 -n | tail -12; grep -n \"process_excel\\|import_module\" src/exstruct/cli/main.py | head",
+            "timeout": 120
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_016cvVXUuDPGeEojdGTzuBri",
+            "content": "20.7 ms\n18.7 ms\n19.1 ms\nprocess_excel import 23.5 ms\n['exstruct']\n['exstruct']\nimport time:       681 |      28509 | exstruct\n---\nimport time:      1180 |       2264 |   argparse\nimport time:      2269 |       2269 |           contextlib\nimport time:      2041 |       2300 |       typing\nimport time:      1122 |       2940 |       pathlib\nimport time:      1200 |       3364 | site\nimport time:      1008 |       7704 |         traceback\nimport time:     12451 |      13632 |           enum\nimport time:       838 |      16639 |         re\nimport time:      2474 |      29345 |       logging\nimport time:       639 |      37383 |     exstruct\nimport time:       217 |      37599 |   exstruct.cli\nimport time:       415 |      40571 | exstruct.cli.main\n7:from importlib import import_module\n23:def _load_process_excel() -> ProcessExcelFn:\n24:    module = import_module(\"exstruct\")\n25:    return cast(ProcessExcelFn, module.process_excel)\n29:    module = import_module(\"exstruct.cli.edit\")\n34:    module = import_module(\"exstruct.cli.edit\")\n39:    module = import_module(\"exstruct.cli.availability\")\n44:    module = import_module(\"exstruct.constraints\")\n51:def process_excel(*args: object, **kwargs: object) -> None:\n52:    \"\"\"Compatibility wrapper that resolves `exstruct.process_excel` lazily.\"\"\"",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21730,
+        "completion_tokens": 1106,
+        "cached_tokens": 21048,
+        "cost_usd": 0.00084868,
+        "extra": {
+          "cache_write_tokens": 680,
+          "reasoning_tokens": 609,
+          "pi_total_tokens": 22836
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "a39a7721",
+        "pi_parent_id": "d75ca8b8",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011Cho1hG2EZFHcZ8rm8sArw",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-07T20:40:57.846Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "Current state: `import exstruct` takes about 20 ms and loads no heavy dependencies, and `process_excel` stays lazy. The issue's main goals are already met on this branch. What's left is the boilerplate in `__init__.py` (one loader helper per module plus a lambda per symbol), and a duplicate entry in `__all__`. I'll check whether anything depends on those private helpers before I simplify them.",
+      "reasoning_content": "So the import is already down to about 20ms without the heavy dependencies, and most of the work seems to have landed in the \"feat/cli-optimize\" merge. The CLI is already lazy too. What's left against the acceptance criteria looks like the `__init__.py`, which is still a 500-line file with the functions defined inline, plus the `_LAZY_EXPORTS` map.\n\nNext I'm looking at the lazy-loading setup itself: the many `_load_*_attr` helpers and lambdas could collapse into one name-to-module table resolved with importlib, which would cut a lot of duplication. The `_lazy_type` hack and the duplicate entry in `__all__` are also on my list to tidy, while the lazy globals and TYPE_CHECKING imports look fine for mypy as they are. Given the effort budget, I'll aim for a modest, verifiable refactor of the table.\n\nI'm going to check whether anything in the tests touches `_LAZY_EXPORTS` or the `_load_*` helpers before I touch them. Even though the acceptance criteria look mostly met, a small consolidation of that boilerplate is still worth doing, and I'll confirm it with ruff and mypy afterward.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01728iXrve4juWqfHNvZdQpp",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && rg -n \"_LAZY_EXPORTS|_load_\\w+_attr|_resolve_lazy_export|_lazy_type|LazyExportLoader\" --glob '!src/exstruct/__init__.py' . ; grep -n \"export_auto_page_breaks\" src/exstruct/__init__.py | head -3; ls tasks | head; cat pyproject.toml | grep -n \"precommit\\|\\[tool.taskipy\\|poe\" | head",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01728iXrve4juWqfHNvZdQpp",
+            "content": "/bin/bash: line 1: rg: command not found\n55:    \"export_auto_page_breaks\",\n84:    \"export_auto_page_breaks\",\n407:def export_auto_page_breaks(\nfeature_spec.md\nlessons.md\ntodo.md\n137:[tool.taskipy.tasks]\n141:precommit-run = \"pre-commit run -a\"",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 23341,
+        "completion_tokens": 1119,
+        "cached_tokens": 21728,
+        "cost_usd": 0.000978355,
+        "extra": {
+          "cache_write_tokens": 1611,
+          "reasoning_tokens": 756,
+          "pi_total_tokens": 24460
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "c20b14e3",
+        "pi_parent_id": "f6e46db5",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011Cho1hiJnbqFneoSxbff4U",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-07T20:40:59.022Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01KKGUiMY2pipPUqAf2fvqUA",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -rn \"_LAZY_EXPORTS\\|_load_[a-z_]*_attr\\|_resolve_lazy_export\\|_lazy_type\\|LazyExportLoader\" --include=*.py . | grep -v \"^./src/exstruct/__init__.py\"; echo \"exit=$?\"",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01KKGUiMY2pipPUqAf2fvqUA",
+            "content": "./src/exstruct/edit/__init__.py:134:LazyExportLoader = Callable[[], object]\n./src/exstruct/edit/__init__.py:137:def _load_api_attr(name: str) -> object:\n./src/exstruct/edit/__init__.py:143:def _load_chart_type_attr(name: str) -> object:\n./src/exstruct/edit/__init__.py:149:def _load_error_attr(name: str) -> object:\n./src/exstruct/edit/__init__.py:155:def _load_model_attr(name: str) -> object:\n./src/exstruct/edit/__init__.py:161:def _load_normalize_attr(name: str) -> object:\n./src/exstruct/edit/__init__.py:167:def _load_op_schema_attr(name: str) -> object:\n./src/exstruct/edit/__init__.py:173:def _load_specs_attr(name: str) -> object:\n./src/exstruct/edit/__init__.py:179:def _load_type_attr(name: str) -> object:\n./src/exstruct/edit/__init__.py:185:_LAZY_EXPORTS: dict[str, LazyExportLoader] = {\n./src/exstruct/edit/__init__.py:186:    \"AlignmentSnapshot\": lambda: _load_model_attr(\"AlignmentSnapshot\"),\n./src/exstruct/edit/__init__.py:187:    \"BorderSideSnapshot\": lambda: _load_model_attr(\"BorderSideSnapshot\"),\n./src/exstruct/edit/__init__.py:188:    \"BorderSnapshot\": lambda: _load_model_attr(\"BorderSnapshot\"),\n./src/exstruct/edit/__init__.py:189:    \"CHART_TYPE_ALIASES\": lambda: _load_chart_type_attr(\"CHART_TYPE_ALIASES\"),\n./src/exstruct/edit/__init__.py:190:    \"CHART_TYPE_TO_COM_ID\": lambda: _load_chart_type_attr(\"CHART_TYPE_TO_COM_ID\"),\n./src/exstruct/edit/__init__.py:191:    \"ColumnDimensionSnapshot\": lambda: _load_model_attr(\"ColumnDimensionSnapshot\"),\n./src/exstruct/edit/__init__.py:192:    \"DesignSnapshot\": lambda: _load_model_attr(\"DesignSnapshot\"),\n./src/exstruct/edit/__init__.py:193:    \"FillSnapshot\": lambda: _load_model_attr(\"FillSnapshot\"),\n./src/exstruct/edit/__init__.py:194:    \"FontSnapshot\": lambda: _load_model_attr(\"FontSnapshot\"),\n./src/exstruct/edit/__init__.py:195:    \"FormulaIssue\": lambda: _load_model_attr(\"FormulaIssue\"),\n./src/exstruct/edit/__init__.py:196:    \"FormulaIssueCode\": lambda: _load_type_attr(\"FormulaIssueCode\"),\n./src/exstruct/edit/__init__.py:197:    \"FormulaIssueLevel\": lambda: _load_type_attr(\"FormulaIssueLevel\"),\n./src/exstruct/edit/__init__.py:198:    \"HorizontalAlignType\": lambda: _load_type_attr(\"HorizontalAlignType\"),\n./src/exstruct/edit/__init__.py:199:    \"MakeRequest\": lambda: _load_model_attr(\"MakeRequest\"),\n./src/exstruct/edit/__init__.py:200:    \"MergeStateSnapshot\": lambda: _load_model_attr(\"MergeStateSnapshot\"),\n./src/exstruct/edit/__init__.py:201:    \"OnConflictPolicy\": lambda: _load_type_attr(\"OnConflictPolicy\"),\n./src/exstruct/edit/__init__.py:202:    \"OpenpyxlEngineResult\": lambda: _load_model_attr(\"OpenpyxlEngineResult\"),\n./src/exstruct/edit/__init__.py:203:    \"OpenpyxlWorksheetProtocol\": lambda: _load_model_attr(\"OpenpyxlWorksheetProtocol\"),\n./src/exstruct/edit/__init__.py:204:    \"PATCH_OP_SPECS\": lambda: _load_specs_attr(\"PATCH_OP_SPECS\"),\n./src/exstruct/edit/__init__.py:205:    \"PatchBackend\": lambda: _load_type_attr(\"PatchBackend\"),\n./src/exstruct/edit/__init__.py:206:    \"PatchDiffItem\": lambda: _load_model_attr(\"PatchDiffItem\"),\n./src/exstruct/edit/__init__.py:207:    \"PatchEngine\": lambda: _load_type_attr(\"PatchEngine\"),\n./src/exstruct/edit/__init__.py:208:    \"PatchErrorDetail\": lambda: _load_model_attr(\"PatchErrorDetail\"),\n./src/exstruct/edit/__init__.py:209:    \"PatchOp\": lambda: _load_model_attr(\"PatchOp\"),\n./src/exstruct/edit/__init__.py:210:    \"PatchOpError\": lambda: _load_error_attr(\"PatchOpError\"),\n./src/exstruct/edit/__init__.py:211:    \"PatchOpSchema\": lambda: _load_op_schema_attr(\"PatchOpSchema\"),\n./src/exstruct/edit/__init__.py:212:    \"PatchOpSpec\": lambda: _load_specs_attr(\"PatchOpSpec\"),\n./src/exstruct/edit/__init__.py:213:    \"PatchOpType\": lambda: _load_type_attr(\"PatchOpType\"),\n./src/exstruct/edit/__init__.py:214:    \"PatchRequest\": lambda: _load_model_attr(\"PatchRequest\"),\n./src/exstruct/edit/__init__.py:215:    \"PatchResult\": lambda: _load_model_attr(\"PatchResult\"),\n./src/exstruct/edit/__init__.py:216:    \"PatchStatus\": lambda: _load_type_attr(\"PatchStatus\"),\n./src/exstruct/edit/__init__.py:217:    \"PatchValue\": lambda: _load_model_attr(\"PatchValue\"),\n./src/exstruct/edit/__init__.py:218:    \"PatchValueKind\": lambda: _load_type_attr(\"PatchValueKind\"),\n./src/exstruct/edit/__init__.py:219:    \"RowDimensionSnapshot\": lambda: _load_model_attr(\"RowDimensionSnapshot\"),\n./src/exstruct/edit/__init__.py:220:    \"SUPPORTED_CHART_TYPES\": lambda: _load_chart_type_attr(\"SUPPORTED_CHART_TYPES\"),\n./src/exstruct/edit/__init__.py:221:    \"SUPPORTED_CHART_TYPES_CSV\": lambda: _load_chart_type_attr(\n./src/exstruct/edit/__init__.py:224:    \"SUPPORTED_CHART_TYPES_SET\": lambda: _load_chart_type_attr(\n./src/exstruct/edit/__init__.py:227:    \"VerticalAlignType\": lambda: _load_type_attr(\"VerticalAlignType\"),\n./src/exstruct/edit/__init__.py:228:    \"XlwingsRangeProtocol\": lambda: _load_model_attr(\"XlwingsRangeProtocol\"),\n./src/exstruct/edit/__init__.py:229:    \"alias_to_canonical_with_conflict_check\": lambda: _load_normalize_attr(\n./src/exstruct/edit/__init__.py:232:    \"build_missing_sheet_message\": lambda: _load_normalize_attr(\n./src/exstruct/edit/__init__.py:235:    \"build_patch_op_error_message\": lambda: _load_normalize_attr(\n./src/exstruct/edit/__init__.py:238:    \"build_patch_tool_mini_schema\": lambda: _load_op_schema_attr(\n./src/exstruct/edit/__init__.py:241:    \"coerce_patch_ops\": lambda: _load_normalize_attr(\"coerce_patch_ops\"),\n./src/exstruct/edit/__init__.py:242:    \"get_alias_map_for_op\": lambda: _load_specs_attr(\"get_alias_map_for_op\"),\n./src/exstruct/edit/__init__.py:243:    \"get_patch_op_schema\": lambda: _load_op_schema_attr(\"get_patch_op_schema\"),\n./src/exstruct/edit/__init__.py:244:    \"list_patch_op_schemas\": lambda: _load_op_schema_attr(\"list_patch_op_schemas\"),\n./src/exstruct/edit/__init__.py:245:    \"make_workbook\": lambda: _load_api_attr(\"make_workbook\"),\n./src/exstruct/edit/__init__.py:246:    \"normalize_chart_type\": lambda: _load_chart_type_attr(\"normalize_chart_type\"),\n./src/exstruct/edit/__init__.py:247:    \"normalize_draw_grid_border_range\": lambda: _load_normalize_attr(\n./src/exstruct/edit/__init__.py:250:    \"normalize_patch_op_aliases\": lambda: _load_normalize_attr(\n./src/exstruct/edit/__init__.py:253:    \"normalize_top_level_sheet\": lambda: _load_normalize_attr(\n./src/exstruct/edit/__init__.py:256:    \"parse_patch_op_json\": lambda: _load_normalize_attr(\"parse_patch_op_json\"),\n./src/exstruct/edit/__init__.py:257:    \"patch_workbook\": lambda: _load_api_attr(\"patch_workbook\"),\n./src/exstruct/edit/__init__.py:258:    \"resolve_chart_type_id\": lambda: _load_chart_type_attr(\"resolve_chart_type_id\"),\n./src/exstruct/edit/__init__.py:259:    \"resolve_top_level_sheet_for_payload\": lambda: _load_normalize_attr(\n./src/exstruct/edit/__init__.py:262:    \"schema_with_sheet_resolution_rules\": lambda: _load_op_schema_attr(\n./src/exstruct/edit/__init__.py:268:def _resolve_lazy_export(name: str) -> object:\n./src/exstruct/edit/__init__.py:269:    value = _LAZY_EXPORTS[name]()\n./src/exstruct/edit/__init__.py:275:    if name not in _LAZY_EXPORTS:\n./src/exstruct/edit/__init__.py:277:    return _resolve_lazy_export(name)\n./tests/cli/test_cli_lazy_imports.py:97:def test_public_type_hints_resolve_lazy_exports_at_runtime() -> None:\nexit=0",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 24584,
+        "completion_tokens": 177,
+        "cached_tokens": 23339,
+        "cost_usd": 0.00047746500000000005,
+        "extra": {
+          "cache_write_tokens": 1243,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 24761
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "a4d55db3",
+        "pi_parent_id": "210d9814",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011Cho1i7ssVLfhwtUyK6ybM",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-07T20:41:06.519Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "`edit/__init__.py` uses the same loader-per-module pattern, but it's out of scope here. I'll simplify only `exstruct/__init__.py`: replace the per-symbol lambdas with a name\u2192module table resolved through `importlib`, keep the same lazy behavior, and drop the duplicate `__all__` entry.",
+      "reasoning_content": "I'm going to refactor exstruct/__init__.py to use a lazy-export table: a dict mapping each name to its module path, with `__getattr__` loading the module via importlib. I'm leaving edit/__init__.py alone since it's out of scope.\n\nI'm planning to swap out the lazy-export block, from the `ExtractionMode` definition through `__dir__`, while keeping `_lazy_type` in place. I also want to remove the duplicate `export_auto_page_breaks` entry from `__all__`. Rather than retyping the whole file, I'll use a small script to replace the segment between the two markers, which is more reliable for a block this size.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01545LuVFVLEnhJLcvv9mfNS",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && cp src/exstruct/__init__.py /tmp/init_before.py && python3 - <<'EOF'\nimport re\np=\"src/exstruct/__init__.py\"\ns=open(p).read()\nstart=s.index(\"LazyExportLoader = Callable[[], object]\")\nend=s.index(\"def extract(\")\nnew='''# Public names that live in submodules. They are imported on first attribute\n# access (PEP 562) so that `import exstruct` does not pull in pandas, openpyxl,\n# xlwings, pydantic models, or rendering code.\n_LAZY_EXPORTS: dict[str, str] = {\n    \"ColorsOptions\": \".engine\",\n    \"DestinationOptions\": \".engine\",\n    \"ExStructEngine\": \".engine\",\n    \"FilterOptions\": \".engine\",\n    \"FormatOptions\": \".engine\",\n    \"OutputOptions\": \".engine\",\n    \"StructOptions\": \".engine\",\n    \"ConfigError\": \".errors\",\n    \"ExstructError\": \".errors\",\n    \"MissingDependencyError\": \".errors\",\n    \"PrintAreaError\": \".errors\",\n    \"RenderError\": \".errors\",\n    \"SerializationError\": \".errors\",\n    \"CellRow\": \".models\",\n    \"Chart\": \".models\",\n    \"ChartSeries\": \".models\",\n    \"PrintArea\": \".models\",\n    \"PrintAreaView\": \".models\",\n    \"Shape\": \".models\",\n    \"SheetData\": \".models\",\n    \"WorkbookData\": \".models\",\n    \"col_index_to_alpha\": \".models\",\n    \"convert_row_keys_to_alpha\": \".models\",\n    \"convert_sheet_keys_to_alpha\": \".models\",\n    \"convert_workbook_keys_to_alpha\": \".models\",\n    \"export_pdf\": \".render\",\n    \"export_sheet_images\": \".render\",\n    \"extract_workbook\": \".core.integrate\",\n    \"serialize_workbook\": \".io\",\n    \"set_table_detection_params\": \".core.cells\",\n}\n\n\ndef _resolve_lazy_export(name: str) -> object:\n    module = importlib.import_module(_LAZY_EXPORTS[name], __name__)\n    value = getattr(module, name)\n    globals()[name] = value\n    return value\n\n\ndef _lazy_type(name: str) -> object:\n    return _resolve_lazy_export(name)\n\n\ndef __getattr__(name: str) -> object:\n    if name not in _LAZY_EXPORTS:\n        raise AttributeError(f\"module {__name__!r} has no attribute {name!r}\")\n    return _resolve_lazy_export(name)\n\n\ndef __dir__() -> list[str]:\n    return sorted(set(globals()) | set(__all__))\n\n\n'''\ns=s[:start]+new+s[end:]\ns=s.replace(\"from collections.abc import Callable\\nimport logging\\n\",\"from collections.abc import Callable\\nimport importlib\\nimport logging\\n\",1)\n# remove duplicate export_auto_page_breaks entry in __all__ (second occurrence)\ndup='    \"serialize_workbook\",\\n    \"export_auto_page_breaks\",\\n'\nassert s.count(dup)==1\ns=s.replace(dup,'    \"serialize_workbook\",\\n')\nopen(p,\"w\").write(s)\nEOF\nuv run python -c \"\nimport exstruct, sys\nprint('mods', [m for m in ('pandas','openpyxl','xlwings','exstruct.engine') if m in sys.modules])\nprint(exstruct.WorkbookData, exstruct.ExStructEngine.__module__, exstruct.process_excel)\nfrom exstruct import *\nprint(len(__import__('exstruct').__all__))\n\" && uv run pytest tests/cli tests/core tests/test_constraints.py -q 2>&1 | tail -3",
+            "timeout": 600
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01545LuVFVLEnhJLcvv9mfNS",
+            "content": "mods []\n<class 'exstruct.models.WorkbookData'> exstruct.engine <function process_excel at 0x7d592e16e660>\n38\n..............................s...ss.................................... [ 81%]\n...................................................................      [100%]\n351 passed, 4 skipped in 7.18s",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 28484,
+        "completion_tokens": 1856,
+        "cached_tokens": 24582,
+        "cost_usd": 0.00166152,
+        "extra": {
+          "cache_write_tokens": 3900,
+          "reasoning_tokens": 419,
+          "pi_total_tokens": 30340
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "5ca6ac2b",
+        "pi_parent_id": "0e606087",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011Cho1iEE7fikLMBXid3niS",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-07T20:41:19.867Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "Targeted tests pass and the lazy-import checks hold (no pandas/openpyxl/xlwings or engine loaded on `import exstruct`). Next I'll run the full test suite plus ruff and mypy.",
+      "reasoning_content": "The `from exstruct import *` import looks fine since it worked. Next I want to run the full test suite plus the linters: ruff and mypy, and maybe pre-commit, which might need network access. I still need to confirm the `Callable` import is in use, and it is, since `annotations_map` relies on it.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Smo2c5a19RY2j94jo5Ppgn",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && (uv run ruff check src/exstruct/__init__.py && uv run ruff format --check src/exstruct/__init__.py; uv run mypy src/exstruct/__init__.py 2>&1 | tail -3); uv run pytest -q -x 2>&1 | tail -4; for i in 1 2 3; do uv run python -c \"import time;t=time.perf_counter();import exstruct;print(round((time.perf_counter()-t)*1000,1),'ms')\"; done",
+            "timeout": 900
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Smo2c5a19RY2j94jo5Ppgn",
+            "content": "warning: The following rules have been removed and ignoring them has no effect:\n    - ANN101\n    - ANN102\n\nAll checks passed!\nwarning: The following rules have been removed and ignoring them has no effect:\n    - ANN101\n    - ANN102\n\n1 file already formatted\nSuccess: no issues found in 1 source file\n=========================== short test summary info ============================\nERROR tests/mcp/test_server.py\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 error in 1.73s\n16.8 ms\n27.3 ms\n18.9 ms",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 30443,
+        "completion_tokens": 429,
+        "cached_tokens": 28482,
+        "cost_usd": 0.000744395,
+        "extra": {
+          "cache_write_tokens": 1959,
+          "reasoning_tokens": 122,
+          "pi_total_tokens": 30872
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "51a5a352",
+        "pi_parent_id": "b55b134b",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011Cho1jaMMafpev54Rsxt7E",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-07T20:41:33.651Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_0166iCUunLt9iEFLDfMouCoA",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && uv run pytest -q tests/mcp/test_server.py 2>&1 | grep -m3 -i \"error\\|No module\"; cp src/exstruct/__init__.py /tmp/init_after.py; cp /tmp/init_before.py src/exstruct/__init__.py; uv run pytest -q tests/mcp/test_server.py 2>&1 | tail -2; cp /tmp/init_after.py src/exstruct/__init__.py",
+            "timeout": 300
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_0166iCUunLt9iEFLDfMouCoA",
+            "content": "==================================== ERRORS ====================================\n__________________ ERROR collecting tests/mcp/test_server.py ___________________\nImportError while importing test module '/testbed/tests/mcp/test_server.py'.\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.65s",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 31104,
+        "completion_tokens": 224,
+        "cached_tokens": 30441,
+        "cost_usd": 0.000499235,
+        "extra": {
+          "cache_write_tokens": 661,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 31328
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "29090343",
+        "pi_parent_id": "c0c1ceb7",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011Cho1kfgcH6HF2FesXJCGW",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-07T20:41:37.558Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "The `tests/mcp/test_server.py` collection error also happens on the original file, so it predates my change. I'll confirm the cause and run the rest of the suite.",
+      "reasoning_content": "The error turns up in the original code too, so it isn't from my changes. I suspect the mcp package is missing, which I can confirm quickly. Then I'll run the full suite while skipping that file.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01TUFSj7CBwaPyNr4auC6Aro",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && uv run pytest -q tests/mcp/test_server.py 2>&1 | grep -E \"^E \" | head -3; uv run pytest -q --ignore=tests/mcp/test_server.py 2>&1 | tail -3",
+            "timeout": 900
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01TUFSj7CBwaPyNr4auC6Aro",
+            "content": "E   ModuleNotFoundError: No module named 'anyio'\n........................................................................ [ 98%]\n.........                                                                [100%]\n859 passed, 14 skipped in 9.18s",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 31469,
+        "completion_tokens": 250,
+        "cached_tokens": 31102,
+        "cost_usd": 0.000481845,
+        "extra": {
+          "cache_write_tokens": 365,
+          "reasoning_tokens": 46,
+          "pi_total_tokens": 31719
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "317b7e5b",
+        "pi_parent_id": "213dd8fe",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011Cho1kwKCtUb9yqqYTKivA",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 12,
+      "timestamp": "2026-12-07T20:41:53.133Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "The lazy-export table is in place in `src/exstruct/__init__.py`, and `import exstruct` stays light. Most of what the issue asks for was already on this branch, so this change is a cleanup.\n\n**What I found**\n- `__init__.py` already used PEP 562 `__getattr__` for the heavy names, and `process_excel` already imported the engine inside its body. `import exstruct` loads no pandas, openpyxl, xlwings, or engine modules, and takes about 17\u201320 ms.\n- The CLI reaches `process_excel` through `import_module(\"exstruct\")`, so it doesn't pay for the engine until it runs.\n- The existing `tests/cli/test_cli_lazy_imports.py` tests already cover these boundaries.\n\n**What I changed** (`src/exstruct/__init__.py` only)\n- Replaced roughly 80 lines of per-module loader helpers and per-symbol lambdas with one `name \u2192 module` table (`_LAZY_EXPORTS`) and a single `importlib`-based resolver.\n- Removed the duplicate `\"export_auto_page_breaks\"` entry in `__all__`.\n- Public names, `__dir__`, and type-hint resolution behave as before.\n\n**Verification**\n- `tests/cli`, `tests/core`, and `tests/test_constraints.py`: 351 passed, 4 skipped.\n- Full suite, excluding `tests/mcp/test_server.py`: 859 passed, 14 skipped.\n- `ruff check`, `ruff format --check`, and `mypy` on the file: clean.\n- `tests/mcp/test_server.py` fails at collection with `ModuleNotFoundError: No module named 'anyio'`. It fails the same way on the original file, so it's an environment issue, not part of this change.\n\n**Not done**\n- I didn't run `uv run task precommit-run` in full.\n- `src/exstruct/edit/__init__.py` uses the same loader-per-module pattern. I left it alone to keep this change scoped.",
+      "reasoning_content": "I'm weighing whether the docs need updating, but the public contract hasn't changed, so I'll skip that. I'm leaning against adding a note to tasks/todo.md since it would be heavier than this change warrants, and I'll keep the summary brief.",
+      "metrics": {
+        "prompt_tokens": 31789,
+        "completion_tokens": 757,
+        "cached_tokens": 31467,
+        "cost_usd": 0.00073337,
+        "extra": {
+          "cache_write_tokens": 320,
+          "reasoning_tokens": 92,
+          "pi_total_tokens": 32546
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "6eee185b",
+        "pi_parent_id": "00a77802",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011Cho1mw1dR3scyEdeQd92w",
+        "response_model": null,
+        "stop_reason": "stop",
+        "raw_stop_reason": "end_turn"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 269000,
+    "total_completion_tokens": 7046,
+    "total_cached_tokens": 237189,
+    "total_cost_usd": 0.009870665,
+    "total_steps": 12,
+    "extra": {
+      "cache_write_tokens": 31787,
+      "reasoning_tokens": 2349,
+      "pi_total_tokens": 276046
+    }
+  }
+}

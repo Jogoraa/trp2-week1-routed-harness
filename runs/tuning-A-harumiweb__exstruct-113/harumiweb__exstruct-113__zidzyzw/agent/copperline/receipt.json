@@ -1,0 +1,36 @@
+{
+  "config": "A",
+  "task_id": "harumiweb__exstruct-113",
+  "policy_version": "1.4.0",
+  "engine": "rules",
+  "routing": "off",
+  "calls": 11,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-sonnet-5-5",
+      "calls": 11,
+      "prompt_tokens": 165180,
+      "output_tokens": 3568,
+      "cost_usd": 0.106503
+    }
+  ],
+  "cost_usd": 0.106503,
+  "cost_split_usd": {
+    "cached_input": 0.014255,
+    "uncached_input": 0.056568,
+    "output": 0.03568,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.863,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.106462,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 12,
+  "wall_clock_s": 40
+}

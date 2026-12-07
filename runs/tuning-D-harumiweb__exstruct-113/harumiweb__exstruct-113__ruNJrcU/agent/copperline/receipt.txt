@@ -1,0 +1,10 @@
+Copperline router receipt - harumiweb__exstruct-113
+  routing on | engine rules | policy v1.4.0
+  11 model calls, 0 sub-tasks, 0 model switches, 1 effort changes
+  model mix:
+    anthropic/claude-haiku-5-5           11 calls  $0.0099
+  cost: $0.0099  (cached input $0.0024, uncached input $0.0040, output $0.0035, decision engine $0.0000)
+  cache hit rate: 88.2%
+  pinned to anthropic/claude-sonnet-5-5: ~$0.1737  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 13 ms | task wall clock 138 s
+  turn routing off: /route off

@@ -1,0 +1,1332 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a2521f-3422-77ca-91f2-2567925d3b43",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "anthropic/copperline-router"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-07T20:08:29.059Z",
+      "source": "user",
+      "message": "[Feat]: Add async context manager support to ClientTransport\n### Is your feature request related to a problem? Please describe.\n\n`ClientTransport` defines an abstract close() method, but doesn't implement` __aenter__/__aexit__`. This means transports can't be used with `async with`, which is the idiomatic Python pattern for managing async resources and preventing resource leaks.\n\nCurrently, if an exception occurs between creating a transport and calling `close()`, the underlying connection (e.g., gRPC channel) is never cleaned up:\n\n```python\ntransport = GrpcTransport(channel=channel, agent_card=agent_card)\nresult = await transport.send_message(params)  # if this raises, close() is never called\nawait transport.close()\n```\n\n### Describe the solution you'd like\n\nAdd `__aenter__` and `__aexit__` methods to ClientTransport in `src/a2a/client/transports/base.py`:\n\n```python\nasync def __aenter__(self) -> 'ClientTransport':\n    return self\n\nasync def __aexit__(self, exc_type, exc_val, exc_tb) -> None:\n    await self.close()\n```\n\nThis enables the standard async context manager pattern:\n\n```python\nasync with GrpcTransport(channel=channel, agent_card=agent_card) as transport:\n    result = await transport.send_message(params)\n    # close() called automatically, even on exceptions\n```\n\nThis is a non-breaking, additive change. Calling `close()` manually continues to work as before.\n\n### Describe alternatives you've considered\n\nRelying on `try/finally` blocks at each call site, which is what the integration tests currently do. However, this is error-prone and verbose compared to the context manager pattern that is standard across the Python async ecosystem (`httpx.AsyncClient`, `aiohttp.ClientSession`, `grpc.aio.Channel` all support it).\n\n### Additional context\n\nThe same pattern could also be applied to `BaseClient`, which wraps `ClientTransport` and also exposes a `close()` method. Happy to include that in the same PR if maintainers prefer.\n\n### Code of Conduct\n\n- [x] I agree to follow this project's Code of Conduct\nType: Class\nName: ClientTransport\nPath: src/a2a/client/transports/base.py\nPublic API: async def __aenter__(self) -> Self; async def __aexit__(self, exc_type: type[BaseException] | None, exc_val: BaseException | None, exc_tb: TracebackType | None) -> None\nDescription: Abstract base class for a client transport that now supports the async context manager protocol. Use `async with` to ensure `close()` is automatically called on exit, even if an exception occurs.",
+      "extra": {
+        "pi_event_id": "37501421",
+        "pi_parent_id": "a7c4751a"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-07T20:08:34.131Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "The user wants me to add async context manager support to the `ClientTransport` class in the A2A (Agent-to-Agent) Python SDK. Let me start by examining the current codebase to understand the structure and then implement the changes.\n\nFirst, I'll look at the file mentioned: `src/a2a/client/transports/base.py`",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-2b3075ea-7eba-4e97-8c5c-d523495a04aa",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/src/a2a/client/transports/base.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-2b3075ea-7eba-4e97-8c5c-d523495a04aa",
+            "content": "from abc import ABC, abstractmethod\nfrom collections.abc import AsyncGenerator, Callable\n\nfrom a2a.client.middleware import ClientCallContext\nfrom a2a.types import (\n    AgentCard,\n    GetTaskPushNotificationConfigParams,\n    Message,\n    MessageSendParams,\n    Task,\n    TaskArtifactUpdateEvent,\n    TaskIdParams,\n    TaskPushNotificationConfig,\n    TaskQueryParams,\n    TaskStatusUpdateEvent,\n)\n\n\nclass ClientTransport(ABC):\n    \"\"\"Abstract base class for a client transport.\"\"\"\n\n    @abstractmethod\n    async def send_message(\n        self,\n        request: MessageSendParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task | Message:\n        \"\"\"Sends a non-streaming message request to the agent.\"\"\"\n\n    @abstractmethod\n    async def send_message_streaming(\n        self,\n        request: MessageSendParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> AsyncGenerator[\n        Message | Task | TaskStatusUpdateEvent | TaskArtifactUpdateEvent\n    ]:\n        \"\"\"Sends a streaming message request to the agent and yields responses as they arrive.\"\"\"\n        return\n        yield\n\n    @abstractmethod\n    async def get_task(\n        self,\n        request: TaskQueryParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task:\n        \"\"\"Retrieves the current state and history of a specific task.\"\"\"\n\n    @abstractmethod\n    async def cancel_task(\n        self,\n        request: TaskIdParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task:\n        \"\"\"Requests the agent to cancel a specific task.\"\"\"\n\n    @abstractmethod\n    async def set_task_callback(\n        self,\n        request: TaskPushNotificationConfig,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> TaskPushNotificationConfig:\n        \"\"\"Sets or updates the push notification configuration for a specific task.\"\"\"\n\n    @abstractmethod\n    async def get_task_callback(\n        self,\n        request: GetTaskPushNotificationConfigParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> TaskPushNotificationConfig:\n        \"\"\"Retrieves the push notification configuration for a specific task.\"\"\"\n\n    @abstractmethod\n    async def resubscribe(\n        self,\n        request: TaskIdParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> AsyncGenerator[\n        Task | Message | TaskStatusUpdateEvent | TaskArtifactUpdateEvent\n    ]:\n        \"\"\"Reconnects to get task updates.\"\"\"\n        return\n        yield\n\n    @abstractmethod\n    async def get_card(\n        self,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n        signature_verifier: Callable[[AgentCard], None] | None = None,\n    ) -> AgentCard:\n        \"\"\"Retrieves the AgentCard.\"\"\"\n\n    @abstractmethod\n    async def close(self) -> None:\n        \"\"\"Closes the transport.\"\"\"",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 2482,
+        "completion_tokens": 108,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 71,
+          "pi_total_tokens": 2590
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "52a87c05",
+        "pi_parent_id": "d43bc99f",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-9b12d736-33ac-4370-8ed3-34b3de21f483",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-07T20:08:36.543Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Now I have the base class. I need to add `__aenter__` and `__aexit__` methods to it. Let me also check if there are any existing implementations of this abstract class to understand the pattern better, and also check if `BaseClient` needs similar changes.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-3be05306-7ee4-4ed1-b386-2840e6a59e08",
+          "function_name": "bash",
+          "arguments": {
+            "command": "find /testbed/src -name \"*.py\" | xargs grep -l \"class.*ClientTransport\" | head -20"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-3be05306-7ee4-4ed1-b386-2840e6a59e08",
+            "content": "/testbed/src/a2a/client/transports/base.py\n/testbed/src/a2a/client/transports/grpc.py\n/testbed/src/a2a/client/transports/jsonrpc.py\n/testbed/src/a2a/client/transports/rest.py",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 3325,
+        "completion_tokens": 110,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 58,
+          "pi_total_tokens": 3435
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "4aba11ee",
+        "pi_parent_id": "86e5e215",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-b447bfe1-727c-4ccd-a721-eb4bdce7b2a9",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-07T20:08:38.776Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Let me check the implementations to understand how they work and if they have any specific close logic.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-6fc59208-90f9-4630-853e-6dc11dcba9da",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/src/a2a/client/transports/grpc.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-6fc59208-90f9-4630-853e-6dc11dcba9da",
+            "content": "import logging\n\nfrom collections.abc import AsyncGenerator, Callable\n\n\ntry:\n    import grpc\nexcept ImportError as e:\n    raise ImportError(\n        'A2AGrpcClient requires grpcio and grpcio-tools to be installed. '\n        'Install with: '\n        \"'pip install a2a-sdk[grpc]'\"\n    ) from e\n\n\nfrom a2a.client.client import ClientConfig\nfrom a2a.client.middleware import ClientCallContext, ClientCallInterceptor\nfrom a2a.client.optionals import Channel\nfrom a2a.client.transports.base import ClientTransport\nfrom a2a.extensions.common import HTTP_EXTENSION_HEADER\nfrom a2a.grpc import a2a_pb2, a2a_pb2_grpc\nfrom a2a.types import (\n    AgentCard,\n    GetTaskPushNotificationConfigParams,\n    Message,\n    MessageSendParams,\n    Task,\n    TaskArtifactUpdateEvent,\n    TaskIdParams,\n    TaskPushNotificationConfig,\n    TaskQueryParams,\n    TaskStatusUpdateEvent,\n)\nfrom a2a.utils import proto_utils\nfrom a2a.utils.telemetry import SpanKind, trace_class\n\n\nlogger = logging.getLogger(__name__)\n\n\n@trace_class(kind=SpanKind.CLIENT)\nclass GrpcTransport(ClientTransport):\n    \"\"\"A gRPC transport for the A2A client.\"\"\"\n\n    def __init__(\n        self,\n        channel: Channel,\n        agent_card: AgentCard | None,\n        extensions: list[str] | None = None,\n    ):\n        \"\"\"Initializes the GrpcTransport.\"\"\"\n        self.agent_card = agent_card\n        self.channel = channel\n        self.stub = a2a_pb2_grpc.A2AServiceStub(channel)\n        self._needs_extended_card = (\n            agent_card.supports_authenticated_extended_card\n            if agent_card\n            else True\n        )\n        self.extensions = extensions\n\n    def _get_grpc_metadata(\n        self,\n        extensions: list[str] | None = None,\n    ) -> list[tuple[str, str]] | None:\n        \"\"\"Creates gRPC metadata for extensions.\"\"\"\n        extensions_to_use = extensions or self.extensions\n        if extensions_to_use:\n            return [\n                (HTTP_EXTENSION_HEADER.lower(), ','.join(extensions_to_use))\n            ]\n        return None\n\n    @classmethod\n    def create(\n        cls,\n        card: AgentCard,\n        url: str,\n        config: ClientConfig,\n        interceptors: list[ClientCallInterceptor],\n    ) -> 'GrpcTransport':\n        \"\"\"Creates a gRPC transport for the A2A client.\"\"\"\n        if config.grpc_channel_factory is None:\n            raise ValueError('grpc_channel_factory is required when using gRPC')\n        return cls(config.grpc_channel_factory(url), card, config.extensions)\n\n    async def send_message(\n        self,\n        request: MessageSendParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task | Message:\n        \"\"\"Sends a non-streaming message request to the agent.\"\"\"\n        response = await self.stub.SendMessage(\n            a2a_pb2.SendMessageRequest(\n                request=proto_utils.ToProto.message(request.message),\n                configuration=proto_utils.ToProto.message_send_configuration(\n                    request.configuration\n                ),\n                metadata=proto_utils.ToProto.metadata(request.metadata),\n            ),\n            metadata=self._get_grpc_metadata(extensions),\n        )\n        if response.HasField('task'):\n            return proto_utils.FromProto.task(response.task)\n        return proto_utils.FromProto.message(response.msg)\n\n    async def send_message_streaming(\n        self,\n        request: MessageSendParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> AsyncGenerator[\n        Message | Task | TaskStatusUpdateEvent | TaskArtifactUpdateEvent\n    ]:\n        \"\"\"Sends a streaming message request to the agent and yields responses as they arrive.\"\"\"\n        stream = self.stub.SendStreamingMessage(\n            a2a_pb2.SendMessageRequest(\n                request=proto_utils.ToProto.message(request.message),\n                configuration=proto_utils.ToProto.message_send_configuration(\n                    request.configuration\n                ),\n                metadata=proto_utils.ToProto.metadata(request.metadata),\n            ),\n            metadata=self._get_grpc_metadata(extensions),\n        )\n        while True:\n            response = await stream.read()\n            if response == grpc.aio.EOF:  # pyright: ignore[reportAttributeAccessIssue]\n                break\n            yield proto_utils.FromProto.stream_response(response)\n\n    async def resubscribe(\n        self,\n        request: TaskIdParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> AsyncGenerator[\n        Task | Message | TaskStatusUpdateEvent | TaskArtifactUpdateEvent\n    ]:\n        \"\"\"Reconnects to get task updates.\"\"\"\n        stream = self.stub.TaskSubscription(\n            a2a_pb2.TaskSubscriptionRequest(name=f'tasks/{request.id}'),\n            metadata=self._get_grpc_metadata(extensions),\n        )\n        while True:\n            response = await stream.read()\n            if response == grpc.aio.EOF:  # pyright: ignore[reportAttributeAccessIssue]\n                break\n            yield proto_utils.FromProto.stream_response(response)\n\n    async def get_task(\n        self,\n        request: TaskQueryParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task:\n        \"\"\"Retrieves the current state and history of a specific task.\"\"\"\n        task = await self.stub.GetTask(\n            a2a_pb2.GetTaskRequest(\n                name=f'tasks/{request.id}',\n                history_length=request.history_length,\n            ),\n            metadata=self._get_grpc_metadata(extensions),\n        )\n        return proto_utils.FromProto.task(task)\n\n    async def cancel_task(\n        self,\n        request: TaskIdParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task:\n        \"\"\"Requests the agent to cancel a specific task.\"\"\"\n        task = await self.stub.CancelTask(\n            a2a_pb2.CancelTaskRequest(name=f'tasks/{request.id}'),\n            metadata=self._get_grpc_metadata(extensions),\n        )\n        return proto_utils.FromProto.task(task)\n\n    async def set_task_callback(\n        self,\n        request: TaskPushNotificationConfig,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> TaskPushNotificationConfig:\n        \"\"\"Sets or updates the push notification configuration for a specific task.\"\"\"\n        config = await self.stub.CreateTaskPushNotificationConfig(\n            a2a_pb2.CreateTaskPushNotificationConfigRequest(\n                parent=f'tasks/{request.task_id}',\n                config_id=request.push_notification_config.id,\n                config=proto_utils.ToProto.task_push_notification_config(\n                    request\n                ),\n            ),\n            metadata=self._get_grpc_metadata(extensions),\n        )\n        return proto_utils.FromProto.task_push_notification_config(config)\n\n    async def get_task_callback(\n        self,\n        request: GetTaskPushNotificationConfigParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> TaskPushNotificationConfig:\n        \"\"\"Retrieves the push notification configuration for a specific task.\"\"\"\n        config = await self.stub.GetTaskPushNotificationConfig(\n            a2a_pb2.GetTaskPushNotificationConfigRequest(\n                name=f'tasks/{request.id}/pushNotificationConfigs/{request.push_notification_config_id}',\n            ),\n            metadata=self._get_grpc_metadata(extensions),\n        )\n        return proto_utils.FromProto.task_push_notification_config(config)\n\n    async def get_card(\n        self,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n        signature_verifier: Callable[[AgentCard], None] | None = None,\n    ) -> AgentCard:\n        \"\"\"Retrieves the agent's card.\"\"\"\n        card = self.agent_card\n        if card and not self._needs_extended_card:\n            return card\n        if card is None and not self._needs_extended_card:\n            raise ValueError('Agent card is not available.')\n\n        card_pb = await self.stub.GetAgentCard(\n            a2a_pb2.GetAgentCardRequest(),\n            metadata=self._get_grpc_metadata(extensions),\n        )\n        card = proto_utils.FromProto.agent_card(card_pb)\n        if signature_verifier:\n            signature_verifier(card)\n\n        self.agent_card = card\n        self._needs_extended_card = False\n        return card\n\n    async def close(self) -> None:\n        \"\"\"Closes the gRPC channel.\"\"\"\n        await self.channel.close()",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 3506,
+        "completion_tokens": 57,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 19,
+          "pi_total_tokens": 3563
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "849e35af",
+        "pi_parent_id": "d4972878",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-5629d7dc-88bd-4242-aee6-fd83605e1327",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-07T20:08:42.033Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Now let me check the JSON-RPC and REST transports to see if they also have close methods.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-9645d25a-f53e-4624-96cd-7d0c12e89966",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/src/a2a/client/transports/jsonrpc.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-9645d25a-f53e-4624-96cd-7d0c12e89966",
+            "content": "import json\nimport logging\n\nfrom collections.abc import AsyncGenerator, Callable\nfrom typing import Any\nfrom uuid import uuid4\n\nimport httpx\n\nfrom httpx_sse import SSEError, aconnect_sse\n\nfrom a2a.client.card_resolver import A2ACardResolver\nfrom a2a.client.errors import (\n    A2AClientHTTPError,\n    A2AClientJSONError,\n    A2AClientJSONRPCError,\n    A2AClientTimeoutError,\n)\nfrom a2a.client.middleware import ClientCallContext, ClientCallInterceptor\nfrom a2a.client.transports.base import ClientTransport\nfrom a2a.extensions.common import update_extension_header\nfrom a2a.types import (\n    AgentCard,\n    CancelTaskRequest,\n    CancelTaskResponse,\n    GetAuthenticatedExtendedCardRequest,\n    GetAuthenticatedExtendedCardResponse,\n    GetTaskPushNotificationConfigParams,\n    GetTaskPushNotificationConfigRequest,\n    GetTaskPushNotificationConfigResponse,\n    GetTaskRequest,\n    GetTaskResponse,\n    JSONRPCErrorResponse,\n    Message,\n    MessageSendParams,\n    SendMessageRequest,\n    SendMessageResponse,\n    SendStreamingMessageRequest,\n    SendStreamingMessageResponse,\n    SetTaskPushNotificationConfigRequest,\n    SetTaskPushNotificationConfigResponse,\n    Task,\n    TaskArtifactUpdateEvent,\n    TaskIdParams,\n    TaskPushNotificationConfig,\n    TaskQueryParams,\n    TaskResubscriptionRequest,\n    TaskStatusUpdateEvent,\n)\nfrom a2a.utils.telemetry import SpanKind, trace_class\n\n\nlogger = logging.getLogger(__name__)\n\n\n@trace_class(kind=SpanKind.CLIENT)\nclass JsonRpcTransport(ClientTransport):\n    \"\"\"A JSON-RPC transport for the A2A client.\"\"\"\n\n    def __init__(\n        self,\n        httpx_client: httpx.AsyncClient,\n        agent_card: AgentCard | None = None,\n        url: str | None = None,\n        interceptors: list[ClientCallInterceptor] | None = None,\n        extensions: list[str] | None = None,\n    ):\n        \"\"\"Initializes the JsonRpcTransport.\"\"\"\n        if url:\n            self.url = url\n        elif agent_card:\n            self.url = agent_card.url\n        else:\n            raise ValueError('Must provide either agent_card or url')\n\n        self.httpx_client = httpx_client\n        self.agent_card = agent_card\n        self.interceptors = interceptors or []\n        self._needs_extended_card = (\n            agent_card.supports_authenticated_extended_card\n            if agent_card\n            else True\n        )\n        self.extensions = extensions\n\n    async def _apply_interceptors(\n        self,\n        method_name: str,\n        request_payload: dict[str, Any],\n        http_kwargs: dict[str, Any] | None,\n        context: ClientCallContext | None,\n    ) -> tuple[dict[str, Any], dict[str, Any]]:\n        final_http_kwargs = http_kwargs or {}\n        final_request_payload = request_payload\n\n        for interceptor in self.interceptors:\n            (\n                final_request_payload,\n                final_http_kwargs,\n            ) = await interceptor.intercept(\n                method_name,\n                final_request_payload,\n                final_http_kwargs,\n                self.agent_card,\n                context,\n            )\n        return final_request_payload, final_http_kwargs\n\n    def _get_http_args(\n        self, context: ClientCallContext | None\n    ) -> dict[str, Any] | None:\n        return context.state.get('http_kwargs') if context else None\n\n    async def send_message(\n        self,\n        request: MessageSendParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task | Message:\n        \"\"\"Sends a non-streaming message request to the agent.\"\"\"\n        rpc_request = SendMessageRequest(params=request, id=str(uuid4()))\n        modified_kwargs = update_extension_header(\n            self._get_http_args(context),\n            extensions if extensions is not None else self.extensions,\n        )\n        payload, modified_kwargs = await self._apply_interceptors(\n            'message/send',\n            rpc_request.model_dump(mode='json', exclude_none=True),\n            modified_kwargs,\n            context,\n        )\n        response_data = await self._send_request(payload, modified_kwargs)\n        response = SendMessageResponse.model_validate(response_data)\n        if isinstance(response.root, JSONRPCErrorResponse):\n            raise A2AClientJSONRPCError(response.root)\n        return response.root.result\n\n    async def send_message_streaming(\n        self,\n        request: MessageSendParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> AsyncGenerator[\n        Message | Task | TaskStatusUpdateEvent | TaskArtifactUpdateEvent\n    ]:\n        \"\"\"Sends a streaming message request to the agent and yields responses as they arrive.\"\"\"\n        rpc_request = SendStreamingMessageRequest(\n            params=request, id=str(uuid4())\n        )\n        modified_kwargs = update_extension_header(\n            self._get_http_args(context),\n            extensions if extensions is not None else self.extensions,\n        )\n        payload, modified_kwargs = await self._apply_interceptors(\n            'message/stream',\n            rpc_request.model_dump(mode='json', exclude_none=True),\n            modified_kwargs,\n            context,\n        )\n        modified_kwargs.setdefault(\n            'timeout', self.httpx_client.timeout.as_dict().get('read', None)\n        )\n        headers = dict(self.httpx_client.headers.items())\n        headers.update(modified_kwargs.get('headers', {}))\n        modified_kwargs['headers'] = headers\n\n        async with aconnect_sse(\n            self.httpx_client,\n            'POST',\n            self.url,\n            json=payload,\n            **modified_kwargs,\n        ) as event_source:\n            try:\n                event_source.response.raise_for_status()\n                async for sse in event_source.aiter_sse():\n                    if not sse.data:\n                        continue\n                    response = SendStreamingMessageResponse.model_validate(\n                        json.loads(sse.data)\n                    )\n                    if isinstance(response.root, JSONRPCErrorResponse):\n                        raise A2AClientJSONRPCError(response.root)\n                    yield response.root.result\n            except httpx.HTTPStatusError as e:\n                raise A2AClientHTTPError(e.response.status_code, str(e)) from e\n            except SSEError as e:\n                raise A2AClientHTTPError(\n                    400, f'Invalid SSE response or protocol error: {e}'\n                ) from e\n            except json.JSONDecodeError as e:\n                raise A2AClientJSONError(str(e)) from e\n            except httpx.RequestError as e:\n                raise A2AClientHTTPError(\n                    503, f'Network communication error: {e}'\n                ) from e\n\n    async def _send_request(\n        self,\n        rpc_request_payload: dict[str, Any],\n        http_kwargs: dict[str, Any] | None = None,\n    ) -> dict[str, Any]:\n        try:\n            response = await self.httpx_client.post(\n                self.url, json=rpc_request_payload, **(http_kwargs or {})\n            )\n            response.raise_for_status()\n            return response.json()\n        except httpx.ReadTimeout as e:\n            raise A2AClientTimeoutError('Client Request timed out') from e\n        except httpx.HTTPStatusError as e:\n            raise A2AClientHTTPError(e.response.status_code, str(e)) from e\n        except json.JSONDecodeError as e:\n            raise A2AClientJSONError(str(e)) from e\n        except httpx.RequestError as e:\n            raise A2AClientHTTPError(\n                503, f'Network communication error: {e}'\n            ) from e\n\n    async def get_task(\n        self,\n        request: TaskQueryParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task:\n        \"\"\"Retrieves the current state and history of a specific task.\"\"\"\n        rpc_request = GetTaskRequest(params=request, id=str(uuid4()))\n        modified_kwargs = update_extension_header(\n            self._get_http_args(context),\n            extensions if extensions is not None else self.extensions,\n        )\n        payload, modified_kwargs = await self._apply_interceptors(\n            'tasks/get',\n            rpc_request.model_dump(mode='json', exclude_none=True),\n            modified_kwargs,\n            context,\n        )\n        response_data = await self._send_request(payload, modified_kwargs)\n        response = GetTaskResponse.model_validate(response_data)\n        if isinstance(response.root, JSONRPCErrorResponse):\n            raise A2AClientJSONRPCError(response.root)\n        return response.root.result\n\n    async def cancel_task(\n        self,\n        request: TaskIdParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task:\n        \"\"\"Requests the agent to cancel a specific task.\"\"\"\n        rpc_request = CancelTaskRequest(params=request, id=str(uuid4()))\n        modified_kwargs = update_extension_header(\n            self._get_http_args(context),\n            extensions if extensions is not None else self.extensions,\n        )\n        payload, modified_kwargs = await self._apply_interceptors(\n            'tasks/cancel',\n            rpc_request.model_dump(mode='json', exclude_none=True),\n            modified_kwargs,\n            context,\n        )\n        response_data = await self._send_request(payload, modified_kwargs)\n        response = CancelTaskResponse.model_validate(response_data)\n        if isinstance(response.root, JSONRPCErrorResponse):\n            raise A2AClientJSONRPCError(response.root)\n        return response.root.result\n\n    async def set_task_callback(\n        self,\n        request: TaskPushNotificationConfig,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> TaskPushNotificationConfig:\n        \"\"\"Sets or updates the push notification configuration for a specific task.\"\"\"\n        rpc_request = SetTaskPushNotificationConfigRequest(\n            params=request, id=str(uuid4())\n        )\n        modified_kwargs = update_extension_header(\n            self._get_http_args(context),\n            extensions if extensions is not None else self.extensions,\n        )\n        payload, modified_kwargs = await self._apply_interceptors(\n            'tasks/pushNotificationConfig/set',\n            rpc_request.model_dump(mode='json', exclude_none=True),\n            modified_kwargs,\n            context,\n        )\n        response_data = await self._send_request(payload, modified_kwargs)\n        response = SetTaskPushNotificationConfigResponse.model_validate(\n            response_data\n        )\n        if isinstance(response.root, JSONRPCErrorResponse):\n            raise A2AClientJSONRPCError(response.root)\n        return response.root.result\n\n    async def get_task_callback(\n        self,\n        request: GetTaskPushNotificationConfigParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> TaskPushNotificationConfig:\n        \"\"\"Retrieves the push notification configuration for a specific task.\"\"\"\n        rpc_request = GetTaskPushNotificationConfigRequest(\n            params=request, id=str(uuid4())\n        )\n        modified_kwargs = update_extension_header(\n            self._get_http_args(context),\n            extensions if extensions is not None else self.extensions,\n        )\n        payload, modified_kwargs = await self._apply_interceptors(\n            'tasks/pushNotificationConfig/get',\n            rpc_request.model_dump(mode='json', exclude_none=True),\n            modified_kwargs,\n            context,\n        )\n        response_data = await self._send_request(payload, modified_kwargs)\n        response = GetTaskPushNotificationConfigResponse.model_validate(\n            response_data\n        )\n        if isinstance(response.root, JSONRPCErrorResponse):\n            raise A2AClientJSONRPCError(response.root)\n        return response.root.result\n\n    async def resubscribe(\n        self,\n        request: TaskIdParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> AsyncGenerator[\n        Task | Message | TaskStatusUpdateEvent | TaskArtifactUpdateEvent\n    ]:\n        \"\"\"Reconnects to get task updates.\"\"\"\n        rpc_request = TaskResubscriptionRequest(params=request, id=str(uuid4()))\n        modified_kwargs = update_extension_header(\n            self._get_http_args(context),\n            extensions if extensions is not None else self.extensions,\n        )\n        payload, modified_kwargs = await self._apply_interceptors(\n            'tasks/resubscribe',\n            rpc_request.model_dump(mode='json', exclude_none=True),\n            modified_kwargs,\n            context,\n        )\n        modified_kwargs.setdefault('timeout', None)\n\n        async with aconnect_sse(\n            self.httpx_client,\n            'POST',\n            self.url,\n            json=payload,\n            **modified_kwargs,\n        ) as event_source:\n            try:\n                async for sse in event_source.aiter_sse():\n                    response = SendStreamingMessageResponse.model_validate_json(\n                        sse.data\n                    )\n                    if isinstance(response.root, JSONRPCErrorResponse):\n                        raise A2AClientJSONRPCError(response.root)\n                    yield response.root.result\n            except SSEError as e:\n                raise A2AClientHTTPError(\n                    400, f'Invalid SSE response or protocol error: {e}'\n                ) from e\n            except json.JSONDecodeError as e:\n                raise A2AClientJSONError(str(e)) from e\n            except httpx.RequestError as e:\n                raise A2AClientHTTPError(\n                    503, f'Network communication error: {e}'\n                ) from e\n\n    async def get_card(\n        self,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n        signature_verifier: Callable[[AgentCard], None] | None = None,\n    ) -> AgentCard:\n        \"\"\"Retrieves the agent's card.\"\"\"\n        modified_kwargs = update_extension_header(\n            self._get_http_args(context),\n            extensions if extensions is not None else self.extensions,\n        )\n        card = self.agent_card\n\n        if not card:\n            resolver = A2ACardResolver(self.httpx_client, self.url)\n            card = await resolver.get_agent_card(\n                http_kwargs=modified_kwargs,\n                signature_verifier=signature_verifier,\n            )\n            self._needs_extended_card = (\n                card.supports_authenticated_extended_card\n            )\n            self.agent_card = card\n\n        if not self._needs_extended_card:\n            return card\n\n        request = GetAuthenticatedExtendedCardRequest(id=str(uuid4()))\n        payload, modified_kwargs = await self._apply_interceptors(\n            request.method,\n            request.model_dump(mode='json', exclude_none=True),\n            modified_kwargs,\n            context,\n        )\n        response_data = await self._send_request(\n            payload,\n            modified_kwargs,\n        )\n        response = GetAuthenticatedExtendedCardResponse.model_validate(\n            response_data\n        )\n        if isinstance(response.root, JSONRPCErrorResponse):\n            raise A2AClientJSONRPCError(response.root)\n        card = response.root.result\n        if signature_verifier:\n            signature_verifier(card)\n\n        self.agent_card = card\n        self._needs_extended_card = False\n        return card\n\n    async def close(self) -> None:\n        \"\"\"Closes the httpx client.\"\"\"\n        await self.httpx_client.aclose()",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 5475,
+        "completion_tokens": 59,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 20,
+          "pi_total_tokens": 5534
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "92017479",
+        "pi_parent_id": "9077bd36",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-c5cb4748-4151-4ad8-8169-2fdc1438c55a",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-07T20:08:46.512Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Now let me check the REST transport.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-8f650836-a969-4046-ae62-529c546e8828",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/src/a2a/client/transports/rest.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-8f650836-a969-4046-ae62-529c546e8828",
+            "content": "import json\nimport logging\n\nfrom collections.abc import AsyncGenerator, Callable\nfrom typing import Any\n\nimport httpx\n\nfrom google.protobuf.json_format import MessageToDict, Parse, ParseDict\nfrom httpx_sse import SSEError, aconnect_sse\n\nfrom a2a.client.card_resolver import A2ACardResolver\nfrom a2a.client.errors import A2AClientHTTPError, A2AClientJSONError\nfrom a2a.client.middleware import ClientCallContext, ClientCallInterceptor\nfrom a2a.client.transports.base import ClientTransport\nfrom a2a.extensions.common import update_extension_header\nfrom a2a.grpc import a2a_pb2\nfrom a2a.types import (\n    AgentCard,\n    GetTaskPushNotificationConfigParams,\n    Message,\n    MessageSendParams,\n    Task,\n    TaskArtifactUpdateEvent,\n    TaskIdParams,\n    TaskPushNotificationConfig,\n    TaskQueryParams,\n    TaskStatusUpdateEvent,\n)\nfrom a2a.utils import proto_utils\nfrom a2a.utils.telemetry import SpanKind, trace_class\n\n\nlogger = logging.getLogger(__name__)\n\n\n@trace_class(kind=SpanKind.CLIENT)\nclass RestTransport(ClientTransport):\n    \"\"\"A REST transport for the A2A client.\"\"\"\n\n    def __init__(\n        self,\n        httpx_client: httpx.AsyncClient,\n        agent_card: AgentCard | None = None,\n        url: str | None = None,\n        interceptors: list[ClientCallInterceptor] | None = None,\n        extensions: list[str] | None = None,\n    ):\n        \"\"\"Initializes the RestTransport.\"\"\"\n        if url:\n            self.url = url\n        elif agent_card:\n            self.url = agent_card.url\n        else:\n            raise ValueError('Must provide either agent_card or url')\n        if self.url.endswith('/'):\n            self.url = self.url[:-1]\n        self.httpx_client = httpx_client\n        self.agent_card = agent_card\n        self.interceptors = interceptors or []\n        self._needs_extended_card = (\n            agent_card.supports_authenticated_extended_card\n            if agent_card\n            else True\n        )\n        self.extensions = extensions\n\n    async def _apply_interceptors(\n        self,\n        request_payload: dict[str, Any],\n        http_kwargs: dict[str, Any] | None,\n        context: ClientCallContext | None,\n    ) -> tuple[dict[str, Any], dict[str, Any]]:\n        final_http_kwargs = http_kwargs or {}\n        final_request_payload = request_payload\n        # TODO: Implement interceptors for other transports\n        return final_request_payload, final_http_kwargs\n\n    def _get_http_args(\n        self, context: ClientCallContext | None\n    ) -> dict[str, Any] | None:\n        return context.state.get('http_kwargs') if context else None\n\n    async def _prepare_send_message(\n        self,\n        request: MessageSendParams,\n        context: ClientCallContext | None,\n        extensions: list[str] | None = None,\n    ) -> tuple[dict[str, Any], dict[str, Any]]:\n        pb = a2a_pb2.SendMessageRequest(\n            request=proto_utils.ToProto.message(request.message),\n            configuration=proto_utils.ToProto.message_send_configuration(\n                request.configuration\n            ),\n            metadata=(\n                proto_utils.ToProto.metadata(request.metadata)\n                if request.metadata\n                else None\n            ),\n        )\n        payload = MessageToDict(pb)\n        modified_kwargs = update_extension_header(\n            self._get_http_args(context),\n            extensions if extensions is not None else self.extensions,\n        )\n        payload, modified_kwargs = await self._apply_interceptors(\n            payload,\n            modified_kwargs,\n            context,\n        )\n        return payload, modified_kwargs\n\n    async def send_message(\n        self,\n        request: MessageSendParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task | Message:\n        \"\"\"Sends a non-streaming message request to the agent.\"\"\"\n        payload, modified_kwargs = await self._prepare_send_message(\n            request, context, extensions\n        )\n        response_data = await self._send_post_request(\n            '/v1/message:send', payload, modified_kwargs\n        )\n        response_pb = a2a_pb2.SendMessageResponse()\n        ParseDict(response_data, response_pb)\n        return proto_utils.FromProto.task_or_message(response_pb)\n\n    async def send_message_streaming(\n        self,\n        request: MessageSendParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> AsyncGenerator[\n        Task | TaskStatusUpdateEvent | TaskArtifactUpdateEvent | Message\n    ]:\n        \"\"\"Sends a streaming message request to the agent and yields responses as they arrive.\"\"\"\n        payload, modified_kwargs = await self._prepare_send_message(\n            request, context, extensions\n        )\n\n        modified_kwargs.setdefault('timeout', None)\n\n        async with aconnect_sse(\n            self.httpx_client,\n            'POST',\n            f'{self.url}/v1/message:stream',\n            json=payload,\n            **modified_kwargs,\n        ) as event_source:\n            try:\n                event_source.response.raise_for_status()\n                async for sse in event_source.aiter_sse():\n                    if not sse.data:\n                        continue\n                    event = a2a_pb2.StreamResponse()\n                    Parse(sse.data, event)\n                    yield proto_utils.FromProto.stream_response(event)\n            except httpx.HTTPStatusError as e:\n                raise A2AClientHTTPError(e.response.status_code, str(e)) from e\n            except SSEError as e:\n                raise A2AClientHTTPError(\n                    400, f'Invalid SSE response or protocol error: {e}'\n                ) from e\n            except json.JSONDecodeError as e:\n                raise A2AClientJSONError(str(e)) from e\n            except httpx.RequestError as e:\n                raise A2AClientHTTPError(\n                    503, f'Network communication error: {e}'\n                ) from e\n\n    async def _send_request(self, request: httpx.Request) -> dict[str, Any]:\n        try:\n            response = await self.httpx_client.send(request)\n            response.raise_for_status()\n            return response.json()\n        except httpx.HTTPStatusError as e:\n            raise A2AClientHTTPError(e.response.status_code, str(e)) from e\n        except json.JSONDecodeError as e:\n            raise A2AClientJSONError(str(e)) from e\n        except httpx.RequestError as e:\n            raise A2AClientHTTPError(\n                503, f'Network communication error: {e}'\n            ) from e\n\n    async def _send_post_request(\n        self,\n        target: str,\n        rpc_request_payload: dict[str, Any],\n        http_kwargs: dict[str, Any] | None = None,\n    ) -> dict[str, Any]:\n        return await self._send_request(\n            self.httpx_client.build_request(\n                'POST',\n                f'{self.url}{target}',\n                json=rpc_request_payload,\n                **(http_kwargs or {}),\n            )\n        )\n\n    async def _send_get_request(\n        self,\n        target: str,\n        query_params: dict[str, str],\n        http_kwargs: dict[str, Any] | None = None,\n    ) -> dict[str, Any]:\n        return await self._send_request(\n            self.httpx_client.build_request(\n                'GET',\n                f'{self.url}{target}',\n                params=query_params,\n                **(http_kwargs or {}),\n            )\n        )\n\n    async def get_task(\n        self,\n        request: TaskQueryParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task:\n        \"\"\"Retrieves the current state and history of a specific task.\"\"\"\n        modified_kwargs = update_extension_header(\n            self._get_http_args(context),\n            extensions if extensions is not None else self.extensions,\n        )\n        _payload, modified_kwargs = await self._apply_interceptors(\n            request.model_dump(mode='json', exclude_none=True),\n            modified_kwargs,\n            context,\n        )\n        response_data = await self._send_get_request(\n            f'/v1/tasks/{request.id}',\n            {'historyLength': str(request.history_length)}\n            if request.history_length is not None\n            else {},\n            modified_kwargs,\n        )\n        task = a2a_pb2.Task()\n        ParseDict(response_data, task)\n        return proto_utils.FromProto.task(task)\n\n    async def cancel_task(\n        self,\n        request: TaskIdParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task:\n        \"\"\"Requests the agent to cancel a specific task.\"\"\"\n        pb = a2a_pb2.CancelTaskRequest(name=f'tasks/{request.id}')\n        payload = MessageToDict(pb)\n        modified_kwargs = update_extension_header(\n            self._get_http_args(context),\n            extensions if extensions is not None else self.extensions,\n        )\n        payload, modified_kwargs = await self._apply_interceptors(\n            payload,\n            modified_kwargs,\n            context,\n        )\n        response_data = await self._send_post_request(\n            f'/v1/tasks/{request.id}:cancel', payload, modified_kwargs\n        )\n        task = a2a_pb2.Task()\n        ParseDict(response_data, task)\n        return proto_utils.FromProto.task(task)\n\n    async def set_task_callback(\n        self,\n        request: TaskPushNotificationConfig,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> TaskPushNotificationConfig:\n        \"\"\"Sets or updates the push notification configuration for a specific task.\"\"\"\n        pb = a2a_pb2.CreateTaskPushNotificationConfigRequest(\n            parent=f'tasks/{request.task_id}',\n            config_id=request.push_notification_config.id,\n            config=proto_utils.ToProto.task_push_notification_config(request),\n        )\n        payload = MessageToDict(pb)\n        modified_kwargs = update_extension_header(\n            self._get_http_args(context),\n            extensions if extensions is not None else self.extensions,\n        )\n        payload, modified_kwargs = await self._apply_interceptors(\n            payload, modified_kwargs, context\n        )\n        response_data = await self._send_post_request(\n            f'/v1/tasks/{request.task_id}/pushNotificationConfigs',\n            payload,\n            modified_kwargs,\n        )\n        config = a2a_pb2.TaskPushNotificationConfig()\n        ParseDict(response_data, config)\n        return proto_utils.FromProto.task_push_notification_config(config)\n\n    async def get_task_callback(\n        self,\n        request: GetTaskPushNotificationConfigParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> TaskPushNotificationConfig:\n        \"\"\"Retrieves the push notification configuration for a specific task.\"\"\"\n        pb = a2a_pb2.GetTaskPushNotificationConfigRequest(\n            name=f'tasks/{request.id}/pushNotificationConfigs/{request.push_notification_config_id}',\n        )\n        payload = MessageToDict(pb)\n        modified_kwargs = update_extension_header(\n            self._get_http_args(context),\n            extensions if extensions is not None else self.extensions,\n        )\n        payload, modified_kwargs = await self._apply_interceptors(\n            payload,\n            modified_kwargs,\n            context,\n        )\n        response_data = await self._send_get_request(\n            f'/v1/tasks/{request.id}/pushNotificationConfigs/{request.push_notification_config_id}',\n            {},\n            modified_kwargs,\n        )\n        config = a2a_pb2.TaskPushNotificationConfig()\n        ParseDict(response_data, config)\n        return proto_utils.FromProto.task_push_notification_config(config)\n\n    async def resubscribe(\n        self,\n        request: TaskIdParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> AsyncGenerator[\n        Task | TaskStatusUpdateEvent | TaskArtifactUpdateEvent | Message\n    ]:\n        \"\"\"Reconnects to get task updates.\"\"\"\n        modified_kwargs = update_extension_header(\n            self._get_http_args(context),\n            extensions if extensions is not None else self.extensions,\n        )\n        modified_kwargs.setdefault('timeout', None)\n\n        async with aconnect_sse(\n            self.httpx_client,\n            'GET',\n            f'{self.url}/v1/tasks/{request.id}:subscribe',\n            **modified_kwargs,\n        ) as event_source:\n            try:\n                async for sse in event_source.aiter_sse():\n                    event = a2a_pb2.StreamResponse()\n                    Parse(sse.data, event)\n                    yield proto_utils.FromProto.stream_response(event)\n            except SSEError as e:\n                raise A2AClientHTTPError(\n                    400, f'Invalid SSE response or protocol error: {e}'\n                ) from e\n            except json.JSONDecodeError as e:\n                raise A2AClientJSONError(str(e)) from e\n            except httpx.RequestError as e:\n                raise A2AClientHTTPError(\n                    503, f'Network communication error: {e}'\n                ) from e\n\n    async def get_card(\n        self,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n        signature_verifier: Callable[[AgentCard], None] | None = None,\n    ) -> AgentCard:\n        \"\"\"Retrieves the agent's card.\"\"\"\n        modified_kwargs = update_extension_header(\n            self._get_http_args(context),\n            extensions if extensions is not None else self.extensions,\n        )\n        card = self.agent_card\n\n        if not card:\n            resolver = A2ACardResolver(self.httpx_client, self.url)\n            card = await resolver.get_agent_card(\n                http_kwargs=modified_kwargs,\n                signature_verifier=signature_verifier,\n            )\n            self._needs_extended_card = (\n                card.supports_authenticated_extended_card\n            )\n            self.agent_card = card\n\n        if not self._needs_extended_card:\n            return card\n\n        _, modified_kwargs = await self._apply_interceptors(\n            {},\n            modified_kwargs,\n            context,\n        )\n        response_data = await self._send_get_request(\n            '/v1/card', {}, modified_kwargs\n        )\n        card = AgentCard.model_validate(response_data)\n        if signature_verifier:\n            signature_verifier(card)\n\n        self.agent_card = card\n        self._needs_extended_card = False\n        return card\n\n    async def close(self) -> None:\n        \"\"\"Closes the httpx client.\"\"\"\n        await self.httpx_client.aclose()",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 8886,
+        "completion_tokens": 45,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 8,
+          "pi_total_tokens": 8931
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "d00f7a3d",
+        "pi_parent_id": "414cf407",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-b80b1c81-16f4-4fbd-9c70-e82688b604f6",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-07T20:08:49.022Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Now let me also check the `BaseClient` that the user mentioned:",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-700e7b83-4e94-4859-bb1a-133150427beb",
+          "function_name": "bash",
+          "arguments": {
+            "command": "find /testbed/src -name \"*.py\" | xargs grep -l \"class.*BaseClient\" | head -5"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-700e7b83-4e94-4859-bb1a-133150427beb",
+            "content": "/testbed/src/a2a/client/base_client.py",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 12161,
+        "completion_tokens": 66,
+        "cached_tokens": 8768,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 15,
+          "pi_total_tokens": 12227
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "9620041c",
+        "pi_parent_id": "7c09ceaf",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-c087bcd5-7f71-46b7-b85f-5109bd92c30b",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-07T20:08:51.035Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Let me check the BaseClient class.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-028a8579-62f0-4fb7-8718-80e54cbe3f2e",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/src/a2a/client/base_client.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-028a8579-62f0-4fb7-8718-80e54cbe3f2e",
+            "content": "from collections.abc import AsyncIterator, Callable\nfrom typing import Any\n\nfrom a2a.client.client import (\n    Client,\n    ClientCallContext,\n    ClientConfig,\n    ClientEvent,\n    Consumer,\n)\nfrom a2a.client.client_task_manager import ClientTaskManager\nfrom a2a.client.errors import A2AClientInvalidStateError\nfrom a2a.client.middleware import ClientCallInterceptor\nfrom a2a.client.transports.base import ClientTransport\nfrom a2a.types import (\n    AgentCard,\n    GetTaskPushNotificationConfigParams,\n    Message,\n    MessageSendConfiguration,\n    MessageSendParams,\n    Task,\n    TaskArtifactUpdateEvent,\n    TaskIdParams,\n    TaskPushNotificationConfig,\n    TaskQueryParams,\n    TaskStatusUpdateEvent,\n)\n\n\nclass BaseClient(Client):\n    \"\"\"Base implementation of the A2A client, containing transport-independent logic.\"\"\"\n\n    def __init__(\n        self,\n        card: AgentCard,\n        config: ClientConfig,\n        transport: ClientTransport,\n        consumers: list[Consumer],\n        middleware: list[ClientCallInterceptor],\n    ):\n        super().__init__(consumers, middleware)\n        self._card = card\n        self._config = config\n        self._transport = transport\n\n    async def send_message(\n        self,\n        request: Message,\n        *,\n        configuration: MessageSendConfiguration | None = None,\n        context: ClientCallContext | None = None,\n        request_metadata: dict[str, Any] | None = None,\n        extensions: list[str] | None = None,\n    ) -> AsyncIterator[ClientEvent | Message]:\n        \"\"\"Sends a message to the agent.\n\n        This method handles both streaming and non-streaming (polling) interactions\n        based on the client configuration and agent capabilities. It will yield\n        events as they are received from the agent.\n\n        Args:\n            request: The message to send to the agent.\n            configuration: Optional per-call overrides for message sending behavior.\n            context: The client call context.\n            request_metadata: Extensions Metadata attached to the request.\n            extensions: List of extensions to be activated.\n\n        Yields:\n            An async iterator of `ClientEvent` or a final `Message` response.\n        \"\"\"\n        base_config = MessageSendConfiguration(\n            accepted_output_modes=self._config.accepted_output_modes,\n            blocking=not self._config.polling,\n            push_notification_config=(\n                self._config.push_notification_configs[0]\n                if self._config.push_notification_configs\n                else None\n            ),\n        )\n        if configuration is not None:\n            update_data = configuration.model_dump(\n                exclude_unset=True,\n                by_alias=False,\n            )\n            config = base_config.model_copy(update=update_data)\n        else:\n            config = base_config\n\n        params = MessageSendParams(\n            message=request, configuration=config, metadata=request_metadata\n        )\n\n        if not self._config.streaming or not self._card.capabilities.streaming:\n            response = await self._transport.send_message(\n                params, context=context, extensions=extensions\n            )\n            result = (\n                (response, None) if isinstance(response, Task) else response\n            )\n            await self.consume(result, self._card)\n            yield result\n            return\n\n        tracker = ClientTaskManager()\n        stream = self._transport.send_message_streaming(\n            params, context=context, extensions=extensions\n        )\n\n        first_event = await anext(stream)\n        # The response from a server may be either exactly one Message or a\n        # series of Task updates. Separate out the first message for special\n        # case handling, which allows us to simplify further stream processing.\n        if isinstance(first_event, Message):\n            await self.consume(first_event, self._card)\n            yield first_event\n            return\n\n        yield await self._process_response(tracker, first_event)\n\n        async for event in stream:\n            yield await self._process_response(tracker, event)\n\n    async def _process_response(\n        self,\n        tracker: ClientTaskManager,\n        event: Task | Message | TaskStatusUpdateEvent | TaskArtifactUpdateEvent,\n    ) -> ClientEvent:\n        if isinstance(event, Message):\n            raise A2AClientInvalidStateError(\n                'received a streamed Message from server after first response; this is not supported'\n            )\n        await tracker.process(event)\n        task = tracker.get_task_or_raise()\n        update = None if isinstance(event, Task) else event\n        client_event = (task, update)\n        await self.consume(client_event, self._card)\n        return client_event\n\n    async def get_task(\n        self,\n        request: TaskQueryParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task:\n        \"\"\"Retrieves the current state and history of a specific task.\n\n        Args:\n            request: The `TaskQueryParams` object specifying the task ID.\n            context: The client call context.\n            extensions: List of extensions to be activated.\n\n        Returns:\n            A `Task` object representing the current state of the task.\n        \"\"\"\n        return await self._transport.get_task(\n            request, context=context, extensions=extensions\n        )\n\n    async def cancel_task(\n        self,\n        request: TaskIdParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task:\n        \"\"\"Requests the agent to cancel a specific task.\n\n        Args:\n            request: The `TaskIdParams` object specifying the task ID.\n            context: The client call context.\n            extensions: List of extensions to be activated.\n\n        Returns:\n            A `Task` object containing the updated task status.\n        \"\"\"\n        return await self._transport.cancel_task(\n            request, context=context, extensions=extensions\n        )\n\n    async def set_task_callback(\n        self,\n        request: TaskPushNotificationConfig,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> TaskPushNotificationConfig:\n        \"\"\"Sets or updates the push notification configuration for a specific task.\n\n        Args:\n            request: The `TaskPushNotificationConfig` object with the new configuration.\n            context: The client call context.\n            extensions: List of extensions to be activated.\n\n        Returns:\n            The created or updated `TaskPushNotificationConfig` object.\n        \"\"\"\n        return await self._transport.set_task_callback(\n            request, context=context, extensions=extensions\n        )\n\n    async def get_task_callback(\n        self,\n        request: GetTaskPushNotificationConfigParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> TaskPushNotificationConfig:\n        \"\"\"Retrieves the push notification configuration for a specific task.\n\n        Args:\n            request: The `GetTaskPushNotificationConfigParams` object specifying the task.\n            context: The client call context.\n            extensions: List of extensions to be activated.\n\n        Returns:\n            A `TaskPushNotificationConfig` object containing the configuration.\n        \"\"\"\n        return await self._transport.get_task_callback(\n            request, context=context, extensions=extensions\n        )\n\n    async def resubscribe(\n        self,\n        request: TaskIdParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> AsyncIterator[ClientEvent]:\n        \"\"\"Resubscribes to a task's event stream.\n\n        This is only available if both the client and server support streaming.\n\n        Args:\n            request: Parameters to identify the task to resubscribe to.\n            context: The client call context.\n            extensions: List of extensions to be activated.\n\n        Yields:\n            An async iterator of `ClientEvent` objects.\n\n        Raises:\n            NotImplementedError: If streaming is not supported by the client or server.\n        \"\"\"\n        if not self._config.streaming or not self._card.capabilities.streaming:\n            raise NotImplementedError(\n                'client and/or server do not support resubscription.'\n            )\n\n        tracker = ClientTaskManager()\n        # Note: resubscribe can only be called on an existing task. As such,\n        # we should never see Message updates, despite the typing of the service\n        # definition indicating it may be possible.\n        async for event in self._transport.resubscribe(\n            request, context=context, extensions=extensions\n        ):\n            yield await self._process_response(tracker, event)\n\n    async def get_card(\n        self,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n        signature_verifier: Callable[[AgentCard], None] | None = None,\n    ) -> AgentCard:\n        \"\"\"Retrieves the agent's card.\n\n        This will fetch the authenticated card if necessary and update the\n        client's internal state with the new card.\n\n        Args:\n            context: The client call context.\n            extensions: List of extensions to be activated.\n            signature_verifier: A callable used to verify the agent card's signatures.\n\n        Returns:\n            The `AgentCard` for the agent.\n        \"\"\"\n        card = await self._transport.get_card(\n            context=context,\n            extensions=extensions,\n            signature_verifier=signature_verifier,\n        )\n        self._card = card\n        return card\n\n    async def close(self) -> None:\n        \"\"\"Closes the underlying transport.\"\"\"\n        await self._transport.close()",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 12254,
+        "completion_tokens": 43,
+        "cached_tokens": 8768,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 8,
+          "pi_total_tokens": 12297
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "36a3bc0c",
+        "pi_parent_id": "a43a385a",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-732e939b-83ec-4efa-86ae-516a16c56be2",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-07T20:08:54.451Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Now I have a good understanding of the codebase. Let me also check if there are any existing tests related to this to understand the expected behavior.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-6d498b8d-65f9-46c9-a136-14b96c3bfe5c",
+          "function_name": "bash",
+          "arguments": {
+            "command": "find /testbed -name \"*.py\" -path \"*/tests/*\" | xargs grep -l \"ClientTransport\\|async with\" | head -10"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-6d498b8d-65f9-46c9-a136-14b96c3bfe5c",
+            "content": "/testbed/tests/integration/test_client_server_integration.py\n/testbed/tests/e2e/push_notifications/notifications_app.py\n/testbed/tests/e2e/push_notifications/test_default_push_notification_support.py\n/testbed/tests/client/test_auth_middleware.py\n/testbed/tests/client/test_base_client.py\n/testbed/tests/client/transports/test_rest_client.py\n/testbed/tests/client/transports/test_jsonrpc_client.py\n/testbed/tests/server/tasks/test_database_task_store.py\n/testbed/tests/server/tasks/test_database_push_notification_config_store.py\n/testbed/tests/server/events/test_event_queue.py",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 14327,
+        "completion_tokens": 89,
+        "cached_tokens": 8768,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 30,
+          "pi_total_tokens": 14416
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "601e550c",
+        "pi_parent_id": "fd96bfab",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-b0bd0dbd-dc54-4ff1-bdb2-0cbe31d40619",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-07T20:08:56.754Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Let me check one of the test files to understand how transports are typically used.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-fe81c923-0f06-41a1-9734-42c26ddf739c",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/tests/integration/test_client_server_integration.py",
+            "limit": 100
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-fe81c923-0f06-41a1-9734-42c26ddf739c",
+            "content": "import asyncio\nfrom collections.abc import AsyncGenerator\nfrom typing import NamedTuple, Any\nfrom unittest.mock import ANY, AsyncMock, patch\n\nimport grpc\nimport httpx\nimport pytest\nimport pytest_asyncio\nfrom grpc.aio import Channel\n\nfrom jwt.api_jwk import PyJWK\nfrom a2a.client import ClientConfig\nfrom a2a.client.base_client import BaseClient\nfrom a2a.client.transports import JsonRpcTransport, RestTransport\nfrom a2a.client.transports.base import ClientTransport\nfrom a2a.client.transports.grpc import GrpcTransport\nfrom a2a.grpc import a2a_pb2_grpc\nfrom a2a.server.apps import A2AFastAPIApplication, A2ARESTFastAPIApplication\nfrom a2a.server.request_handlers import GrpcHandler, RequestHandler\nfrom a2a.utils.signing import (\n    create_agent_card_signer,\n    create_signature_verifier,\n)\nfrom a2a.types import (\n    AgentCapabilities,\n    AgentCard,\n    AgentInterface,\n    GetTaskPushNotificationConfigParams,\n    Message,\n    MessageSendParams,\n    Part,\n    PushNotificationConfig,\n    Role,\n    Task,\n    TaskIdParams,\n    TaskPushNotificationConfig,\n    TaskQueryParams,\n    TaskState,\n    TaskStatus,\n    TaskStatusUpdateEvent,\n    TextPart,\n    TransportProtocol,\n)\nfrom cryptography.hazmat.primitives import asymmetric\n\n# --- Test Constants ---\n\nTASK_FROM_STREAM = Task(\n    id='task-123-stream',\n    context_id='ctx-456-stream',\n    status=TaskStatus(state=TaskState.completed),\n    kind='task',\n)\n\nTASK_FROM_BLOCKING = Task(\n    id='task-789-blocking',\n    context_id='ctx-101-blocking',\n    status=TaskStatus(state=TaskState.completed),\n    kind='task',\n)\n\nGET_TASK_RESPONSE = Task(\n    id='task-get-456',\n    context_id='ctx-get-789',\n    status=TaskStatus(state=TaskState.working),\n    kind='task',\n)\n\nCANCEL_TASK_RESPONSE = Task(\n    id='task-cancel-789',\n    context_id='ctx-cancel-101',\n    status=TaskStatus(state=TaskState.canceled),\n    kind='task',\n)\n\nCALLBACK_CONFIG = TaskPushNotificationConfig(\n    task_id='task-callback-123',\n    push_notification_config=PushNotificationConfig(\n        id='pnc-abc', url='http://callback.example.com', token=''\n    ),\n)\n\nRESUBSCRIBE_EVENT = TaskStatusUpdateEvent(\n    task_id='task-resub-456',\n    context_id='ctx-resub-789',\n    status=TaskStatus(state=TaskState.working),\n    final=False,\n)\n\n\ndef create_key_provider(verification_key: PyJWK | str | bytes):\n    \"\"\"Creates a key provider function for testing.\"\"\"\n\n    def key_provider(kid: str | None, jku: str | None):\n        return verification_key\n\n    return key_provider\n\n\n\n[1047 more lines in file. Use offset=101 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 14557,
+        "completion_tokens": 64,
+        "cached_tokens": 13152,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 16,
+          "pi_total_tokens": 14621
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "46170c05",
+        "pi_parent_id": "d81c5a89",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-910c085f-5c2d-4753-ba02-1c23426c2b6d",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-07T20:09:00.511Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Let me search for how they handle the close in the tests.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-285e6b48-2221-4a31-a21c-04165631c990",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -n \"close\\|async with\" /testbed/tests/integration/test_client_server_integration.py | head -50"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-285e6b48-2221-4a31-a21c-04165631c990",
+            "content": "268:    if hasattr(transport, 'close'):\n269:        await transport.close()\n312:    await transport.close()\n357:    if hasattr(transport, 'close'):\n358:        await transport.close()\n403:    await transport.close()\n429:    if hasattr(transport, 'close'):\n430:        await transport.close()\n454:    await transport.close()\n480:    if hasattr(transport, 'close'):\n481:        await transport.close()\n505:    await transport.close()\n541:    if hasattr(transport, 'close'):\n542:        await transport.close()\n577:    await transport.close()\n616:    if hasattr(transport, 'close'):\n617:        await transport.close()\n655:    await transport.close()\n682:    if hasattr(transport, 'close'):\n683:        await transport.close()\n711:    await transport.close()\n736:    if hasattr(transport, 'close'):\n737:        await transport.close()\n764:    if hasattr(transport, 'close'):\n765:        await transport.close()\n791:    await transport.close()\n848:    if hasattr(transport, 'close'):\n849:        await transport.close()\n903:    if hasattr(transport, 'close'):\n904:        await transport.close()\n962:    if hasattr(transport, 'close'):\n963:        await transport.close()\n1025:    if hasattr(transport, 'close'):\n1026:        await transport.close()\n1087:    if hasattr(transport, 'close'):\n1088:        await transport.close()\n1145:            await transport.close()",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 15325,
+        "completion_tokens": 63,
+        "cached_tokens": 13152,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 13,
+          "pi_total_tokens": 15388
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "dd5730cf",
+        "pi_parent_id": "5b48cd60",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-5533597f-2e5f-457e-ad88-9d24e8b0a871",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 12,
+      "timestamp": "2026-12-07T20:09:08.164Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Now I understand the pattern. They are manually calling `close()` in the tests. The feature request is to add async context manager support so users can use `async with` instead.\n\nLet me also check if there's any typing import needed for the `Self` type and `TracebackType`.\n\nLet me now implement the changes:\n\n1. Add `__aenter__` and `__aexit__` to `ClientTransport` base class\n2. Optionally add the same to `BaseClient`\n\nLet me first check the imports at the top of the base.py file to see what's already imported.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-eaa9aa98-f82d-4207-a43f-86a5b04b7ffc",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/src/a2a/client/transports/base.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-eaa9aa98-f82d-4207-a43f-86a5b04b7ffc",
+            "content": "from abc import ABC, abstractmethod\nfrom collections.abc import AsyncGenerator, Callable\n\nfrom a2a.client.middleware import ClientCallContext\nfrom a2a.types import (\n    AgentCard,\n    GetTaskPushNotificationConfigParams,\n    Message,\n    MessageSendParams,\n    Task,\n    TaskArtifactUpdateEvent,\n    TaskIdParams,\n    TaskPushNotificationConfig,\n    TaskQueryParams,\n    TaskStatusUpdateEvent,\n)\n\n\nclass ClientTransport(ABC):\n    \"\"\"Abstract base class for a client transport.\"\"\"\n\n    @abstractmethod\n    async def send_message(\n        self,\n        request: MessageSendParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task | Message:\n        \"\"\"Sends a non-streaming message request to the agent.\"\"\"\n\n    @abstractmethod\n    async def send_message_streaming(\n        self,\n        request: MessageSendParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> AsyncGenerator[\n        Message | Task | TaskStatusUpdateEvent | TaskArtifactUpdateEvent\n    ]:\n        \"\"\"Sends a streaming message request to the agent and yields responses as they arrive.\"\"\"\n        return\n        yield\n\n    @abstractmethod\n    async def get_task(\n        self,\n        request: TaskQueryParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task:\n        \"\"\"Retrieves the current state and history of a specific task.\"\"\"\n\n    @abstractmethod\n    async def cancel_task(\n        self,\n        request: TaskIdParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task:\n        \"\"\"Requests the agent to cancel a specific task.\"\"\"\n\n    @abstractmethod\n    async def set_task_callback(\n        self,\n        request: TaskPushNotificationConfig,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> TaskPushNotificationConfig:\n        \"\"\"Sets or updates the push notification configuration for a specific task.\"\"\"\n\n    @abstractmethod\n    async def get_task_callback(\n        self,\n        request: GetTaskPushNotificationConfigParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> TaskPushNotificationConfig:\n        \"\"\"Retrieves the push notification configuration for a specific task.\"\"\"\n\n    @abstractmethod\n    async def resubscribe(\n        self,\n        request: TaskIdParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> AsyncGenerator[\n        Task | Message | TaskStatusUpdateEvent | TaskArtifactUpdateEvent\n    ]:\n        \"\"\"Reconnects to get task updates.\"\"\"\n        return\n        yield\n\n    @abstractmethod\n    async def get_card(\n        self,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n        signature_verifier: Callable[[AgentCard], None] | None = None,\n    ) -> AgentCard:\n        \"\"\"Retrieves the AgentCard.\"\"\"\n\n    @abstractmethod\n    async def close(self) -> None:\n        \"\"\"Closes the transport.\"\"\"",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 15812,
+        "completion_tokens": 159,
+        "cached_tokens": 13152,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 122,
+          "pi_total_tokens": 15971
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "f20aff4a",
+        "pi_parent_id": "5be5a1ac",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-0eb1ce69-4e84-41bb-bdad-f6264dabb923",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 13,
+      "timestamp": "2026-12-07T20:09:32.976Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Now I need to add the async context manager methods to `ClientTransport`. I'll need to import `Self` from `typing` (or `typing_extensions` for older Python versions) and `TracebackType` from `types`.\n\nLet me check the Python version requirements for this project.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-05b6097f-294c-49fd-a324-c17cd0852706",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cat /testbed/pyproject.toml | head -50"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-05b6097f-294c-49fd-a324-c17cd0852706",
+            "content": "[project]\nname = \"a2a-sdk\"\ndynamic = [\"version\"]\ndescription = \"A2A Python SDK\"\nreadme = \"README.md\"\nlicense = \"Apache-2.0\"\nauthors = [{ name = \"Google LLC\", email = \"googleapis-packages@google.com\" }]\nrequires-python = \">=3.10\"\nkeywords = [\"A2A\", \"A2A SDK\", \"A2A Protocol\", \"Agent2Agent\", \"Agent 2 Agent\"]\ndependencies = [\n  \"httpx>=0.28.1\",\n  \"httpx-sse>=0.4.0\",\n  \"pydantic>=2.11.3\",\n  \"protobuf>=5.29.5\",\n  \"google-api-core>=1.26.0\",\n]\n\nclassifiers = [\n  \"Intended Audience :: Developers\",\n  \"Programming Language :: Python\",\n  \"Programming Language :: Python :: 3\",\n  \"Programming Language :: Python :: 3.10\",\n  \"Programming Language :: Python :: 3.11\",\n  \"Programming Language :: Python :: 3.12\",\n  \"Programming Language :: Python :: 3.13\",\n  \"Operating System :: OS Independent\",\n  \"Topic :: Software Development :: Libraries :: Python Modules\",\n  \"License :: OSI Approved :: Apache Software License\",\n]\n\n[project.optional-dependencies]\nhttp-server = [\"fastapi>=0.115.2\", \"sse-starlette\", \"starlette\"]\nencryption = [\"cryptography>=43.0.0\"]\ngrpc = [\"grpcio>=1.60\", \"grpcio-tools>=1.60\", \"grpcio_reflection>=1.7.0\"]\ntelemetry = [\"opentelemetry-api>=1.33.0\", \"opentelemetry-sdk>=1.33.0\"]\npostgresql = [\"sqlalchemy[asyncio,postgresql-asyncpg]>=2.0.0\"]\nmysql = [\"sqlalchemy[asyncio,aiomysql]>=2.0.0\"]\nsigning = [\"PyJWT>=2.0.0\"]\nsqlite = [\"sqlalchemy[asyncio,aiosqlite]>=2.0.0\"]\n\nsql = [\"a2a-sdk[postgresql,mysql,sqlite]\"]\n\nall = [\n  \"a2a-sdk[http-server]\",\n  \"a2a-sdk[sql]\",\n  \"a2a-sdk[encryption]\",\n  \"a2a-sdk[grpc]\",\n  \"a2a-sdk[telemetry]\",\n  \"a2a-sdk[signing]\",\n]",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 16706,
+        "completion_tokens": 100,
+        "cached_tokens": 13152,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 62,
+          "pi_total_tokens": 16806
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "8465d79a",
+        "pi_parent_id": "56348882",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-998b0d5d-caa5-4d53-8528-796e2e3248aa",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 14,
+      "timestamp": "2026-12-07T20:09:51.331Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "The project requires Python >= 3.10, so `Self` is available from `typing` (since Python 3.11) but for Python 3.10 we'd need to import it from `typing_extensions` or use a string annotation. Let me check how the project handles this.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-f9ca774e-b691-46d1-8be0-bb7f84e7037e",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -r \"from typing import\" /testbed/src/a2a/ | head -20"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-f9ca774e-b691-46d1-8be0-bb7f84e7037e",
+            "content": "/testbed/src/a2a/types.py:from typing import Any, Literal\n/testbed/src/a2a/client/client.py:from typing import Any\n/testbed/src/a2a/client/legacy.py:from typing import Any\n/testbed/src/a2a/client/auth/interceptor.py:from typing import Any\n/testbed/src/a2a/client/legacy_grpc.py:from typing import TYPE_CHECKING\n/testbed/src/a2a/client/base_client.py:from typing import Any\n/testbed/src/a2a/client/client_factory.py:from typing import Any\n/testbed/src/a2a/client/middleware.py:from typing import TYPE_CHECKING, Any\n/testbed/src/a2a/client/optionals.py:from typing import TYPE_CHECKING\n/testbed/src/a2a/client/transports/jsonrpc.py:from typing import Any\n/testbed/src/a2a/client/transports/rest.py:from typing import Any\n/testbed/src/a2a/client/card_resolver.py:from typing import Any\n/testbed/src/a2a/utils/telemetry.py:from typing import TYPE_CHECKING, Any\n/testbed/src/a2a/utils/artifact.py:from typing import Any\n/testbed/src/a2a/utils/error_handlers.py:from typing import TYPE_CHECKING, Any\n/testbed/src/a2a/utils/signing.py:from typing import Any, TypedDict\n/testbed/src/a2a/utils/helpers.py:from typing import Any, TypeVar\n/testbed/src/a2a/utils/proto_utils.py:from typing import Any\n/testbed/src/a2a/utils/parts.py:from typing import Any\n/testbed/src/a2a/server/tasks/task_updater.py:from typing import Any",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17388,
+        "completion_tokens": 112,
+        "cached_tokens": 13152,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 67,
+          "pi_total_tokens": 17500
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "463c3460",
+        "pi_parent_id": "0e0b0646",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-6814d245-c302-42d3-be2e-07d852e94147",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 15,
+      "timestamp": "2026-12-07T20:09:54.235Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Let me check if Self is used anywhere in the project.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-4ef7d1f8-e11e-4a96-88ac-ce46f0621175",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -r \"Self\" /testbed/src/a2a/ | head -20"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-4ef7d1f8-e11e-4a96-88ac-ce46f0621175",
+            "content": "/testbed/src/a2a/utils/telemetry.py:from typing_extensions import Self\n/testbed/src/a2a/utils/telemetry.py:        def __enter__(self) -> Self:",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17875,
+        "completion_tokens": 55,
+        "cached_tokens": 13152,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 12,
+          "pi_total_tokens": 17930
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "4e0995af",
+        "pi_parent_id": "9c59eff8",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-e888d790-28db-4182-a437-79feecca6de2",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 16,
+      "timestamp": "2026-12-07T20:09:57.380Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "The project uses `typing_extensions.Self` for Python 3.10 compatibility. Let me also check for `TracebackType`.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-b470f369-65b1-4a31-ab36-c9fb87a5f294",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -r \"TracebackType\" /testbed/src/a2a/"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-b470f369-65b1-4a31-ab36-c9fb87a5f294",
+            "content": "(no output)\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17987,
+        "completion_tokens": 69,
+        "cached_tokens": 17536,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 30,
+          "pi_total_tokens": 18056
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "9d5ddf58",
+        "pi_parent_id": "652b46ce",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-bb4e0f09-3675-49d2-ae72-aad9e8e0ec33",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 17,
+      "timestamp": "2026-12-07T20:10:07.588Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "So `TracebackType` isn't used yet. It's available in `types` module. Now let me create the implementation.\n\nI need to:\n1. Add imports for `Self` from `typing_extensions` and `TracebackType` from `types`\n2. Add `__aenter__` and `__aexit__` methods to `ClientTransport`\n\nLet me also add the same to `BaseClient` since it also has a `close()` method and wraps a `ClientTransport`.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-1133c845-81b8-4a70-86d2-37bbbb0b4ec5",
+          "function_name": "edit",
+          "arguments": {
+            "path": "/testbed/src/a2a/client/transports/base.py",
+            "edits": "[{\"oldText\": \"from abc import ABC, abstractmethod\\nfrom collections.abc import AsyncGenerator, Callable\\n\\nfrom a2a.client.middleware import ClientCallContext\\nfrom a2a.types import (\\n    AgentCard,\\n    GetTaskPushNotificationConfigParams,\\n    Message,\\n    MessageSendParams,\\n    Task,\\n    TaskArtifactUpdateEvent,\\n    TaskIdParams,\\n    TaskPushNotificationConfig,\\n    TaskQueryParams,\\n    TaskStatusUpdateEvent,\\n)\", \"newText\": \"from abc import ABC, abstractmethod\\nfrom collections.abc import AsyncGenerator, Callable\\nfrom types import TracebackType\\nfrom typing_extensions import Self\\n\\nfrom a2a.client.middleware import ClientCallContext\\nfrom a2a.types import (\\n    AgentCard,\\n    GetTaskPushNotificationConfigParams,\\n    Message,\\n    MessageSendParams,\\n    Task,\\n    TaskArtifactUpdateEvent,\\n    TaskIdParams,\\n    TaskPushNotificationConfig,\\n    TaskQueryParams,\\n    TaskStatusUpdateEvent,\\n)\"}]}"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-1133c845-81b8-4a70-86d2-37bbbb0b4ec5",
+            "content": "Validation failed for tool \"edit\":\n  - edits.0: expected object, got string\n\nReceived arguments:\n{\n  \"path\": \"/testbed/src/a2a/client/transports/base.py\",\n  \"edits\": \"[{\\\"oldText\\\": \\\"from abc import ABC, abstractmethod\\\\nfrom collections.abc import AsyncGenerator, Callable\\\\n\\\\nfrom a2a.client.middleware import ClientCallContext\\\\nfrom a2a.types import (\\\\n    AgentCard,\\\\n    GetTaskPushNotificationConfigParams,\\\\n    Message,\\\\n    MessageSendParams,\\\\n    Task,\\\\n    TaskArtifactUpdateEvent,\\\\n    TaskIdParams,\\\\n    TaskPushNotificationConfig,\\\\n    TaskQueryParams,\\\\n    TaskStatusUpdateEvent,\\\\n)\\\", \\\"newText\\\": \\\"from abc import ABC, abstractmethod\\\\nfrom collections.abc import AsyncGenerator, Callable\\\\nfrom types import TracebackType\\\\nfrom typing_extensions import Self\\\\n\\\\nfrom a2a.client.middleware import ClientCallContext\\\\nfrom a2a.types import (\\\\n    AgentCard,\\\\n    GetTaskPushNotificationConfigParams,\\\\n    Message,\\\\n    MessageSendParams,\\\\n    Task,\\\\n    TaskArtifactUpdateEvent,\\\\n    TaskIdParams,\\\\n    TaskPushNotificationConfig,\\\\n    TaskQueryParams,\\\\n    TaskStatusUpdateEvent,\\\\n)\\\"}]}\"\n}",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18082,
+        "completion_tokens": 382,
+        "cached_tokens": 17536,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 103,
+          "pi_total_tokens": 18464
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "61a4f50e",
+        "pi_parent_id": "12a8aa88",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-a9b51ba1-e0c0-4148-92a7-eb1ecca29ab0",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 18,
+      "timestamp": "2026-12-07T20:10:17.922Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "The issue is that the `edits` parameter should be a list of objects, not a JSON string. Let me try again with the correct format.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-74fe5c2c-4be3-4d38-9b62-433f2da5aa52",
+          "function_name": "edit",
+          "arguments": {
+            "path": "/testbed/src/a2a/client/transports/base.py",
+            "edits": [
+              {
+                "oldText": "from abc import ABC, abstractmethod\nfrom collections.abc import AsyncGenerator, Callable\n\nfrom a2a.client.middleware import ClientCallContext\nfrom a2a.types import (\n    AgentCard,\n    GetTaskPushNotificationConfigParams,\n    Message,\n    MessageSendParams,\n    Task,\n    TaskArtifactUpdateEvent,\n    TaskIdParams,\n    TaskPushNotificationConfig,\n    TaskQueryParams,\n    TaskStatusUpdateEvent,\n)",
+                "newText": "from abc import ABC, abstractmethod\nfrom collections.abc import AsyncGenerator, Callable\nfrom types import TracebackType\nfrom typing_extensions import Self\n\nfrom a2a.client.middleware import ClientCallContext\nfrom a2a.types import (\n    AgentCard,\n    GetTaskPushNotificationConfigParams,\n    Message,\n    MessageSendParams,\n    Task,\n    TaskArtifactUpdateEvent,\n    TaskIdParams,\n    TaskPushNotificationConfig,\n    TaskQueryParams,\n    TaskStatusUpdateEvent,\n)"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-74fe5c2c-4be3-4d38-9b62-433f2da5aa52",
+            "content": "Successfully replaced 1 block(s) in /testbed/src/a2a/client/transports/base.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18794,
+        "completion_tokens": 309,
+        "cached_tokens": 17536,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 31,
+          "pi_total_tokens": 19103
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "71a26a28",
+        "pi_parent_id": "08cfac5a",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-7a40b389-cd88-47f4-97b6-6eb489f81955",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 19,
+      "timestamp": "2026-12-07T20:10:20.248Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Now I need to add the `__aenter__` and `__aexit__` methods to the `ClientTransport` class.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-f4de1de0-47dc-442f-95d7-d7b55290cf36",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/src/a2a/client/transports/base.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-f4de1de0-47dc-442f-95d7-d7b55290cf36",
+            "content": "from abc import ABC, abstractmethod\nfrom collections.abc import AsyncGenerator, Callable\nfrom types import TracebackType\nfrom typing_extensions import Self\n\nfrom a2a.client.middleware import ClientCallContext\nfrom a2a.types import (\n    AgentCard,\n    GetTaskPushNotificationConfigParams,\n    Message,\n    MessageSendParams,\n    Task,\n    TaskArtifactUpdateEvent,\n    TaskIdParams,\n    TaskPushNotificationConfig,\n    TaskQueryParams,\n    TaskStatusUpdateEvent,\n)\n\n\nclass ClientTransport(ABC):\n    \"\"\"Abstract base class for a client transport.\"\"\"\n\n    @abstractmethod\n    async def send_message(\n        self,\n        request: MessageSendParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task | Message:\n        \"\"\"Sends a non-streaming message request to the agent.\"\"\"\n\n    @abstractmethod\n    async def send_message_streaming(\n        self,\n        request: MessageSendParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> AsyncGenerator[\n        Message | Task | TaskStatusUpdateEvent | TaskArtifactUpdateEvent\n    ]:\n        \"\"\"Sends a streaming message request to the agent and yields responses as they arrive.\"\"\"\n        return\n        yield\n\n    @abstractmethod\n    async def get_task(\n        self,\n        request: TaskQueryParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task:\n        \"\"\"Retrieves the current state and history of a specific task.\"\"\"\n\n    @abstractmethod\n    async def cancel_task(\n        self,\n        request: TaskIdParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task:\n        \"\"\"Requests the agent to cancel a specific task.\"\"\"\n\n    @abstractmethod\n    async def set_task_callback(\n        self,\n        request: TaskPushNotificationConfig,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> TaskPushNotificationConfig:\n        \"\"\"Sets or updates the push notification configuration for a specific task.\"\"\"\n\n    @abstractmethod\n    async def get_task_callback(\n        self,\n        request: GetTaskPushNotificationConfigParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> TaskPushNotificationConfig:\n        \"\"\"Retrieves the push notification configuration for a specific task.\"\"\"\n\n    @abstractmethod\n    async def resubscribe(\n        self,\n        request: TaskIdParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> AsyncGenerator[\n        Task | Message | TaskStatusUpdateEvent | TaskArtifactUpdateEvent\n    ]:\n        \"\"\"Reconnects to get task updates.\"\"\"\n        return\n        yield\n\n    @abstractmethod\n    async def get_card(\n        self,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n        signature_verifier: Callable[[AgentCard], None] | None = None,\n    ) -> AgentCard:\n        \"\"\"Retrieves the AgentCard.\"\"\"\n\n    @abstractmethod\n    async def close(self) -> None:\n        \"\"\"Closes the transport.\"\"\"",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19141,
+        "completion_tokens": 63,
+        "cached_tokens": 17536,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 26,
+          "pi_total_tokens": 19204
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "23eb7eac",
+        "pi_parent_id": "83808bdc",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-97b193ad-046c-4e91-82c0-f9a0165d6fd9",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 20,
+      "timestamp": "2026-12-07T20:10:27.625Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Now I'll add the `__aenter__` and `__aexit__` methods to the `ClientTransport` class. I'll add them after the `close` method.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-959b0213-cb01-421c-9eee-a4474964dd97",
+          "function_name": "edit",
+          "arguments": {
+            "path": "/testbed/src/a2a/client/transports/base.py",
+            "edits": [
+              {
+                "oldText": "    @abstractmethod\n    async def close(self) -> None:\n        \"\"\"Closes the transport.\"\"\"",
+                "newText": "    @abstractmethod\n    async def close(self) -> None:\n        \"\"\"Closes the transport.\"\"\"\n\n    async def __aenter__(self) -> Self:\n        \"\"\"Enter the async context manager.\n\n        Returns:\n            Self: The transport instance.\n        \"\"\"\n        return self\n\n    async def __aexit__(\n        self,\n        exc_type: type[BaseException] | None,\n        exc_val: BaseException | None,\n        exc_tb: TracebackType | None,\n    ) -> None:\n        \"\"\"Exit the async context manager.\n\n        Ensures the transport is closed even if an exception occurs.\n\n        Args:\n            exc_type: The exception type, if an exception was raised.\n            exc_val: The exception value, if an exception was raised.\n            exc_tb: The traceback, if an exception was raised.\n        \"\"\"\n        await self.close()"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-959b0213-cb01-421c-9eee-a4474964dd97",
+            "content": "Successfully replaced 1 block(s) in /testbed/src/a2a/client/transports/base.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19953,
+        "completion_tokens": 340,
+        "cached_tokens": 17536,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 36,
+          "pi_total_tokens": 20293
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "6c17b35d",
+        "pi_parent_id": "72da5b98",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-6419f575-7819-4c81-a8cf-045b03b54e29",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 21,
+      "timestamp": "2026-12-07T20:10:30.696Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Now let me verify the changes to the base.py file.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-0a947892-fdaa-41a7-b4ac-5de6b7ec538d",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/src/a2a/client/transports/base.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-0a947892-fdaa-41a7-b4ac-5de6b7ec538d",
+            "content": "from abc import ABC, abstractmethod\nfrom collections.abc import AsyncGenerator, Callable\nfrom types import TracebackType\nfrom typing_extensions import Self\n\nfrom a2a.client.middleware import ClientCallContext\nfrom a2a.types import (\n    AgentCard,\n    GetTaskPushNotificationConfigParams,\n    Message,\n    MessageSendParams,\n    Task,\n    TaskArtifactUpdateEvent,\n    TaskIdParams,\n    TaskPushNotificationConfig,\n    TaskQueryParams,\n    TaskStatusUpdateEvent,\n)\n\n\nclass ClientTransport(ABC):\n    \"\"\"Abstract base class for a client transport.\"\"\"\n\n    @abstractmethod\n    async def send_message(\n        self,\n        request: MessageSendParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task | Message:\n        \"\"\"Sends a non-streaming message request to the agent.\"\"\"\n\n    @abstractmethod\n    async def send_message_streaming(\n        self,\n        request: MessageSendParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> AsyncGenerator[\n        Message | Task | TaskStatusUpdateEvent | TaskArtifactUpdateEvent\n    ]:\n        \"\"\"Sends a streaming message request to the agent and yields responses as they arrive.\"\"\"\n        return\n        yield\n\n    @abstractmethod\n    async def get_task(\n        self,\n        request: TaskQueryParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task:\n        \"\"\"Retrieves the current state and history of a specific task.\"\"\"\n\n    @abstractmethod\n    async def cancel_task(\n        self,\n        request: TaskIdParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task:\n        \"\"\"Requests the agent to cancel a specific task.\"\"\"\n\n    @abstractmethod\n    async def set_task_callback(\n        self,\n        request: TaskPushNotificationConfig,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> TaskPushNotificationConfig:\n        \"\"\"Sets or updates the push notification configuration for a specific task.\"\"\"\n\n    @abstractmethod\n    async def get_task_callback(\n        self,\n        request: GetTaskPushNotificationConfigParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> TaskPushNotificationConfig:\n        \"\"\"Retrieves the push notification configuration for a specific task.\"\"\"\n\n    @abstractmethod\n    async def resubscribe(\n        self,\n        request: TaskIdParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> AsyncGenerator[\n        Task | Message | TaskStatusUpdateEvent | TaskArtifactUpdateEvent\n    ]:\n        \"\"\"Reconnects to get task updates.\"\"\"\n        return\n        yield\n\n    @abstractmethod\n    async def get_card(\n        self,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n        signature_verifier: Callable[[AgentCard], None] | None = None,\n    ) -> AgentCard:\n        \"\"\"Retrieves the AgentCard.\"\"\"\n\n    @abstractmethod\n    async def close(self) -> None:\n        \"\"\"Closes the transport.\"\"\"\n\n    async def __aenter__(self) -> Self:\n        \"\"\"Enter the async context manager.\n\n        Returns:\n            Self: The transport instance.\n        \"\"\"\n        return self\n\n    async def __aexit__(\n        self,\n        exc_type: type[BaseException] | None,\n        exc_val: BaseException | None,\n        exc_tb: TracebackType | None,\n    ) -> None:\n        \"\"\"Exit the async context manager.\n\n        Ensures the transport is closed even if an exception occurs.\n\n        Args:\n            exc_type: The exception type, if an exception was raised.\n            exc_val: The exception value, if an exception was raised.\n            exc_tb: The traceback, if an exception was raised.\n        \"\"\"\n        await self.close()",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20331,
+        "completion_tokens": 49,
+        "cached_tokens": 17536,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 12,
+          "pi_total_tokens": 20380
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "a16e660e",
+        "pi_parent_id": "dd5aae36",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-90933a58-9fe4-4c0a-bd84-bce227f0a888",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 22,
+      "timestamp": "2026-12-07T20:10:36.368Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "Now a quick check that it works, and that `typing_extensions` is actually importable in this environment.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01EVmdK8faSH84isDCbKGWWY",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python -c \"\nimport asyncio\nfrom a2a.client.transports.base import ClientTransport\nfrom a2a.client.transports.jsonrpc import JsonRpcTransport\nimport httpx\nasync def main():\n    closed = []\n    t = JsonRpcTransport(httpx_client=httpx.AsyncClient(), url='http://x')\n    async with t as ct:\n        assert ct is t\n    print('closed ok', t.httpx_client.is_closed)\n    try:\n        async with JsonRpcTransport(httpx_client=httpx.AsyncClient(), url='http://x') as t2:\n            raise RuntimeError('boom')\n    except RuntimeError: print('exc propagated; closed =', t2.httpx_client.is_closed)\nasyncio.run(main())\n\" && python -m pytest tests/client -q 2>&1 | tail -3",
+            "timeout": 300
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01EVmdK8faSH84isDCbKGWWY",
+            "content": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\nModuleNotFoundError: No module named 'a2a'\n\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 32743,
+        "completion_tokens": 387,
+        "cached_tokens": 0,
+        "cost_usd": 0.004286325,
+        "extra": {
+          "cache_write_tokens": 32741,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 33130
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "55378773",
+        "pi_parent_id": "946c7439",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChnyPefn1zUgKtkzkHtYj",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 23,
+      "timestamp": "2026-12-07T20:10:38.652Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01GfenLEJ6JkUng8jAphvDG3",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && ls -a | head -30; (ls .venv/bin/python && .venv/bin/python -c \"import a2a, typing_extensions; print('ok')\") 2>&1",
+            "timeout": 60
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01GfenLEJ6JkUng8jAphvDG3",
+            "content": ".\n..\n.gemini\n.git\n.git-blame-ignore-revs\n.github\n.gitignore\n.jscpd.json\n.pre-commit-config.yaml\n.python-version\n.vscode\nCHANGELOG.md\nCODE_OF_CONDUCT.md\nCONTRIBUTING.md\nGemini.md\nLICENSE\nREADME.md\nSECURITY.md\nbuf.gen.yaml\npyproject.toml\nscripts\nsrc\ntck\ntests\nuv.lock\nls: cannot access '.venv/bin/python': No such file or directory\n\n\nCommand exited with code 2",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 33198,
+        "completion_tokens": 130,
+        "cached_tokens": 32741,
+        "cost_usd": 0.000449485,
+        "extra": {
+          "cache_write_tokens": 455,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 33328
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "634f20d6",
+        "pi_parent_id": "7370b1c1",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChnyPtGpuJNyLbTVe3h9M",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 24,
+      "timestamp": "2026-12-07T20:10:40.964Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01PrMV7nEAyFEAjtrJf7iPDg",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && (which uv && uv run --offline python -c \"import a2a; print('ok')\") 2>&1 | tail -3; PYTHONPATH=src python -c \"\nimport asyncio, httpx\nfrom a2a.client.transports.jsonrpc import JsonRpcTransport\nasync def main():\n    t = JsonRpcTransport(httpx_client=httpx.AsyncClient(), url='http://x')\n    async with t as ct:\n        assert ct is t\n    print('closed:', t.httpx_client.is_closed)\n    try:\n        async with JsonRpcTransport(httpx_client=httpx.AsyncClient(), url='http://x') as t2:\n            raise RuntimeError('boom')\n    except RuntimeError: print('exc propagated; closed =', t2.httpx_client.is_closed)\nasyncio.run(main())\n\" 2>&1 | tail -5",
+            "timeout": 120
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01PrMV7nEAyFEAjtrJf7iPDg",
+            "content": "/usr/local/bin/uv\nerror: No interpreter found for Python 3.10 in managed installations or search path\nTraceback (most recent call last):\n  File \"<string>\", line 2, in <module>\nModuleNotFoundError: No module named 'httpx'",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 33535,
+        "completion_tokens": 364,
+        "cached_tokens": 33196,
+        "cost_usd": 0.000556285,
+        "extra": {
+          "cache_write_tokens": 337,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 33899
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "48204ec0",
+        "pi_parent_id": "2dafac9a",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChnyQ2Ab6Mv4yLgygoGCT",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 25,
+      "timestamp": "2026-12-07T20:10:44.710Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "The environment has no project dependencies installed, so I'll try to set up a test environment.",
+      "reasoning_content": "The environment seems to be missing dependencies, so I'm considering running `uv sync` to install them, though it may need network access. I'll try it with Python 3.12 and keep the attempt quick.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_015272U4FCDeEoYZ5XrGALuC",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && cat .python-version; timeout 200 uv sync --all-extras --python 3.12 2>&1 | tail -3; ls .venv/bin/python 2>/dev/null",
+            "timeout": 240
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_015272U4FCDeEoYZ5XrGALuC",
+            "content": "3.10\n + uvicorn==0.40.0\n + virtualenv==20.36.1\n + zipp==3.23.0\n.venv/bin/python",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 33990,
+        "completion_tokens": 207,
+        "cached_tokens": 33533,
+        "cost_usd": 0.0004959049999999999,
+        "extra": {
+          "cache_write_tokens": 455,
+          "reasoning_tokens": 47,
+          "pi_total_tokens": 34197
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "003b1caf",
+        "pi_parent_id": "269baa18",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChnyQJEUfkTZ9fPKUJw5i",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 26,
+      "timestamp": "2026-12-07T20:12:18.255Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Y9jETkaRG2BLVa5dfMC7HF",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && .venv/bin/python -c \"\nimport asyncio, httpx\nfrom a2a.client.transports.jsonrpc import JsonRpcTransport\nasync def main():\n    t = JsonRpcTransport(httpx_client=httpx.AsyncClient(), url='http://x')\n    async with t as ct:\n        assert ct is t\n    print('closed:', t.httpx_client.is_closed)\n    try:\n        async with JsonRpcTransport(httpx_client=httpx.AsyncClient(), url='http://x') as t2:\n            raise RuntimeError('boom')\n    except RuntimeError: print('exc propagated; closed =', t2.httpx_client.is_closed)\nasyncio.run(main())\n\" && .venv/bin/python -m pytest tests/client -q 2>&1 | tail -3",
+            "timeout": 300
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Y9jETkaRG2BLVa5dfMC7HF",
+            "content": "closed: True\nexc propagated; closed = True\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n141 passed, 20 warnings in 1.96s",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 34255,
+        "completion_tokens": 343,
+        "cached_tokens": 33988,
+        "cost_usd": 0.0005447049999999999,
+        "extra": {
+          "cache_write_tokens": 265,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 34598
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "83a16059",
+        "pi_parent_id": "c1abd8c8",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChnyXB54yZBLeQYBGdLYG",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 27,
+      "timestamp": "2026-12-07T20:12:31.061Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "I added async context manager support to `ClientTransport` in `src/a2a/client/transports/base.py`.\n\n- **`__aenter__`** returns `self`, typed as `Self`.\n- **`__aexit__`** calls `await self.close()` and does not suppress exceptions.\n- Both are concrete methods, so existing subclasses (`GrpcTransport`, `JsonRpcTransport`, `RestTransport`) get them without changes.\n\nI checked it with a `JsonRpcTransport`: `async with` closes the httpx client on normal exit and when an exception is raised, and the exception still propagates. The existing `tests/client` suite passes (141 tests).\n\nI did not apply the same change to `BaseClient`, since the issue left that to maintainers' preference. I also didn't add a dedicated unit test for the new methods.\n\nTo run the tests I created a `.venv` with `uv sync --all-extras --python 3.12`, even though `.python-version` says 3.10. That directory is new in the repo, so you may want to remove it if you don't want it there.",
+      "metrics": {
+        "prompt_tokens": 34672,
+        "completion_tokens": 345,
+        "cached_tokens": 34253,
+        "cost_usd": 0.000567355,
+        "extra": {
+          "cache_write_tokens": 417,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 35017
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "58f1b9d8",
+        "pi_parent_id": "6ab2cf9c",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChnyY9tepXSf82EPBkSTn",
+        "response_model": null,
+        "stop_reason": "stop",
+        "raw_stop_reason": "end_turn"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 476760,
+    "total_completion_tokens": 4118,
+    "total_cached_tokens": 378143,
+    "total_cost_usd": 0.0069000599999999995,
+    "total_steps": 27,
+    "extra": {
+      "cache_write_tokens": 34670,
+      "reasoning_tokens": 806,
+      "pi_total_tokens": 480878
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "config": "E",
+  "task_id": "a2aproject__a2a-python-682_inter",
+  "policy_version": "1.4.0",
+  "engine": "llm",
+  "routing": "on",
+  "calls": 26,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 1,
+  "effort_changes": 1,
+  "model_mix": [
+    {
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "calls": 20,
+      "prompt_tokens": 274367,
+      "output_tokens": 2342,
+      "cost_usd": 0
+    },
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 6,
+      "prompt_tokens": 202393,
+      "output_tokens": 1776,
+      "cost_usd": 0.0069
+    }
+  ],
+  "cost_usd": 0.007909,
+  "cost_split_usd": {
+    "cached_input": 0.001677,
+    "uncached_input": 0.004335,
+    "output": 0.000888,
+    "engine": 0.001009
+  },
+  "cache_hit_rate": 0.7932,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.172069,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 9236,
+  "wall_clock_s": 242
+}
