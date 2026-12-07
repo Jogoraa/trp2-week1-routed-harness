@@ -1,0 +1,13 @@
+# secrets
+.env
+.env.*
+!.env.example
+# deps / build
+node_modules/
+plugin/node_modules/
+__pycache__/
+*.pyc
+.venv/
+# harbor scratch (graded run outputs are copied into runs/ explicitly)
+jobs/
+.harbor/
