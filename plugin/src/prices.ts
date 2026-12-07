@@ -8,8 +8,13 @@
 //    every read; 5-minute writes 1.25x base input; Sonnet 5.5 reads 0.05x base;
 //    Haiku 5.5 bills its >100k-token rate to the whole request. An effort change
 //    keeps the cached prefix only on models that take per-message effort; Pi's
-//    catalog marks Sonnet 5.5 `supportsMidConvoEffort` and not Haiku 5.5, and the
+//    catalog marks Anthropic's own Sonnet 5.5 and Haiku 5.5 `supportsMidConvoEffort`, and the
 //    estimate follows that flag (effortChangeKeepsCache below).
+//  - Amazon Bedrock: Pi's catalog prices the "global." Claude 5.5 inference
+//    profiles exactly as Anthropic's API (the "eu."/"us." profiles +10%), and Pi
+//    adds Bedrock cache points for Claude 5 models. The catalog does not mark the
+//    Bedrock entries `supportsMidConvoEffort`, so the estimates assume an effort
+//    change resets the cache there (conservative; to be checked in our runs).
 //  - OpenRouter free models (`:free`): $0 per token in Pi's catalog and on
 //    OpenRouter; limited to 20 requests a minute and 50 a day on an account that
 //    has never bought credit ("Gateway free-tier limits"). Cache lifetime unknown;
@@ -35,7 +40,16 @@ export const FALLBACK_PRICES: Record<string, Omit<Price, "model">> = {
 	"anthropic/claude-haiku-5-5": {
 		input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125, cacheTtlSec: 300,
 		tiers: [{ inputTokensAbove: 100_000, input: 0.5, output: 2.5, cacheRead: 0.05, cacheWrite: 0.625 }],
-		effortChangeKeepsCache: false, source: "fallback: Anthropic prompt-caching page 2026-12-07; Pi catalog has no supportsMidConvoEffort for Haiku 5.5",
+		effortChangeKeepsCache: true, source: "fallback: Anthropic prompt-caching page 2026-12-07; Pi catalog marks Haiku 5.5 supportsMidConvoEffort",
+	},
+	"amazon-bedrock/global.anthropic.claude-sonnet-5-5": {
+		input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5, cacheTtlSec: 300,
+		effortChangeKeepsCache: false, source: "fallback: Pi catalog (Bedrock global profile) 2026-12-07",
+	},
+	"amazon-bedrock/global.anthropic.claude-haiku-5-5": {
+		input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125, cacheTtlSec: 300,
+		tiers: [{ inputTokensAbove: 100_000, input: 0.5, output: 2.5, cacheRead: 0.05, cacheWrite: 0.625 }],
+		effortChangeKeepsCache: false, source: "fallback: Pi catalog (Bedrock global profile) 2026-12-07",
 	},
 	"openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
 		input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cacheTtlSec: 300,

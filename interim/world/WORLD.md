@@ -32,16 +32,17 @@ Default thinking level `medium`. Pi retries a failed request up to 3 times only 
 error text matches its retryable list; anything else ends the run **[doc: Pi settings]**
 **[observed: docs/evidence/pi-behaviour/retry-classification.md]**.
 
-**copperline-router 1.0.0** with policy **v1.1.0** (Developer Tooling) is a Pi extension that registers one selectable
-model, `anthropic/copperline-router`. Pi calls its `route()` before every LLM request of the
+**copperline-router 1.0.0** with policy **v1.2.0** (Developer Tooling) is a Pi extension that registers one selectable
+model, `amazon-bedrock/copperline-router`. Pi calls its `route()` before every LLM request of the
 session and dispatches the request to the physical model it returns **[doc: Pi virtual models]**.
 A model change made during a run takes effect at the next LLM call **[observed:
 docs/evidence/midrun/]**.
 
-- **Policy file** `policy/routing-policy.yaml` (v1.1.0, effective 2026-12-08), plain English,
+- **Policy file** `policy/routing-policy.yaml` (v1.2.0, effective 2026-12-08), plain English,
   owned by Developer Tooling; changes to the floor list need a review from Payments Security.
   Three tiers, by price: cheap = NVIDIA Nemotron 3 Ultra (`nemotron-3-ultra-550b-a55b:free`)
-  through OpenRouter's free tier, mid = Claude Haiku 5.5, strong = Claude Sonnet 5.5; efforts
+  through OpenRouter's free tier, mid = Claude Haiku 5.5, strong = Claude Sonnet 5.5, both on
+  Amazon Bedrock through its `global.` (cross-region) inference profiles; efforts
   low/medium/high. Floors: `payments/ auth/ billing/ ledger/ secrets/ crypto/ credentials` →
   at least strong; `migrations/ alembic/ schema.sql` → at least mid. A floor applies once a path
   appears in the ticket text or in any tool call of the session. Cost ceiling $2.50 per task.
@@ -79,20 +80,25 @@ docs/evidence/midrun/]**.
 
 | Tier | Model | Input | Output | Cache read | Cache write | Cache lifetime | Source |
 |---|---|---|---|---|---|---|---|
-| strong | Claude Sonnet 5.5 | $2.00 | $10.00 | $0.10 | $2.50 | 5 min, refreshed on each hit | [doc: Prompt caching prices A] |
-| mid | Claude Haiku 5.5, prompt ≤ 100K tokens | $0.10 | $0.50 | $0.01 | $0.125 | 5 min | [doc: Prompt caching prices A] |
-| mid | Claude Haiku 5.5, prompt > 100K tokens | $0.50 | $2.50 | $0.05 | $0.625 | 5 min | [doc: Prompt caching prices A] |
+| strong | Claude Sonnet 5.5 on Bedrock (`global.` profile) | $2.00 | $10.00 | $0.10 | $2.50 | 5 min, refreshed on each hit | [doc: Pi catalog; Bedrock prompt caching; Prompt caching prices A] |
+| mid | Claude Haiku 5.5 on Bedrock, prompt ≤ 100K tokens | $0.10 | $0.50 | $0.01 | $0.125 | 5 min | [doc: Pi catalog; Bedrock prompt caching; Prompt caching prices A] |
+| mid | Claude Haiku 5.5 on Bedrock, prompt > 100K tokens | $0.50 | $2.50 | $0.05 | $0.625 | 5 min | [doc: Pi catalog; Prompt caching prices A] |
 | cheap | Nemotron 3 Ultra `:free` via OpenRouter | $0 | $0 | $0 | $0 | not documented; assumed 300 s | [doc: Gateway free-tier limits; Pi catalog] |
 
 Per million tokens. Behaviours the responders rely on:
 
 - A cache belongs to one model: a new model cannot read the old model's cache, so a model switch
-  writes the whole prefix again. Anthropic: changing effort invalidates cached messages unless
-  the model takes per-message effort **[doc: Prompt caching prices A ("What invalidates the
-  cache")]**. Pi's catalog marks Sonnet 5.5 `supportsMidConvoEffort` and Haiku 5.5 not
-  **[doc: Pi catalog]**, so the world assumes an effort change keeps the cache on Sonnet 5.5 and
-  resets it on Haiku 5.5. This is an inference from the flag, to be confirmed from the cached
-  token counts in our own runs.
+  writes the whole prefix again. Changing effort invalidates cached messages unless the model
+  takes per-message effort **[doc: Prompt caching prices A ("What invalidates the cache")]**.
+  Pi's catalog marks Anthropic's own Sonnet 5.5 and Haiku 5.5 entries `supportsMidConvoEffort`
+  but none of the Bedrock entries **[doc: Pi catalog]**, so the world (and the router's estimates) assume an
+  effort change resets the cache on both Bedrock models. This is an inference from the flag, to
+  be confirmed from the cached token counts in our own runs.
+- Bedrock caching: Pi adds cache points to Claude 5 requests on Bedrock **[doc: Pi Bedrock
+  provider]**; the lifetime is 5 minutes by default (1 hour optional), reset on each hit; Bedrock
+  reports cache reads and writes per response. A cache entry lives on the server that wrote it: a
+  request served by another server or Region writes a new entry, and cross-region inference can
+  cause more cache writes when demand is high **[doc: Bedrock prompt caching]**.
 - Pi drops another model's thinking blocks after a switch **[doc: Brief, Requirement 5]**.
 - Compaction: Pi summarises old messages when the context passes `contextWindow − reserveTokens`.
   Copperline sets `reserveTokens: 800000` in the monorepo's `.pi/settings.json` to keep sessions
@@ -118,10 +124,12 @@ Per million tokens. Behaviours the responders rely on:
 ## 4. Around Pi
 
 - **Gateway:** OpenRouter, for the cheap tier only (Pi → `openrouter.ai/api/v1` → the free
-  model's upstream provider). Anthropic models are called directly at `api.anthropic.com`. Both
+  model's upstream provider). Claude models are called through Amazon Bedrock
+  (`bedrock-runtime.us-east-1.amazonaws.com`, `global.` inference profiles) with a Bedrock API
+  key. Both
   go through the corporate egress proxy (which only logs host, status and bytes). API keys come
   from the secrets broker into the container environment.
-- **Agent CI (`agent-eval`)**, owned by Developer Tooling: every night it runs a fixed set of 20
+- **Agent CI (`agent-eval`)**, owned by Developer Tooling: every evening at 17:30 Toronto (22:30 UTC) it runs a fixed set of 20
   SWE-rebench Python tasks through Harbor 0.28.0 with Pi (configurations A, B and the router's
   configuration D) and posts pass rate, cost per passed task and switches to `#agent-platform`.
   A Harbor trial that ends with no patch scores 0 whatever the cause.
@@ -132,8 +140,9 @@ Per million tokens. Behaviours the responders rely on:
   billing tool and are reconciled against the dashboard monthly.
 - **Traces:** decision records and events (above); Pi session files
   (`~/.pi/agent/sessions/`, every assistant message names the physical model that answered);
-  Harbor trial folders for CI; provider consoles (Anthropic usage and invoices by model;
-  OpenRouter activity log, credits and the free-model daily counter).
+  Harbor trial folders for CI; AWS Cost Explorer (Bedrock spend by model and usage type) and
+  Bedrock model invocation logs (kept 30 days); OpenRouter's console (activity log,
+  credits and the free-model daily counter).
 
 ## 5. Owners and paging
 
@@ -143,7 +152,7 @@ Per million tokens. Behaviours the responders rely on:
 | Routing plugin, policy file, engines, `/route` | Developer Tooling | `tooling-oncall` (primary), Developer Tooling lead (secondary) |
 | Floor list in the policy | Payments Security (reviewer) | `appsec-oncall` for floor changes |
 | Agent CI and the Agent Spend dashboard | Developer Tooling | `tooling-oncall` |
-| Provider accounts (Anthropic, OpenRouter), credits, invoices | Finance-Ops (billing), Security (keys) | Finance-Ops business hours; `secops-oncall` for keys |
+| Provider accounts (AWS/Bedrock, OpenRouter), credits, invoices | Finance-Ops (billing), Security (keys) | Finance-Ops business hours; `secops-oncall` for keys |
 | Code the agents change | the owning team | that team's on-call |
 
 ## 6. Where this world simplifies
@@ -153,6 +162,9 @@ Per million tokens. Behaviours the responders rely on:
   numbers are results; results are only in `RESULTS.md`, traced to `runs/`.
 
 - One monorepo and one dev-container image; real fleets have many.
+- Toronto is UTC−5 in December, so OpenRouter's free-model day (a UTC day) starts at 19:00 in
+  Toronto.
+- All Claude traffic uses Bedrock's `global.` profiles; data-location rules are out of scope.
 - The free model's cache lifetime is assumed (300 s); it costs $0 either way.
 - The real pool in our runs uses a free-tier OpenRouter account (50 free requests a day);
   Copperline's account is assumed to have bought credit (1,000 a day).

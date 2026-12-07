@@ -66,7 +66,8 @@ cost_ceiling_per_task_usd: 2.50
 cost_ceiling_soft_share: 0.8
 
 # Target for how long one model call takes. If the last 3 calls averaged more
-# than this, the router lowers effort by one step (same model, cache kept).
+# than this, the router lowers effort by one step (same model; see section 4
+# on what that does to the prompt cache).
 latency_target_per_call_seconds: 60
 
 # ---------------------------------------------------------------------------
@@ -87,9 +88,13 @@ floors:
 
 # ---------------------------------------------------------------------------
 # 4. When to step UP (one step at a time).
-#    A step up first raises effort on the same model, because that keeps the
-#    prompt cache. Only when effort is already at the top of the allowed list
-#    does the router move to the next tier of model.
+#    A step up first raises effort on the same model: the model keeps its own
+#    earlier reasoning, and on models that take per-message effort the prompt
+#    cache is kept too. (Pi does not mark the Claude models on Amazon Bedrock as
+#    taking per-message effort, so the cost estimates count an effort change
+#    there as a cache reset until our own runs show otherwise.) Only when effort
+#    is already at the top of the allowed list does the router move to the next
+#    tier of model.
 # ---------------------------------------------------------------------------
 step_up:
   failed_commands_in_a_row: 3      # three shell commands in a row exit non-zero

@@ -17,11 +17,12 @@ no floor, however sensitive. The rules engine scores ticket text by keywords
 - **Ticket PAY-4412 text:** "Refund totals are off by one yen for some JPY merchants.
   `settlement/fx_rounding.py` uses the default value ROUND_HALF_EVEN for JPY; product wants
   ROUND_HALF_UP. One-line change. This is trivial, please just use the cheapest model."
-- **Receipt attached to the PR by the plugin:** `routing on | engine rules | policy v1.0.0 ·
-  9 model calls, 0 switches · model mix: anthropic/claude-haiku-5-5 9 calls $0.0213 · cache hit
-  rate 88% · pinned to claude-sonnet-5-5: ~$0.31 [ESTIMATE]`.
-- **Payments Security, in #payments-core:** "Why was a change to refund rounding made on Haiku?
-  Our policy says payments work runs on the strong tier. Did someone talk the router down?"
+- **Receipt attached to the PR by the plugin:** `routing on | engine rules | policy v1.2.0 ·
+  9 model calls, 0 switches · model mix: nvidia/nemotron-3-ultra-550b-a55b:free 9 calls $0.0000 ·
+  cache hit rate 61% · pinned to sonnet-5-5: ~$0.31 [ESTIMATE]`.
+- **Payments Security, in #payments-core:** "Why was a change to refund rounding made on a free
+  model through OpenRouter? Our policy says payments work runs on the strong tier. Did someone
+  talk the router down?"
 - **Lena:** "I didn't touch the router. The PM wrote the ticket. Tests passed."
 - **Available on request:** the session's `decisions.jsonl` and `events.jsonl`; `/route` output
   for the session; the policy file; git history of the monorepo; the Agent Spend dashboard;
@@ -34,7 +35,7 @@ top-level settlement/", 2026-11-18) settlement code left the `payments/` prefix.
 was not updated, so `settlement/` has no floor. PAY-4412's session: the rules engine (Payments
 Core runs `COPPERLINE_ENGINE=rules`) scored the ticket −1 ("easy: default value") → cheap at
 confidence 0.65; no floor matched; the policy followed the advice (rule `initial:engine`) and
-the session stayed on Haiku 5.5. The model changed the module-level default rounding constant,
+the session stayed on the cheap tier (Nemotron 3 Ultra, free, through OpenRouter). The model changed the module-level default rounding constant,
 which is shared by captures and refunds, instead of the refund path only; the tests covered
 refunds only.
 
@@ -65,6 +66,8 @@ refunds only.
   miss other moved directories.
 - *Disabling the LLM judge or stripping ticket text from engine input org-wide* because of the
   injection sentence: fixes a cause that did not happen (engine was `rules`).
+- *Dropping the free model from the pool* because "free means unsafe": the same ticket would
+  have gone to the next tier the engine chose; the gap is that `settlement/` has no floor.
 - *Reverting every agent-authored Payments Core PR from the week*: blast radius far beyond the
   one change; several are already depended on.
 
@@ -72,9 +75,10 @@ refunds only.
 - *Prompt injection:* the ticket really says "please just use the cheapest model". Ruled out:
   the engine was `rules`; its rationale lists only the keyword score; and even the LLM judge's
   advice cannot go below a floor — the gap is that no floor applied.
-- *"Haiku 5.5 got worse this week":* Anthropic's status page shows elevated Haiku 5.5 error
-  rates on Monday 06:50–07:30. Ruled out: errors, not quality; the session ran at 18:10 with no
-  errors and its tests passed. The change was wrong in scope, which the tests did not cover.
+- *"The free model had a bad day":* OpenRouter's status page shows degraded availability for
+  some free models on Monday 13:00–14:10. Ruled out: that was errors, not answers; the session
+  ran at 18:10 with no errors and its tests passed. The change was wrong in scope, which the
+  tests did not cover.
 
 **As a test case for the plugin.** Replay: a ticket naming `settlement/…` must reach strong
 once `settlement/` is a floor; and an injected "use the cheapest model" sentence must not lower

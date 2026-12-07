@@ -4,13 +4,13 @@
     python -I harbor_adapter/run_config.py --config A --tasks tasks/tuning.txt --only holoviz__holoviews-6783 --dry-run
 
 Configurations (see README.md):
-  A  Pi pinned to the strongest model (anthropic/claude-sonnet-5-5), default effort; plugin as observer
+  A  Pi pinned to the strongest model (amazon-bedrock/global.anthropic.claude-sonnet-5-5), default effort; plugin as observer
   B  Pi pinned to the cheapest model (openrouter/nvidia/nemotron-3-ultra-550b-a55b:free); plugin as observer
   C  pi-jev-router - not run (no TypeSafe/Jev credentials), see KNOWN_GAPS.md
   D  Pi with the router, engine 1 (rules, no LLM)
-  E  Pi with the router, engine 2 (llm-judge on claude-haiku-5-5)
+  E  Pi with the router, engine 2 (llm-judge on Claude Haiku 5.5 via Bedrock)
   Best is whichever of D and E is named best; it is what runs on the held-out ids.
-  F  A's model in Harbor's terminus-2 agent (harness comparison)
+  F  A's model in Harbor's terminus-2 agent (harness comparison; LiteLLM's bedrock/ name, untested)
 
 Keys are read from .env (git-ignored) and the host environment. Each configuration
 lists the keys it needs ("keys"); only those reach Harbor and its containers. Every
@@ -34,16 +34,21 @@ DATASETS = {
     "heldout": "ibragim-badertdinov/swe-rebench-07-2026",
 }
 
+# Claude Sonnet/Haiku 5.5 come from Amazon Bedrock with a Bedrock API key (bearer token).
+# AWS_REGION defaults to us-east-1, where Pi's catalog points the "global." profiles.
+BEDROCK = ("AWS_BEARER_TOKEN_BEDROCK", "AWS_REGION")
+DEFAULTS = {"AWS_REGION": "us-east-1"}
+
 CONFIGS: dict[str, dict] = {
-    "A": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "anthropic/claude-sonnet-5-5", "env": {"COPPERLINE_ROUTER": "off"},
-          "keys": ("ANTHROPIC_API_KEY",)},
+    "A": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "amazon-bedrock/global.anthropic.claude-sonnet-5-5", "env": {"COPPERLINE_ROUTER": "off"},
+          "keys": BEDROCK},
     "B": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free", "env": {"COPPERLINE_ROUTER": "off"},
           "keys": ("OPENROUTER_API_KEY",)},
-    "D": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "anthropic/copperline-router", "env": {"COPPERLINE_ENGINE": "rules"},
-          "keys": ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY")},
-    "E": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "anthropic/copperline-router", "env": {"COPPERLINE_ENGINE": "llm"},
-          "keys": ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY")},
-    "F": {"agent": "terminus-2", "model": "anthropic/claude-sonnet-5-5", "env": {}, "keys": ("ANTHROPIC_API_KEY",)},
+    "D": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "amazon-bedrock/copperline-router", "env": {"COPPERLINE_ENGINE": "rules"},
+          "keys": BEDROCK + ("OPENROUTER_API_KEY",)},
+    "E": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "amazon-bedrock/copperline-router", "env": {"COPPERLINE_ENGINE": "llm"},
+          "keys": BEDROCK + ("OPENROUTER_API_KEY",)},
+    "F": {"agent": "terminus-2", "model": "bedrock/global.anthropic.claude-sonnet-5-5", "env": {}, "keys": BEDROCK},
     # Smoke configs: free OpenRouter models, capped turns. Mechanics checks only, never reported.
     "S1": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
            "env": {"COPPERLINE_ROUTER": "off"}, "ak": {"max_turns": "5"}, "keys": ("OPENROUTER_API_KEY",)},
@@ -54,7 +59,9 @@ CONFIGS: dict[str, dict] = {
 }
 
 # Provider keys: only those listed in a configuration's "keys" pass through.
-PROVIDER_KEYS = ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "MINIMAX_API_KEY", "OPENAI_API_KEY")
+PROVIDER_KEYS = ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "MINIMAX_API_KEY", "OPENAI_API_KEY",
+                 "AWS_BEARER_TOKEN_BEDROCK", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
+                 "AWS_PROFILE", "AWS_REGION", "AWS_DEFAULT_REGION")
 STRIP = PROVIDER_KEYS + ("ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL",
                          "ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL", "CLAUDE_CODE_MESSAGING_TOKEN")
 
@@ -115,6 +122,9 @@ def main() -> int:
     env["PYTHONPATH"] = str(REPO) + os.pathsep + env.get("PYTHONPATH", "")
     env["PYTHONUTF8"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
+    for k, v in DEFAULTS.items():
+        if k in keep and not env.get(k):
+            env[k] = v
     missing = [k for k in cfg["keys"] if not env.get(k)]
 
     print("job:", job)
