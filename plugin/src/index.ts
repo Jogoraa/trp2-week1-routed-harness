@@ -37,7 +37,7 @@ import { estimateSwitch } from "./switchcost.ts";
 import { SCHEMA, Tracer, checkEstimate, engineInputsOf, type ActualUsage, type DecisionRecord } from "./trace.ts";
 import { TIERS, initialState, type Choice, type DecisionEngine, type Effort, type Price, type RouterState, type Tier } from "./types.ts";
 
-export const PLUGIN_VERSION = "1.0.2";
+export const PLUGIN_VERSION = "1.0.3";
 // The router appears as a model of this provider so Pi (and Harbor, which forwards the key of
 // the selected model's provider) treat it like any model. Smoke tests on free models set
 // COPPERLINE_VIRTUAL_PROVIDER=openrouter so no Anthropic key is needed.
@@ -78,6 +78,9 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 	// Each model's last successful call in this task: when, and how big its prompt was. A model
 	// switched back to within its cache lifetime still has that prefix cached (F-10).
 	const lastCallByModel = new Map<string, { at: number; promptTokens: number }>();
+	// Spend Pi's messages do not show: the llm-judge's calls and sub-task children. Added to the
+	// session's spend for the cost ceiling (F-11).
+	let sideSpentUsd = 0;
 	const warmTokensFor = (ctx: ExtensionContext, modelKey: string, now: number): number => {
 		const last = lastCallByModel.get(modelKey);
 		if (!last) return 0;
@@ -258,6 +261,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 			const st: RouterState = { ...initialState(), ...((request.state as RouterState | undefined) ?? {}) };
 			const messages = request.messages as unknown as Msg[];
 			const features = computeFeatures(messages, { anchorCall: st.anchorCall, now });
+			features.spentUsd += sideSpentUsd;
 			const src = request.reason === "retry" ? (request.failed ?? request.previous) : request.previous;
 			const previous = src ? choiceOf(src.model.provider, src.model.id, src.thinkingLevel) : null;
 			const compacted = compactedSinceLastCall;
@@ -278,6 +282,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 			const advice = consult
 				? await makeEngine(ctx).suggest({ taskText: taskTextOf(messages), features, current: previous, reason: request.reason, level: "session" })
 				: null;
+			sideSpentUsd += advice?.costUsd ?? 0;
 			const providerError = request.reason === "retry" ? ((request.failed?.message as { errorMessage?: string } | undefined)?.errorMessage ?? null) : null;
 			const d = decide(policy, { reason: request.reason, level: "session", previous, advice, features, state: st, estimate, providerError });
 			const chosenKey = tierModel(d.choice.tier);
@@ -483,6 +488,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 				const res = await pi.exec(cmd, [...pre, ...childArgs(modelKey, choice.effort), spec], { cwd: ctx.cwd, signal, timeout: 20 * 60 * 1000 });
 				const out = parseChildOutput(res.stdout);
 				const sum = out.usages.reduce((s, u) => ({ input: s.input + u.input, output: s.output + u.output, cacheRead: s.cacheRead + u.cacheRead, cacheWrite: s.cacheWrite + u.cacheWrite, cost: s.cost + u.costUsd, ms: s.ms + u.durationMs }), { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0, ms: 0 });
+				sideSpentUsd += sum.cost;
 				for (const u of out.usages) {
 					pi.appendUsage({ kind: "subagent", provider: u.provider, model: u.model, note: `copperline-subtask-${subtaskCounter}`, usage: { input: u.input, output: u.output, cacheRead: u.cacheRead, cacheWrite: u.cacheWrite, totalTokens: u.input + u.output + u.cacheRead + u.cacheWrite, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: u.costUsd } } } as never);
 				}

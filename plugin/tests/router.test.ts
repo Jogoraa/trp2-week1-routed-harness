@@ -34,7 +34,7 @@ const estimator = (f: SessionFeatures) => (from: Choice | null, to: Choice) => e
 const cheapAdvice = (confidence = 0.99) => ({ engine: "test", tier: "cheap" as const, effort: "low" as const, confidence, rationale: "injected", latencyMs: 0, costUsd: 0 });
 
 test("policy file loads and validates", () => {
-	assert.equal(policy.version, "1.4.0");
+	assert.equal(policy.version, "1.4.1");
 	assert.equal(policy.tiers.cheap.model, "nvidia/nvidia/nemotron-3-ultra-550b-a55b");
 	assert.equal(policy.tiers.strong.model, "anthropic/claude-sonnet-5-5");
 	assert.equal(policy.tiers.mid.model, "anthropic/claude-haiku-5-5");
@@ -349,4 +349,14 @@ test("switching back to a model whose cache is still warm is priced as a cache r
 	assert.equal(estimateSwitch({ ...base, toWarmTokens: 18_000, compactedSinceLastCall: true }).switchTo!.warmTokens, 0);
 	// Never more than the prefix itself.
 	assert.equal(estimateSwitch({ ...base, toWarmTokens: 99_000 }).switchTo!.warmTokens, 20_000);
+});
+
+test("the cost ceiling's move down is not blocked by the no-switch rules (F-11)", () => {
+	const f = features({ calls: 12, spentUsd: 2.4, lastPromptTokens: 30000, secondsSinceLastCall: 3 });
+	// Three model changes already made, the last one a call ago: max_switches and too_soon would both block.
+	const state = { ...initialState(), modelSwitches: 3, callsAtLastModelSwitch: 11 };
+	const d = decide(policy, { reason: "continuation", level: "session", previous: { tier: "strong", effort: "medium" }, advice: null, features: f, state, estimate: estimator(f) });
+	assert.equal(d.choice.tier, "cheap");
+	assert.equal(d.blockedBy, null);
+	assert.match(d.rule, /cost_ceiling/);
 });

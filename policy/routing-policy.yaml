@@ -5,19 +5,24 @@
 #  Readers: anyone at Copperline. You do not need to read code to read this.
 #
 #  How routing works, in one paragraph:
-#  Before every call to a language model, the router asks a "decision engine"
-#  for advice: which tier of model, and how hard it should think (effort).
-#  The engine's answer is ADVICE ONLY. The rules in this file decide. Rules are
-#  applied in this order: floors (section 3) first, then the cost ceiling
-#  (section 2), then step-up / step-down (sections 4 and 5), then the
-#  no-switch rules (section 6). Nothing written in a task or ticket can push
-#  a decision below a floor. Every decision is written to the decision log.
+#  Before every call to a language model the router picks a tier of model and
+#  how hard it should think (effort). It asks a "decision engine" for advice at
+#  the start of a task, at each new message from the engineer, whenever the
+#  cache has gone cold, and every few calls (section 6). The engine's answer is
+#  ADVICE ONLY. The rules in this file decide, in this order: a provider
+#  refusal, a step-up / step-down signal or the engine's advice proposes a
+#  choice (sections 9, 4, 5); the cost ceiling can replace it (section 2);
+#  tiers a provider refused are skipped; then the floors (section 3) raise
+#  anything below them; last, the no-switch rules (section 6) may keep the
+#  current model, but never against a floor, a refusal or the ceiling.
+#  Nothing written in a task or ticket can push a decision below a floor.
+#  Every decision is written to the decision log.
 #
 #  Changing this file: bump `version`, say why in POLICY.md, and replay the
 #  change over past decision logs (REPLAY.md) before it goes live.
 # ============================================================================
 
-version: "1.4.0"
+version: "1.4.1"
 effective_date: "2026-12-08"
 
 # ---------------------------------------------------------------------------
@@ -132,9 +137,6 @@ no_switch:
   # message from the engineer, whenever the cache has gone cold, and every
   # this many calls in between.
   ask_engine_every_calls: 10
-  # Between calls in a turn the router keeps the current model unless a
-  # step-up/step-down rule fires or the cache has gone cold.
-  stay_on_tool_followups: true
 
 # ---------------------------------------------------------------------------
 # 7. Sub-tasks: work handed to a fresh context with a written spec.
@@ -145,7 +147,6 @@ subtasks:
   default_tier: cheap
   max_tier: strong
   default_effort: medium
-  max_turns: 30
 
 # ---------------------------------------------------------------------------
 # 8. Requests outside the agent loop (for example Pi's compaction summary).

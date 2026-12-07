@@ -27,8 +27,8 @@ export interface Policy {
 	floors: Floor[];
 	step_up: { failed_commands_in_a_row: number; failing_test_runs_in_a_row: number; same_file_edits: number; calls_without_progress: number; raise_effort_before_model: boolean };
 	step_down: { calls_after_tests_pass: number; quiet_calls_with_progress: number; lower_effort_before_model: boolean };
-	no_switch: { min_calls_between_model_switches: number; max_model_switches_per_task: number; payback_within_calls: number; engine_min_confidence: number; ask_engine_every_calls: number; stay_on_tool_followups: boolean };
-	subtasks: { default_tier: Tier; max_tier: Tier; default_effort: Effort; max_turns: number };
+	no_switch: { min_calls_between_model_switches: number; max_model_switches_per_task: number; payback_within_calls: number; engine_min_confidence: number; ask_engine_every_calls: number };
+	subtasks: { default_tier: Tier; max_tier: Tier; default_effort: Effort };
 	direct_requests_tier: Tier;
 	provider_errors: { move_up_when: string[]; avoid_tier_for_rest_of_task_when: string[] };
 }
@@ -296,8 +296,9 @@ export function decide(p: Policy, i: DecideInput): PolicyDecision {
 	let blockedBy: string | null = null;
 	const prev = i.previous;
 	const est = i.estimate(prev, proposed);
-	// Forced moves (a floor, a provider refusal, an unavailable tier) are not subject to no-switch rules.
-	if (i.level === "session" && i.reason !== "direct" && prev && proposed.tier !== prev.tier && !floorForced && !providerForced && !avoidForced) {
+	// Forced moves (a floor, a provider refusal, an unavailable tier, the cost ceiling) are not subject
+	// to no-switch rules. Up to plugin 1.0.2 the ceiling's move down could be blocked (FAILURES.md F-11).
+	if (i.level === "session" && i.reason !== "direct" && prev && proposed.tier !== prev.tier && !floorForced && !providerForced && !avoidForced && !ceilingHit) {
 		const goingDown = tierRank(proposed.tier) < tierRank(prev.tier);
 		const sinceSwitch = f.calls - i.state.callsAtLastModelSwitch;
 		if (i.state.modelSwitches >= p.no_switch.max_model_switches_per_task) blockedBy = `no_switch:max_switches(${i.state.modelSwitches})`;
