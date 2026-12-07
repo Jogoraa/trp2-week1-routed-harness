@@ -1,0 +1,35 @@
+{
+  "config": "smoke-rules-on",
+  "task_id": "smoke-plain",
+  "policy_version": "1.1.0-smoke-free",
+  "engine": "rules",
+  "routing": "on",
+  "calls": 7,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "openrouter/nvidia/nemotron-3.5-lightning:free",
+      "calls": 7,
+      "prompt_tokens": 19709,
+      "output_tokens": 1056,
+      "cost_usd": 0
+    }
+  ],
+  "cost_usd": 0,
+  "cost_split_usd": {
+    "cached_input": 0,
+    "uncached_input": 0,
+    "output": 0,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.643,
+  "pinned_estimate": {
+    "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+    "cost_usd": 0,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 9,
+  "wall_clock_s": 21
+}

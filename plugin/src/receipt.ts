@@ -111,7 +111,7 @@ export function receiptText(r: Receipt): string {
 }
 
 function short(model: string): string {
-	return model.replace(/^anthropic\/claude-/, "").replace(/^minimax\//, "");
+	return model.replace(/^anthropic\/claude-/, "").replace(/^openrouter\//, "");
 }
 
 /** Plain words for one decision, for /route. */

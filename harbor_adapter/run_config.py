@@ -5,15 +5,16 @@
 
 Configurations (see README.md):
   A  Pi pinned to the strongest model (anthropic/claude-sonnet-5-5), default effort; plugin as observer
-  B  Pi pinned to the cheapest model (anthropic/claude-haiku-5-5); plugin as observer
+  B  Pi pinned to the cheapest model (openrouter/nvidia/nemotron-3-ultra-550b-a55b:free); plugin as observer
   C  pi-jev-router - not run (no TypeSafe/Jev credentials), see KNOWN_GAPS.md
   D  Pi with the router, engine 1 (rules, no LLM)
   E  Pi with the router, engine 2 (llm-judge on claude-haiku-5-5)
+  Best is whichever of D and E is named best; it is what runs on the held-out ids.
   F  A's model in Harbor's terminus-2 agent (harness comparison)
 
-Keys are read from .env (git-ignored) and the host environment. Only ANTHROPIC_API_KEY
-and MINIMAX_API_KEY reach the containers; other provider variables are removed from
-the Harbor process environment so they cannot leak into a container.
+Keys are read from .env (git-ignored) and the host environment. Each configuration
+lists the keys it needs ("keys"); only those reach Harbor and its containers. Every
+other provider variable is removed from the Harbor process environment.
 """
 
 from __future__ import annotations
@@ -34,11 +35,15 @@ DATASETS = {
 }
 
 CONFIGS: dict[str, dict] = {
-    "A": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "anthropic/claude-sonnet-5-5", "env": {"COPPERLINE_ROUTER": "off"}},
-    "B": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "anthropic/claude-haiku-5-5", "env": {"COPPERLINE_ROUTER": "off"}},
-    "D": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "anthropic/copperline-router", "env": {"COPPERLINE_ENGINE": "rules"}},
-    "E": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "anthropic/copperline-router", "env": {"COPPERLINE_ENGINE": "llm"}},
-    "F": {"agent": "terminus-2", "model": "anthropic/claude-sonnet-5-5", "env": {}},
+    "A": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "anthropic/claude-sonnet-5-5", "env": {"COPPERLINE_ROUTER": "off"},
+          "keys": ("ANTHROPIC_API_KEY",)},
+    "B": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free", "env": {"COPPERLINE_ROUTER": "off"},
+          "keys": ("OPENROUTER_API_KEY",)},
+    "D": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "anthropic/copperline-router", "env": {"COPPERLINE_ENGINE": "rules"},
+          "keys": ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY")},
+    "E": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "anthropic/copperline-router", "env": {"COPPERLINE_ENGINE": "llm"},
+          "keys": ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY")},
+    "F": {"agent": "terminus-2", "model": "anthropic/claude-sonnet-5-5", "env": {}, "keys": ("ANTHROPIC_API_KEY",)},
     # Smoke configs: free OpenRouter models, capped turns. Mechanics checks only, never reported.
     "S1": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
            "env": {"COPPERLINE_ROUTER": "off"}, "ak": {"max_turns": "5"}, "keys": ("OPENROUTER_API_KEY",)},
@@ -48,8 +53,10 @@ CONFIGS: dict[str, dict] = {
            "ak": {"max_turns": "5"}, "keys": ("OPENROUTER_API_KEY",)},
 }
 
-STRIP = ("OPENAI_API_KEY", "OPENROUTER_API_KEY", "ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL",
-         "ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL", "CLAUDE_CODE_MESSAGING_TOKEN")
+# Provider keys: only those listed in a configuration's "keys" pass through.
+PROVIDER_KEYS = ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "MINIMAX_API_KEY", "OPENAI_API_KEY")
+STRIP = PROVIDER_KEYS + ("ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL",
+                         "ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL", "CLAUDE_CODE_MESSAGING_TOKEN")
 
 
 def load_dotenv(path: Path) -> dict[str, str]:
@@ -104,13 +111,11 @@ def main() -> int:
 
     keep = set(cfg.get("keys", ()))
     env = {k: v for k, v in os.environ.items() if k not in STRIP or k in keep}
-    env.update(load_dotenv(REPO / ".env"))
+    env.update({k: v for k, v in load_dotenv(REPO / ".env").items() if k not in PROVIDER_KEYS or k in keep})
     env["PYTHONPATH"] = str(REPO) + os.pathsep + env.get("PYTHONPATH", "")
     env["PYTHONUTF8"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
-    missing = [k for k in (cfg.get("keys") or ("ANTHROPIC_API_KEY",)) if not env.get(k)]
-    if a.config in ("D", "E") and not env.get("MINIMAX_API_KEY"):
-        missing.append("MINIMAX_API_KEY")
+    missing = [k for k in cfg["keys"] if not env.get(k)]
 
     print("job:", job)
     print(" ".join(c if " " not in c else f'"{c}"' for c in cmd))

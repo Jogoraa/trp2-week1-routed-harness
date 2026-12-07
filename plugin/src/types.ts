@@ -152,6 +152,8 @@ export interface RouterState {
 	floorTier: Tier | null;
 	floorEffort: Effort | null;
 	stepDownsDone: number;
+	/** Tiers whose provider refused for the rest of the day/account (e.g. a daily free quota). */
+	unavailableTiers: Tier[];
 }
 
 export function initialState(): RouterState {
@@ -166,5 +168,6 @@ export function initialState(): RouterState {
 		floorTier: null,
 		floorEffort: null,
 		stepDownsDone: 0,
+		unavailableTiers: [],
 	};
 }

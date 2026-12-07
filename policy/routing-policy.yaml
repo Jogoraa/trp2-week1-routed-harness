@@ -17,20 +17,24 @@
 #  change over past decision logs (REPLAY.md) before it goes live.
 # ============================================================================
 
-version: "1.0.0"
+version: "1.1.0"
 effective_date: "2026-12-08"
 
 # ---------------------------------------------------------------------------
-# 1. Which models the router may use. Cheapest tier first.
+# 1. Which models the router may use. Cheapest tier first (by price per token).
 #    Effort is how much the model "thinks" before answering:
 #    low < medium < high. Higher effort is slower and costs more output.
+#    cheap:  NVIDIA Nemotron 3 Ultra through OpenRouter's free tier ($0, but
+#            limited: 20 requests a minute and 50 a day on a free account).
+#    mid:    Anthropic Claude Haiku 5.5 ($0.10 in / $0.50 out per million tokens).
+#    strong: Anthropic Claude Sonnet 5.5 ($2 in / $10 out per million tokens).
 # ---------------------------------------------------------------------------
 tiers:
   cheap:
-    model: anthropic/claude-haiku-5-5
+    model: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
     default_effort: medium
   mid:
-    model: minimax/MiniMax-M4
+    model: anthropic/claude-haiku-5-5
     default_effort: medium
   strong:
     model: anthropic/claude-sonnet-5-5
@@ -140,3 +144,17 @@ subtasks:
 # 8. Requests outside the agent loop (for example Pi's compaction summary).
 # ---------------------------------------------------------------------------
 direct_requests_tier: mid
+
+# ---------------------------------------------------------------------------
+# 9. When a provider refuses a call (rate limit, daily quota, no credit,
+#    overloaded). Pi retries such a call; asking the same model again would
+#    hit the same wall, so on the retry the router moves the work one tier up.
+#    If the refusal lasts (a daily quota, an empty account), that tier is
+#    avoided for the rest of the task. Floors still apply. Moves made by this
+#    rule are not blocked by the no-switch rules in section 6.
+# ---------------------------------------------------------------------------
+provider_errors:
+  # Words in the provider's error that mean "refused", not "network glitch".
+  move_up_when: ["429", "rate limit", "rate-limit", "rate limited", "rate-limited", "quota", "overloaded", "insufficient", "credits", "balance", "402"]
+  # Words that mean the refusal will not clear within this task.
+  avoid_tier_for_rest_of_task_when: ["per-day", "per day", "free-models-per-day", "daily", "quota", "insufficient", "credits", "balance", "402"]

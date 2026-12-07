@@ -4,13 +4,15 @@ Use with:  harbor run --agent harbor_adapter.routed_pi:RoutedPi --ak version=1.8
 (PYTHONPATH must contain the repository root; harbor_adapter/run_config.py does it.)
 
 What it adds to harbor.agents.installed.pi.Pi (Harbor 0.28.0):
-  * install(): uploads plugin/ (src, package.json, node_modules/yaml) and policy/
-    to /opt/copperline-router, and adds MiniMax-M4 to Pi's minimax provider through
-    ~/.pi/agent/models.json (Pi 1.8.0's catalog stops at MiniMax-M3.1-Flash).
+  * install(): runs Harbor's Pi install (retried up to 3 times, see below), then
+    uploads plugin/ (src, package.json, node_modules/yaml) and policy/ to
+    /opt/copperline-router. Every model in the pool is in Pi 1.8.0's own catalog, so
+    no models.json is needed.
   * build_cli_flags(): appends --extension /opt/copperline-router/plugin/src/index.ts,
     so the plugin loads in every configuration. A and B run it with
     COPPERLINE_ROUTER=off: a pinned observer that only writes records and receipts.
-  * extra env: forwards MINIMAX_API_KEY (Harbor forwards the Anthropic key itself),
+  * extra env: forwards OPENROUTER_API_KEY when run_config.py lets it through (Harbor
+    forwards the key of the selected model's provider itself),
     the router settings, the trace directory (/logs/agent/copperline, which Harbor
     syncs to jobs/<job>/<trial>/agent/copperline) and the task id.
 Nothing else in Harbor's Pi adapter changes: same install, same `pi --print --mode json`.
@@ -19,7 +21,6 @@ Nothing else in Harbor's Pi adapter changes: same install, same `pi --print --mo
 from __future__ import annotations
 
 import asyncio
-import json
 import os
 import shlex
 import shutil
@@ -33,29 +34,9 @@ REPO = Path(__file__).resolve().parent.parent
 REMOTE = PurePosixPath("/opt/copperline-router")
 EXTENSION = REMOTE / "plugin" / "src" / "index.ts"
 
-# Added to Pi's built-in minimax provider. Prices: platform.minimax.io pricing page,
-# 2026-12-07 ($0.80 in, $3.10 out, $0.05 cache read per million tokens; no write premium).
-MODELS_JSON = {
-    "providers": {
-        "minimax": {
-            "models": [
-                {
-                    "id": "MiniMax-M4",
-                    "name": "MiniMax-M4",
-                    "reasoning": True,
-                    "input": ["text", "image"],
-                    "cost": {"input": 0.8, "output": 3.1, "cacheRead": 0.05, "cacheWrite": 0},
-                    "contextWindow": 1000000,
-                    "maxTokens": 131072,
-                    "thinkingLevelMap": {"off": None, "minimal": None, "low": "low", "medium": "medium", "high": "high", "xhigh": "xhigh", "max": "max"},
-                    "compat": {"forceAdaptiveThinking": True},
-                }
-            ]
-        }
-    }
-}
-
-FORWARD_FROM_HOST = ("MINIMAX_API_KEY",)
+# Keys the router may need besides the selected model's own (which Harbor forwards):
+# the routed configurations call OpenRouter's free model for the cheap tier.
+FORWARD_FROM_HOST = ("OPENROUTER_API_KEY",)
 INSTALL_ATTEMPTS = 3
 
 
@@ -83,7 +64,6 @@ class RoutedPi(Pi):
         # Smoke-test policy (free OpenRouter models); used only by configs S1/S2, never reported.
         (stage / "smoke").mkdir()
         shutil.copy2(REPO / "tests" / "smoke" / "policy-free.yaml", stage / "smoke" / "policy-free.yaml")
-        (stage / "models.json").write_text(json.dumps(MODELS_JSON, indent=2) + "\n", encoding="utf-8")
         return stage
 
     async def install(self, environment) -> None:
@@ -111,11 +91,7 @@ class RoutedPi(Pi):
         await self.exec_as_root(environment, command=f"chmod -R a+rX {shlex.quote(REMOTE.as_posix())}")
         await self.exec_as_agent(
             environment,
-            command=(
-                'mkdir -p "$HOME/.pi/agent" && '
-                f'cp {shlex.quote((REMOTE / "models.json").as_posix())} "$HOME/.pi/agent/models.json" && '
-                f"test -f {shlex.quote(EXTENSION.as_posix())}"
-            ),
+            command=f"test -f {shlex.quote(EXTENSION.as_posix())}",
         )
 
     def build_cli_flags(self) -> str:

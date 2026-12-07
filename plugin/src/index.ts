@@ -47,7 +47,7 @@ const SYSTEM_PROMPT_TOKENS_EST = 6000; // Pi's prompt + tools for a fresh sub-ta
 
 const here = dirname(fileURLToPath(import.meta.url));
 const env = (name: string): string | undefined => (process.env[name] && process.env[name]!.length ? process.env[name] : undefined);
-const short = (m: string) => m.replace(/^anthropic\/claude-/, "").replace(/^minimax\//, "");
+const short = (m: string) => m.replace(/^anthropic\/claude-/, "").replace(/^openrouter\//, "");
 
 function splitKey(key: string): [string, string] {
 	const i = key.indexOf("/");
@@ -127,12 +127,13 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		return tracer;
 	}
 
-	function actualOf(m: { provider: string; model: string; usage?: { input: number; output: number; cacheRead: number; cacheWrite: number; reasoning?: number; cost?: { total?: number } }; durationMs?: number; stopReason?: string; thinkingLevel?: string }): ActualUsage {
+	function actualOf(m: { provider: string; model: string; usage?: { input: number; output: number; cacheRead: number; cacheWrite: number; reasoning?: number; cost?: { total?: number } }; durationMs?: number; stopReason?: string; thinkingLevel?: string; errorMessage?: string }): ActualUsage {
 		const u = m.usage ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
 		return {
 			provider: m.provider, model: m.model, input: u.input, cacheRead: u.cacheRead, cacheWrite: u.cacheWrite,
 			output: u.output, reasoning: u.reasoning, costUsd: u.cost?.total ?? 0, durationMs: m.durationMs ?? null,
 			stopReason: m.stopReason ?? null, thinkingLevel: m.thinkingLevel ?? null,
+			errorMessage: m.errorMessage ? m.errorMessage.slice(0, 500) : null,
 		};
 	}
 
@@ -161,6 +162,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		reason: string; mode: "routed" | "pinned"; callIndex: number; t0: number; now: number;
 		features: ReturnType<typeof computeFeatures>; consulted: boolean; advice: DecisionRecord["engine"]["output"];
 		d: ReturnType<typeof decide> | null; previous: Choice | null; chosen: Choice; chosenKey: string; rule?: string; because?: string;
+		providerError?: string | null;
 	}): DecisionRecord {
 		const est = args.d?.estimate ?? null;
 		const alternatives = args.previous
@@ -192,6 +194,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 			policy: {
 				rule: args.rule ?? args.d?.rule ?? "unknown", because: args.because ?? args.d?.because ?? "",
 				floor: args.d?.floor ?? null, blocked_by: args.d?.blockedBy ?? null, proposed: args.d?.proposed ?? null,
+				provider_error: args.providerError ? args.providerError.slice(0, 500) : null,
 			},
 			previous: args.previous ? { ...args.previous, model: tierModel(args.previous.tier) } : null,
 			chosen: { ...args.chosen, model: args.chosenKey },
@@ -251,7 +254,8 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 			const advice = consult
 				? await makeEngine(ctx).suggest({ taskText: taskTextOf(messages), features, current: previous, reason: request.reason, level: "session" })
 				: null;
-			const d = decide(policy, { reason: request.reason, level: "session", previous, advice, features, state: st, estimate });
+			const providerError = request.reason === "retry" ? ((request.failed?.message as { errorMessage?: string } | undefined)?.errorMessage ?? null) : null;
+			const d = decide(policy, { reason: request.reason, level: "session", previous, advice, features, state: st, estimate, providerError });
 			const chosenKey = tierModel(d.choice.tier);
 			const newState: RouterState = { ...st, ...d.stateUpdate };
 			lastState = newState;
@@ -259,7 +263,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 
 			pending = sessionRecord(ctx, {
 				reason: request.reason, mode: "routed", callIndex: features.calls + 1, t0, now, features,
-				consulted: consult, advice, d, previous, chosen: d.choice, chosenKey,
+				consulted: consult, advice, d, previous, chosen: d.choice, chosenKey, providerError,
 			});
 			if (ctx.hasUI) ctx.ui.setStatus("copperline", `route ${short(chosenKey)}/${d.choice.effort} · ${d.rule}`);
 			const changed = !request.state || JSON.stringify(newState) !== JSON.stringify(st);
@@ -440,7 +444,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 					because = "routing is off, so the sub-task uses the pinned model";
 				} else {
 					advice = await makeEngine(ctx).suggest({ taskText: spec, features, current: null, reason: "subtask", level: "subtask" });
-					d = decide(policy, { reason: "subtask", level: "subtask", previous: null, advice, features, state: { ...initialState(), floorName: lastState.floorName, floorTier: lastState.floorTier, floorEffort: lastState.floorEffort }, estimate });
+					d = decide(policy, { reason: "subtask", level: "subtask", previous: null, advice, features, state: { ...initialState(), floorName: lastState.floorName, floorTier: lastState.floorTier, floorEffort: lastState.floorEffort, unavailableTiers: lastState.unavailableTiers ?? [] }, estimate });
 					choice = d.choice; rule = d.rule; because = d.because;
 				}
 				const modelKey = tierModel(choice.tier);

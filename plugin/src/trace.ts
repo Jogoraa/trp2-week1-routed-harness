@@ -23,6 +23,8 @@ export interface ActualUsage {
 	durationMs: number | null;
 	stopReason: string | null;
 	thinkingLevel: string | null;
+	/** The provider's error text when the call failed (first 500 characters). */
+	errorMessage?: string | null;
 }
 
 export interface DecisionRecord {
@@ -39,7 +41,7 @@ export interface DecisionRecord {
 	reason: string;
 	mode: "routed" | "pinned";
 	engine: { name: string; consulted: boolean; inputs: Partial<SessionFeatures> & { floorHaystackChars?: number }; output: EngineAdvice | null };
-	policy: { rule: string; because: string; floor: string | null; blocked_by: string | null; proposed: Choice | null };
+	policy: { rule: string; because: string; floor: string | null; blocked_by: string | null; proposed: Choice | null; provider_error?: string | null };
 	previous: (Choice & { model: string }) | null;
 	chosen: Choice & { model: string };
 	switched_model: boolean;

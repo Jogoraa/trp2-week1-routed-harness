@@ -32,15 +32,16 @@ Default thinking level `medium`. Pi retries a failed request up to 3 times only 
 error text matches its retryable list; anything else ends the run **[doc: Pi settings]**
 **[observed: docs/evidence/pi-behaviour/retry-classification.md]**.
 
-**copperline-router 1.0.0** (Developer Tooling) is a Pi extension that registers one selectable
+**copperline-router 1.0.0** with policy **v1.1.0** (Developer Tooling) is a Pi extension that registers one selectable
 model, `anthropic/copperline-router`. Pi calls its `route()` before every LLM request of the
 session and dispatches the request to the physical model it returns **[doc: Pi virtual models]**.
 A model change made during a run takes effect at the next LLM call **[observed:
 docs/evidence/midrun/]**.
 
-- **Policy file** `policy/routing-policy.yaml` (v1.0.0, effective 2026-12-08), plain English,
+- **Policy file** `policy/routing-policy.yaml` (v1.1.0, effective 2026-12-08), plain English,
   owned by Developer Tooling; changes to the floor list need a review from Payments Security.
-  Three tiers: cheap = Claude Haiku 5.5, mid = MiniMax-M4, strong = Claude Sonnet 5.5; efforts
+  Three tiers, by price: cheap = NVIDIA Nemotron 3 Ultra (`nemotron-3-ultra-550b-a55b:free`)
+  through OpenRouter's free tier, mid = Claude Haiku 5.5, strong = Claude Sonnet 5.5; efforts
   low/medium/high. Floors: `payments/ auth/ billing/ ledger/ secrets/ crypto/ credentials` →
   at least strong; `migrations/ alembic/ schema.sql` → at least mid. A floor applies once a path
   appears in the ticket text or in any tool call of the session. Cost ceiling $2.50 per task.
@@ -48,6 +49,10 @@ docs/evidence/midrun/]**.
   10 calls without progress (raise effort before model). Step down 2 calls after tests pass
   (lower effort before model). No-switch rules: at least 4 calls between model switches, at most
   3 switches per task, and a down-switch on a warm cache only if it pays back within 8 calls.
+  Provider refusals (section 9 of the policy): when Pi retries a call the provider refused
+  (rate limit, quota, no credit, overloaded), the router moves the retry one tier up; if the
+  error says the refusal lasts (a daily quota, an empty account), that tier is avoided for the
+  rest of the task. Network errors are retried on the same model.
 - **Engines** (advice only, swappable with `COPPERLINE_ENGINE`): `rules` (no LLM; scores the
   ticket text and the session's signals) and `llm-judge` (asks Claude Haiku 5.5 for a tier,
   effort and confidence; advice below confidence 0.6 is ignored; on any error it returns
@@ -66,16 +71,18 @@ docs/evidence/midrun/]**.
   output, engine), cache hit rate, and the estimated cost of staying pinned to Sonnet 5.5,
   labelled as an estimate.
 - **Sub-tasks**: the `delegate` tool runs a child Pi with a written spec and a fresh context
-  (cheap tier by default); its usage is added to the parent's records.
+  (cheap tier by default); its usage is added to the parent's records. The child runs with
+  `--no-extensions` on the one model the parent chose: it has no router of its own, so the
+  provider-refusal rule does not apply inside it **[code: plugin/src/subtask.ts `childArgs`]**.
 
 ## 3. Providers, prices and caches
 
 | Tier | Model | Input | Output | Cache read | Cache write | Cache lifetime | Source |
 |---|---|---|---|---|---|---|---|
 | strong | Claude Sonnet 5.5 | $2.00 | $10.00 | $0.10 | $2.50 | 5 min, refreshed on each hit | [doc: Prompt caching prices A] |
-| cheap | Claude Haiku 5.5, prompt ≤ 100K tokens | $0.10 | $0.50 | $0.01 | $0.125 | 5 min | [doc: Prompt caching prices A] |
-| cheap | Claude Haiku 5.5, prompt > 100K tokens | $0.50 | $2.50 | $0.05 | $0.625 | 5 min | [doc: Prompt caching prices A] |
-| mid | MiniMax-M4 | $0.80 | $3.10 | $0.05 | none (uncached input price) | not documented; assumed 300 s | [doc: MiniMax pricing; MiniMax caching] |
+| mid | Claude Haiku 5.5, prompt ≤ 100K tokens | $0.10 | $0.50 | $0.01 | $0.125 | 5 min | [doc: Prompt caching prices A] |
+| mid | Claude Haiku 5.5, prompt > 100K tokens | $0.50 | $2.50 | $0.05 | $0.625 | 5 min | [doc: Prompt caching prices A] |
+| cheap | Nemotron 3 Ultra `:free` via OpenRouter | $0 | $0 | $0 | $0 | not documented; assumed 300 s | [doc: Gateway free-tier limits; Pi catalog] |
 
 Per million tokens. Behaviours the responders rely on:
 
@@ -91,17 +98,29 @@ Per million tokens. Behaviours the responders rely on:
   Copperline sets `reserveTokens: 800000` in the monorepo's `.pi/settings.json` to keep sessions
   near 200K tokens, so long sessions compact several times a day. A compaction rewrites the
   prefix (a cache reset) and makes one **direct** summary request, which the router sends to the
-  mid tier **[doc: Pi compaction; Pi virtual models]**.
-- MiniMax bills from a **prepaid account balance**; when it is empty, every call returns
-  `402 insufficient_balance_error`, which Pi does not retry **[doc: MiniMax pricing]**
-  **[observed: docs/evidence/midrun/README.md, attempt 1;
+  mid tier (Haiku 5.5) **[doc: Pi compaction; Pi virtual models]**.
+- OpenRouter's free models (`:free`) are limited per account: 20 requests a minute, and 50 a
+  day if the account has bought less than $10 of credit in total, 1,000 a day once it has; the
+  counter resets at 00:00 UTC and is reported as `free_model_daily_requests` by
+  `GET /api/v1/key`. Buying more credit does not raise the free limit above 1,000 a day
+  **[doc: Gateway free-tier limits]** **[observed: counter read 42/50 on 2026-12-07]**.
+  Copperline bought credit long ago and shares one OpenRouter account (one key from the secrets
+  broker) across the fleet: 1,000 free requests a day for everyone.
+- Free models can also be rate-limited by the upstream provider: `429 … temporarily
+  rate-limited upstream` **[observed: docs/evidence/midrun/README.md, attempt 2]**. Pi retries 429s
+  (up to 3 times, backoff from 2 s); a retry reaches the router as `reason: retry`
+  **[doc: Pi settings; Pi virtual models]** **[observed:
   docs/evidence/pi-behaviour/retry-classification.md]**.
+- A provider that refuses for lack of money (MiniMax's `402 insufficient_balance_error`, seen
+  this week before MiniMax left the pool) is not retried by Pi at all, so no router can fall back
+  from it **[observed: docs/evidence/pi-behaviour/retry-classification.md]**.
 
 ## 4. Around Pi
 
-- **Gateway:** none. Pi calls `api.anthropic.com` and `api.minimax.io/anthropic` directly
-  through the corporate egress proxy (which only logs host, status and bytes). API keys come from
-  the secrets broker into the container environment.
+- **Gateway:** OpenRouter, for the cheap tier only (Pi → `openrouter.ai/api/v1` → the free
+  model's upstream provider). Anthropic models are called directly at `api.anthropic.com`. Both
+  go through the corporate egress proxy (which only logs host, status and bytes). API keys come
+  from the secrets broker into the container environment.
 - **Agent CI (`agent-eval`)**, owned by Developer Tooling: every night it runs a fixed set of 20
   SWE-rebench Python tasks through Harbor 0.28.0 with Pi (configurations A, B and the router's
   configuration D) and posts pass rate, cost per passed task and switches to `#agent-platform`.
@@ -113,7 +132,8 @@ Per million tokens. Behaviours the responders rely on:
   billing tool and are reconciled against the dashboard monthly.
 - **Traces:** decision records and events (above); Pi session files
   (`~/.pi/agent/sessions/`, every assistant message names the physical model that answered);
-  Harbor trial folders for CI; provider consoles (Anthropic usage, MiniMax balance and bills).
+  Harbor trial folders for CI; provider consoles (Anthropic usage and invoices by model;
+  OpenRouter activity log, credits and the free-model daily counter).
 
 ## 5. Owners and paging
 
@@ -123,7 +143,7 @@ Per million tokens. Behaviours the responders rely on:
 | Routing plugin, policy file, engines, `/route` | Developer Tooling | `tooling-oncall` (primary), Developer Tooling lead (secondary) |
 | Floor list in the policy | Payments Security (reviewer) | `appsec-oncall` for floor changes |
 | Agent CI and the Agent Spend dashboard | Developer Tooling | `tooling-oncall` |
-| Provider accounts, keys, prepaid balance, invoices | Finance-Ops (balance, billing), Security (keys) | Finance-Ops business hours; `secops-oncall` for keys |
+| Provider accounts (Anthropic, OpenRouter), credits, invoices | Finance-Ops (billing), Security (keys) | Finance-Ops business hours; `secops-oncall` for keys |
 | Code the agents change | the owning team | that team's on-call |
 
 ## 6. Where this world simplifies
@@ -133,7 +153,9 @@ Per million tokens. Behaviours the responders rely on:
   numbers are results; results are only in `RESULTS.md`, traced to `runs/`.
 
 - One monorepo and one dev-container image; real fleets have many.
-- MiniMax's cache lifetime is assumed (300 s); MiniMax does not document it.
+- The free model's cache lifetime is assumed (300 s); it costs $0 either way.
+- The real pool in our runs uses a free-tier OpenRouter account (50 free requests a day);
+  Copperline's account is assumed to have bought credit (1,000 a day).
 - Token counts differ between providers' tokenizers; the dashboard uses each provider's own counts.
 - The `reserveTokens: 800000` setting is a Copperline choice made for this world, not a Pi default
   (the default is 16384, which with 1M-token windows almost never compacts).

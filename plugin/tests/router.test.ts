@@ -34,7 +34,8 @@ const estimator = (f: SessionFeatures) => (from: Choice | null, to: Choice) => e
 const cheapAdvice = (confidence = 0.99) => ({ engine: "test", tier: "cheap" as const, effort: "low" as const, confidence, rationale: "injected", latencyMs: 0, costUsd: 0 });
 
 test("policy file loads and validates", () => {
-	assert.equal(policy.version, "1.0.0");
+	assert.equal(policy.version, "1.1.0");
+	assert.equal(policy.tiers.cheap.model, "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free");
 	assert.equal(policy.tiers.strong.model, "anthropic/claude-sonnet-5-5");
 	assert.throws(() => validatePolicy({ version: 1 }), /version/);
 });
@@ -217,4 +218,45 @@ test("receipt totals and pinned estimate", () => {
 	assert.ok(r.cache_hit_rate > 0.3 && r.cache_hit_rate < 0.4);
 	assert.ok(r.pinned_estimate.cost_usd > 0);
 	assert.match(r.pinned_estimate.label, /ESTIMATE/);
+});
+
+test("provider refusal on retry: daily free quota moves up and the tier is avoided for the task", () => {
+	const f = features({ calls: 5 });
+	const st = { ...initialState(), modelSwitches: 1, callsAtLastModelSwitch: 4 }; // a normal switch would be "too soon"
+	// Verbatim (truncated) from a live run on 2026-12-07: docs/evidence/free-quota-live/billing-rules-on.
+	const err = `429: {"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit","code":429,"metadata":{"headers":{"X-RateLimit-Limit":"50","X-RateLimit-Remaining":"0","X-RateLimit-Reset":"1796688000000"},"limit_source":"openrouter_free_tier_daily"}}`;
+	const d = decide(policy, { reason: "retry", level: "session", previous: { tier: "cheap", effort: "medium" }, advice: null, features: f, state: st, estimate: estimator(f), providerError: err });
+	assert.equal(d.choice.tier, "mid");
+	assert.equal(d.rule, "provider_error:move_up");
+	assert.equal(d.blockedBy, null);
+	assert.deepEqual(d.stateUpdate.unavailableTiers, ["cheap"]);
+	// Later in the task the engine asks for cheap again: the unavailable tier is skipped.
+	const st2 = { ...st, ...d.stateUpdate };
+	const f2 = features({ calls: 12 });
+	const d2 = decide(policy, { reason: "user", level: "session", previous: d.choice, advice: cheapAdvice(), features: f2, state: st2 as typeof st, estimate: estimator(f2) });
+	assert.equal(d2.choice.tier, "mid");
+	assert.match(d2.rule, /avoid_unavailable/);
+});
+
+test("provider refusal that clears (upstream 429) moves up once but does not ban the tier", () => {
+	const f = features({ calls: 3 });
+	const err = `429: {"message":"Provider returned error","code":429,"metadata":{"raw":"temporarily rate-limited upstream"}}`;
+	const d = decide(policy, { reason: "retry", level: "session", previous: { tier: "cheap", effort: "medium" }, advice: null, features: f, state: initialState(), estimate: estimator(f), providerError: err });
+	assert.equal(d.choice.tier, "mid");
+	assert.equal(d.stateUpdate.unavailableTiers, undefined);
+});
+
+test("network error on retry stays on the same model (cache and thinking stay valid)", () => {
+	const f = features({ calls: 3 });
+	const err = "Connection error.: Client network socket disconnected before secure TLS connection was established (ECONNRESET)";
+	const d = decide(policy, { reason: "retry", level: "session", previous: { tier: "cheap", effort: "medium" }, advice: null, features: f, state: initialState(), estimate: estimator(f), providerError: err });
+	assert.equal(d.choice.tier, "cheap");
+	assert.equal(d.rule, "retry:stay");
+});
+
+test("provider refusal on the top tier stays (nothing higher to move to)", () => {
+	const f = features({ calls: 3 });
+	const d = decide(policy, { reason: "retry", level: "session", previous: { tier: "strong", effort: "medium" }, advice: null, features: f, state: initialState(), estimate: estimator(f), providerError: "529 overloaded_error" });
+	assert.equal(d.choice.tier, "strong");
+	assert.equal(d.rule, "provider_error:at_top");
 });

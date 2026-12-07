@@ -30,6 +30,7 @@ export interface Policy {
 	no_switch: { min_calls_between_model_switches: number; max_model_switches_per_task: number; payback_within_calls: number; engine_min_confidence: number; ask_engine_every_calls: number; stay_on_tool_followups: boolean };
 	subtasks: { default_tier: Tier; max_tier: Tier; default_effort: Effort; max_turns: number };
 	direct_requests_tier: Tier;
+	provider_errors: { move_up_when: string[]; avoid_tier_for_rest_of_task_when: string[] };
 }
 
 function fail(msg: string): never {
@@ -63,6 +64,9 @@ export function validatePolicy(raw: unknown): Policy {
 	for (const k of ["min_calls_between_model_switches", "max_model_switches_per_task", "payback_within_calls", "engine_min_confidence", "ask_engine_every_calls"] as const) if (!isNum(p.no_switch?.[k])) fail(`no_switch.${k} must be a number`);
 	if (!isTier(p.subtasks?.default_tier) || !isTier(p.subtasks?.max_tier) || !isEffort(p.subtasks?.default_effort)) fail("subtasks section invalid");
 	if (!isTier(p.direct_requests_tier)) fail("direct_requests_tier invalid");
+	const pe = p.provider_errors;
+	const isStrList = (x: unknown) => Array.isArray(x) && x.every((s) => typeof s === "string" && s.length > 0);
+	if (!pe || !isStrList(pe.move_up_when) || !isStrList(pe.avoid_tier_for_rest_of_task_when)) fail("provider_errors needs move_up_when and avoid_tier_for_rest_of_task_when (lists of phrases)");
 	return p;
 }
 
@@ -133,6 +137,19 @@ export interface DecideInput {
 	state: RouterState;
 	/** Estimate the cost of staying on `from` vs switching to `to` for the next call. */
 	estimate: (from: Choice | null, to: Choice) => SwitchEstimate;
+	/** For a retry: the error text of the failed request (Pi's `failed.message.errorMessage`). */
+	providerError?: string | null;
+}
+
+const phraseIn = (text: string, phrases: string[]) => {
+	const t = text.toLowerCase();
+	return phrases.find((ph) => t.includes(ph.toLowerCase())) ?? null;
+};
+
+/** The lowest tier at or above `t` that is not unavailable; null if every such tier is unavailable. */
+function availableAtOrAbove(t: Tier, unavailable: Set<Tier>): Tier | null {
+	for (let r = tierRank(t); r < TIERS.length; r++) if (!unavailable.has(TIERS[r]!)) return TIERS[r]!;
+	return null;
 }
 
 export interface PolicyDecision {
@@ -167,8 +184,32 @@ export function decide(p: Policy, i: DecideInput): PolicyDecision {
 	let proposed: Choice;
 	let rule: string;
 	let because: string;
+	const unavailable = new Set<Tier>(i.state.unavailableTiers ?? []);
+	let providerForced = false;
 
-	if (i.level === "subtask") {
+	// A retry after the provider refused the call (rate limit, daily quota, no credit,
+	// overloaded): retrying the same model would hit the same wall, so move one tier up.
+	// If the refusal lasts the day (or the account is empty), avoid that tier for the task.
+	const refusal = i.reason === "retry" && i.previous && i.providerError ? phraseIn(i.providerError, p.provider_errors.move_up_when) : null;
+
+	if (refusal && i.previous && i.level === "session") {
+		const failedTier = i.previous.tier;
+		const lasting = phraseIn(i.providerError!, p.provider_errors.avoid_tier_for_rest_of_task_when);
+		if (lasting) unavailable.add(failedTier);
+		const above = tierRank(failedTier) + 1 < TIERS.length ? availableAtOrAbove(TIERS[tierRank(failedTier) + 1]!, unavailable) : null;
+		if (above) {
+			proposed = { tier: above, effort: clampEffort(p, p.tiers[above].default_effort) };
+			rule = "provider_error:move_up";
+			providerForced = true;
+		} else {
+			proposed = i.previous;
+			rule = "provider_error:at_top";
+		}
+		because = `the ${failedTier} model's provider refused the call ("${refusal}" in: ${i.providerError!.slice(0, 120)})`
+			+ (above ? `; the retry moves to ${above}` : "; no higher tier is available, so the retry stays")
+			+ (lasting ? `; "${lasting}" means the refusal lasts, so ${failedTier} is avoided for the rest of the task` : "");
+		update.anchorCall = f.calls;
+	} else if (i.level === "subtask") {
 		proposed = adviceOk ? { tier: i.advice!.tier, effort: i.advice!.effort } : { tier: p.subtasks.default_tier, effort: p.subtasks.default_effort };
 		if (tierRank(proposed.tier) > tierRank(p.subtasks.max_tier)) proposed = { tier: p.subtasks.max_tier, effort: proposed.effort };
 		rule = adviceOk ? "subtask:engine" : "subtask:default";
@@ -223,6 +264,19 @@ export function decide(p: Policy, i: DecideInput): PolicyDecision {
 		ceilingHit = true;
 	}
 
+	// Tiers a provider refused for the rest of the task are skipped (moving up, never down).
+	let avoidForced = false;
+	if (unavailable.has(proposed.tier)) {
+		const up = availableAtOrAbove(proposed.tier, unavailable);
+		if (up) {
+			because += `; ${proposed.tier} is unavailable for this task (its provider refused earlier), so ${up} is used`;
+			proposed = { tier: up, effort: clampEffort(p, p.tiers[up].default_effort) };
+			rule = `${rule}+avoid_unavailable`;
+			avoidForced = true;
+		}
+	}
+	if (unavailable.size !== (i.state.unavailableTiers ?? []).length) update.unavailableTiers = [...unavailable];
+
 	// Floors: applied after the engine and the ceiling. Nothing goes below them.
 	let floorForced = false;
 	if (floorTier && floorEffort) {
@@ -242,7 +296,8 @@ export function decide(p: Policy, i: DecideInput): PolicyDecision {
 	let blockedBy: string | null = null;
 	const prev = i.previous;
 	const est = i.estimate(prev, proposed);
-	if (i.level === "session" && i.reason !== "direct" && prev && proposed.tier !== prev.tier && !floorForced) {
+	// Forced moves (a floor, a provider refusal, an unavailable tier) are not subject to no-switch rules.
+	if (i.level === "session" && i.reason !== "direct" && prev && proposed.tier !== prev.tier && !floorForced && !providerForced && !avoidForced) {
 		const goingDown = tierRank(proposed.tier) < tierRank(prev.tier);
 		const sinceSwitch = f.calls - i.state.callsAtLastModelSwitch;
 		if (i.state.modelSwitches >= p.no_switch.max_model_switches_per_task) blockedBy = `no_switch:max_switches(${i.state.modelSwitches})`;
