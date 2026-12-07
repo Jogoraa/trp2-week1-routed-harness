@@ -9,7 +9,7 @@
 // Level 2 (sub-tasks): the `delegate` tool runs a fresh Pi process on a written spec.
 //
 // Configuration (environment):
-//   COPPERLINE_ENGINE      rules | llm            (default rules)
+//   COPPERLINE_ENGINE      rules | llm | llm-judge  (default rules; any other name runs rules)
 //   COPPERLINE_ROUTER      on | off               (off = pinned observer: logs, no routing)
 //   COPPERLINE_POLICY      path to routing-policy.yaml
 //   COPPERLINE_VIRTUAL_PROVIDER  provider the router model is listed under (default anthropic)

@@ -57,7 +57,9 @@ export interface DecisionRecord {
 		input_side_error_usd: number;
 	} | null;
 	subtask?: { spec_chars: number; turns: number; tool_calls: number; exit_code: number | null; summary: string };
-	outcome: null | { reward: number; passed: boolean; source: string };
+	/** Null when the plugin writes the record (Pi exits before Harbor's verifier runs); filled in by
+	 * eval/assemble_traces.py from Harbor's reward when the records are copied to traces/. */
+	outcome: null | { reward: number | null; passed: boolean; source: string; counted: boolean; not_counted_reason: string | null };
 }
 
 export function engineInputsOf(f: SessionFeatures): DecisionRecord["engine"]["inputs"] {
