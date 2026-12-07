@@ -28,8 +28,9 @@ For F, per-call latency is terminus-2's `api_request_times_msec`; its cost split
 Harbor's token counts at Sonnet 5.5's prices (cache writes cannot be told apart, so they count as
 uncached input).
 
-A trial whose Pi session ended on a provider or network error is reported apart and not counted
-in pass rates (it is rerun). A trial with a Harbor exception is counted as reported by Harbor and
+A trial whose Pi session ended on a provider or network error, or where Harbor never started the
+agent (for example EnvironmentStartTimeoutError while building the task image), is listed but not
+counted in pass rates; run_batch.py runs a replacement (<job>-fill<k>). A trial with a Harbor exception is counted as reported by Harbor and
 flagged.
 """
 
@@ -154,6 +155,7 @@ def trial_row(job: str, cfg: str, tdir: Path) -> dict:
     return {
         "job": job, "config": cfg, "trial": tdir.name, "task": res.get("task_name", "").split("/")[-1],
         "reward": reward, "exception": exc, "ended_on_error": ended_error,
+        "agent_ran": bool(res.get("agent_execution")),
         "cost_paid_usd": round(paid, 6),
         "cost_standalone_usd_estimate": round(paid + cross_extra, 6),
         "cost_at_sonnet_usd_estimate": round(sonnet, 6),
@@ -195,7 +197,8 @@ def main() -> int:
     print("| Config | Task | Trial | Reward | Paid ($) | Standalone ($, ESTIMATE) | At Sonnet 5.5 ($, ESTIMATE) | Cache read from other trials (tokens) | Calls (failed) | Switches | Model mix | Flags |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|")
     for r in rows:
-        flags = "; ".join(x for x in [f"exception {r['exception']}" if r["exception"] else "",
+        flags = "; ".join(x for x in ["NOT COUNTED: agent never ran" if not r["agent_ran"] else "",
+                                       f"exception {r['exception']}" if r["exception"] else "",
                                        f"ended on error: {r['ended_on_error']}" if r["ended_on_error"] else ""] if x)
         print(f"| {r['config']} | {r['task']} | {r['trial'][-7:]} | {r['reward']} | {r['cost_paid_usd']:.4f} | "
               f"{r['cost_standalone_usd_estimate']:.4f} | {r['cost_at_sonnet_usd_estimate']:.4f} | "
@@ -221,7 +224,7 @@ def main() -> int:
             g["wall"].append(r["agent_wall_clock_s"])
         if r["decide_ms_total"] is not None:
             g["decide"].append(r["decide_ms_total"])
-        if r["ended_on_error"]:
+        if r["ended_on_error"] or not r["agent_ran"]:
             g["errors"] += 1
             continue
         g["scored"] += 1
@@ -231,7 +234,7 @@ def main() -> int:
         return "-" if x is None or x != x else f"{x:.4f}"
 
     print()
-    print("| Config | Trials | Scored | Passed | Pass rate | Paid, total ($) | Paid per scored trial ($) | Paid per pass ($) | Standalone, total ($, ESTIMATE) | At Sonnet 5.5, total ($, ESTIMATE) | Ended on error | Model switches |")
+    print("| Config | Trials | Scored | Passed | Pass rate | Paid, total ($) | Paid per scored trial ($) | Paid per pass ($) | Standalone, total ($, ESTIMATE) | At Sonnet 5.5, total ($, ESTIMATE) | Not counted (ended on error, or agent never ran) | Model switches |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|")
     for cfg in sorted(agg):
         g = agg[cfg]

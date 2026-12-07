@@ -1,4 +1,4 @@
-"""Run several configurations over a task list, one task at a time.
+"""Run several configurations over a task list.
 
     python -I harbor_adapter/run_batch.py --plan A:3,D:1,E:1,B:1,F:1 --tasks tasks/tuning.txt --max-usd 40
     python -I harbor_adapter/run_batch.py --plan A:3 --tasks tasks/tuning.txt --only getmoto__moto-9903 --dry-run
@@ -6,18 +6,27 @@
 For each task, every configuration in --plan runs as its own Harbor job (via run_config.py, so the
 same key rules apply). Configurations of one task run in parallel up to --parallel jobs, and up to
 --task-parallel tasks are in flight at once (B on NVIDIA's free endpoint can take most of Harbor's
-3,000 s, and the other jobs of its task finish long before). When a task is done:
-  * each job folder is scanned for the values of every provider key (from .env and the host
-    environment). A clean job is copied to runs/<job>; a job with a hit is NOT copied and the batch
-    stops.
-  * the task's base image (swerebench/...) is removed, unless --keep-images. Harbor already
-    removes the image it builds on top. SWE-rebench images are about 5 GB each and Docker's disk
-    here has limited room.
-F runs only on the tasks in tasks/f_subset.txt (the brief: F on 10 tuning tasks).
-A job whose runs/<job>/result.json exists is skipped, so a stopped batch can be started again; a
-jobs/<job> folder left by a stopped batch is moved aside (<job>.interrupted-<stamp>) first.
+3,000 s, and the other jobs of its task finish long before).
+
+Before a task's jobs start, its base image (swerebench/..., 5 GB or more) is pulled with
+`docker pull`, outside Harbor's environment build timeout (1,800 s in the task files). Pulled
+inside the build, the huggingface__trl-5135 image did not arrive in 1,800 s on 2026-12-07, and all
+its trials failed before the agent ran (EnvironmentStartTimeoutError).
+
+When a job ends, its folder is scanned for the values of every provider key (from .env and the host
+environment). A clean job is copied to runs/<job>; a job with a hit is NOT copied and the batch
+stops. A trial counts when Harbor ran the agent and Pi's session did not end on a provider or
+network error. If fewer trials count than the plan asks for, the missing ones are run again as
+runs/<job>-fill<k> (at most two fills per job per batch). Trials that did not count stay in runs/
+and are reported apart by eval/summarize_runs.py.
+
+After a task, its base image is removed (unless --keep-images) and build cache older than an hour
+is pruned. F runs only on the tasks in tasks/f_subset.txt (the brief: F on 10 tuning tasks).
+A job is skipped when runs/ already holds enough counting trials, so a stopped batch can be
+started again; a jobs/<job> folder left by a stopped batch is moved aside first.
 --max-usd stops the batch before starting a task once the cost of this batch's finished jobs
-(Harbor's cost_usd, prices paid) reaches the limit.
+(Harbor's cost_usd, prices paid; E's llm-judge calls are not in it, about $0.001 a task) reaches
+the limit.
 """
 
 from __future__ import annotations
@@ -29,6 +38,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
@@ -37,14 +47,26 @@ REPO = Path(__file__).resolve().parent.parent
 TASK_CACHE = Path.home() / ".cache" / "harbor" / "tasks" / "packages" / "swe-rebench"
 KEY_NAMES = ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "NVIDIA_API_KEY", "NVIDIA_NIM_API_KEY",
              "MINIMAX_API_KEY", "OPENAI_API_KEY", "AWS_BEARER_TOKEN_BEDROCK", "AWS_SECRET_ACCESS_KEY")
+MAX_FILLS = 2
 
 
 def now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
 
+def stamp() -> str:
+    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
+
 def read_list(path: Path) -> list[str]:
     return [t.strip() for t in path.read_text(encoding="utf-8").splitlines() if t.strip() and not t.startswith("#")]
+
+
+def load(p: Path):
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
 
 
 def secret_values() -> dict[str, str]:
@@ -82,9 +104,8 @@ def base_image(task: str) -> str | None:
 
 
 def job_cost(job_dir: Path) -> tuple[float, str]:
-    try:
-        r = json.loads((job_dir / "result.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    r = load(job_dir / "result.json")
+    if not r:
         return 0.0, "no result.json"
     s = r.get("stats", {})
     rewards = []
@@ -95,48 +116,186 @@ def job_cost(job_dir: Path) -> tuple[float, str]:
     return float(s.get("cost_usd") or 0.0), f"rewards {sorted(rewards)} errors {errors}"
 
 
-def ended_on_error(job_dir: Path) -> list[str]:
-    """Trials whose Pi session ended on a provider or network error (last record stopReason
-    "error"). Their reward says nothing about the model: they are rerun, not scored as failures."""
-    out = []
-    for dec in job_dir.glob("*/agent/copperline/decisions.jsonl"):
-        lines = [l for l in dec.read_text(encoding="utf-8").splitlines() if l.strip()]
-        if lines:
-            actual = json.loads(lines[-1]).get("actual") or {}
-            if actual.get("stopReason") == "error":
-                out.append(f"{dec.parents[2].name}: {(actual.get('errorMessage') or '')[:120]}")
-    return out
+def ended_on_error(tdir: Path) -> str | None:
+    """The error message if the trial's Pi session ended on a provider or network error (last
+    decision record has stopReason "error"). Its reward says nothing about the model."""
+    dec = tdir / "agent" / "copperline" / "decisions.jsonl"
+    if not dec.exists():
+        return None
+    lines = [l for l in dec.read_text(encoding="utf-8").splitlines() if l.strip()]
+    if not lines:
+        return None
+    actual = json.loads(lines[-1]).get("actual") or {}
+    return (actual.get("errorMessage") or "")[:120] if actual.get("stopReason") == "error" else None
 
 
-def run_job(cfg: str, repeats: int, task: str, split: str, tasks_file: str, log) -> tuple[str, int]:
-    job = f"{split}-{cfg}-{task}"
-    if (REPO / "runs" / job / "result.json").exists():
-        log(f"skip {job} (already in runs/)")
-        return job, 0
-    cmd = [sys.executable, "-I", str(REPO / "harbor_adapter" / "run_config.py"), "--config", cfg,
-           "--tasks", tasks_file, "--split", split, "--only", task, "--repeats", str(repeats),
-           "--concurrency", str(min(repeats, 2)), "--job-name", job]
-    env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
-    (REPO / "jobs").mkdir(exist_ok=True)
-    if (REPO / "jobs" / job).exists():
-        stale = REPO / "jobs" / f"{job}.interrupted-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}"
-        (REPO / "jobs" / job).rename(stale)
-        log(f"{job}: moved a folder left by a stopped batch to {stale.name}")
-    # A job that ends without result.json never ran a trial (e.g. an SSL error while Harbor fetched
-    # the dataset manifest, 2026-12-07). Retry it; keep each failed attempt's console and folder.
-    code = 1
-    for attempt in range(1, 4):
-        console = REPO / "jobs" / f"{job}.console.txt"
-        with open(console, "w", encoding="utf-8") as out:
-            code = subprocess.call(cmd, stdout=out, stderr=subprocess.STDOUT, env=env, cwd=str(REPO))
-        if (REPO / "jobs" / job / "result.json").exists():
-            break
-        shutil.copy2(console, REPO / "jobs" / f"{job}.attempt{attempt}-no-result.console.txt")
-        if (REPO / "jobs" / job).exists():
-            (REPO / "jobs" / job).rename(REPO / "jobs" / f"{job}.attempt{attempt}-no-result")
-        log(f"{job}: attempt {attempt} produced no result.json (exit {code}); retrying" if attempt < 3
-            else f"{job}: no result.json after 3 attempts (exit {code})")
-    return job, code
+def not_counted(tdir: Path) -> str | None:
+    """Why a trial does not count, or None if it does."""
+    r = load(tdir / "result.json")
+    if not r:
+        return "no result.json"
+    if not r.get("agent_execution"):
+        exc = (r.get("exception_info") or {}).get("exception_type") or "agent never ran"
+        return f"agent never ran ({exc})"
+    err = ended_on_error(tdir)
+    return f"ended on error: {err}" if err is not None else None
+
+
+def job_folders(job: str) -> list[Path]:
+    runs = REPO / "runs"
+    return [p for p in [runs / job, *sorted(runs.glob(f"{job}-fill*"))] if p.is_dir()]
+
+
+def counted_trials(job: str) -> int:
+    return sum(1 for d in job_folders(job) for t in d.iterdir()
+               if t.is_dir() and (t / "result.json").exists() and not_counted(t) is None)
+
+
+class Batch:
+    def __init__(self, a: argparse.Namespace, log_path: Path):
+        self.a = a
+        self.log_path = log_path
+        self.lock = threading.Lock()
+        self.spent = 0.0
+        self.stop = 0
+        self.vals = secret_values()
+
+    def log(self, msg: str) -> None:
+        line = f"{now()}  {msg}"
+        with self.lock:
+            print(line, flush=True)
+            with open(self.log_path, "a", encoding="utf-8") as fh:
+                fh.write(line + "\n")
+
+    def harbor(self, cfg: str, repeats: int, task: str, name: str) -> int:
+        """One Harbor job. A job that ends without result.json never ran a trial (an SSL error while
+        Harbor fetched the dataset manifest, 2026-12-07); it is retried, each failed attempt kept."""
+        a = self.a
+        cmd = [sys.executable, "-I", str(REPO / "harbor_adapter" / "run_config.py"), "--config", cfg,
+               "--tasks", a.tasks, "--split", a.split, "--only", task, "--repeats", str(repeats),
+               "--concurrency", str(min(repeats, 2)), "--job-name", name]
+        env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+        jobs = REPO / "jobs"
+        jobs.mkdir(exist_ok=True)
+        if (jobs / name).exists():
+            stale = jobs / f"{name}.interrupted-{stamp()}"
+            (jobs / name).rename(stale)
+            self.log(f"{name}: moved a folder left by a stopped batch to {stale.name}")
+        code = 1
+        for attempt in range(1, 4):
+            console = jobs / f"{name}.console.txt"
+            with open(console, "w", encoding="utf-8") as out:
+                code = subprocess.call(cmd, stdout=out, stderr=subprocess.STDOUT, env=env, cwd=str(REPO))
+            if (jobs / name / "result.json").exists():
+                break
+            shutil.copy2(console, jobs / f"{name}.attempt{attempt}-no-result.console.txt")
+            if (jobs / name).exists():
+                (jobs / name).rename(jobs / f"{name}.attempt{attempt}-no-result")
+            self.log(f"{name}: attempt {attempt} produced no result.json (exit {code}); retrying" if attempt < 3
+                     else f"{name}: no result.json after 3 attempts (exit {code})")
+        return code
+
+    def keep(self, name: str, code: int) -> bool:
+        """Scan and copy a finished job to runs/. False if a key was found (the batch stops)."""
+        src, dst = REPO / "jobs" / name, REPO / "runs" / name
+        if not (src / "result.json").exists() or dst.exists():
+            return True
+        hits = scan(src, self.vals)
+        if hits:
+            with self.lock:
+                self.stop = 5
+            self.log(f"KEY FOUND in {name}: {hits[:3]} - not copied; batch stopped")
+            return False
+        shutil.copytree(src, dst)
+        for suffix in ("launch.txt", "console.txt"):
+            f = REPO / "jobs" / f"{name}.{suffix}"
+            if f.exists():
+                shutil.copy2(f, dst / suffix)
+        cost, summary = job_cost(dst)
+        with self.lock:
+            self.spent += cost
+            total = self.spent
+        self.log(f"done {name}: exit {code}, {summary}, cost ${cost:.4f} (batch ${total:.4f})")
+        for t in sorted(p for p in dst.iterdir() if p.is_dir()):
+            why = not_counted(t)
+            if why:
+                self.log(f"NOT COUNTED (rerun, do not score): {name}/{t.name}: {why}")
+        return True
+
+    def run_config(self, cfg: str, repeats: int, task: str) -> None:
+        job = f"{self.a.split}-{cfg}-{task}"
+        for rnd in range(MAX_FILLS + 1):
+            have = counted_trials(job)
+            need = repeats - have
+            if need <= 0:
+                if rnd == 0:
+                    self.log(f"skip {job} ({have} counting trials in runs/)")
+                return
+            if self.stop:
+                return
+            name = job
+            if (REPO / "runs" / job).exists():
+                k = 1
+                while (REPO / "runs" / f"{job}-fill{k}").exists():
+                    k += 1
+                name = f"{job}-fill{k}"
+                if k > MAX_FILLS * 3:  # fills from earlier batches too; stop somewhere
+                    self.log(f"{job}: {have}/{repeats} counting trials after {k - 1} fills; giving up")
+                    return
+                self.log(f"{job}: {have}/{repeats} trials count; running {need} more as {name}")
+            code = self.harbor(cfg, need, task, name)
+            if not self.keep(name, code):
+                return
+            if not (REPO / "runs" / name).exists():
+                return  # no result after 3 attempts; logged
+        need = repeats - counted_trials(job)
+        if need > 0:
+            self.log(f"{job}: still {need} short after {MAX_FILLS} fills")
+
+    def pull(self, img: str) -> bool:
+        if subprocess.run(["docker", "image", "inspect", img], capture_output=True).returncode == 0:
+            return True
+        for attempt in range(1, 4):
+            t0 = time.monotonic()
+            r = subprocess.run(["docker", "pull", "-q", img], capture_output=True, text=True,
+                               encoding="utf-8", errors="replace")
+            if r.returncode == 0:
+                self.log(f"pulled {img} in {time.monotonic() - t0:.0f} s")
+                return True
+            self.log(f"pull {img} failed (attempt {attempt}): {r.stderr.strip()[:200]}")
+        return False
+
+    def task(self, i: int, n: int, task: str, jobs: list[tuple[str, int]]) -> None:
+        a = self.a
+        with self.lock:
+            stop_msg = ""
+            if not self.stop and self.spent >= a.max_usd:
+                self.stop = 4
+                stop_msg = f"STOP: spent ${self.spent:.2f} >= max ${a.max_usd:.2f} before task {task}"
+            stopped = bool(self.stop)
+        if stop_msg:
+            self.log(stop_msg)
+        if stopped:
+            return
+        self.log(f"task {i}/{n} {task}: {', '.join(f'{c}x{r}' for c, r in jobs)}")
+        if a.dry_run:
+            return
+        todo = [(c, r) for c, r in jobs if counted_trials(f"{a.split}-{c}-{task}") < r]
+        if not todo:
+            self.log(f"skip task {task} (runs/ complete)")
+            return
+        img = base_image(task)
+        if img is None:
+            self.log(f"{task}: no Dockerfile in Harbor's task cache; Harbor will pull inside the build")
+        elif not self.pull(img):
+            self.log(f"{task}: image not pulled; task skipped (rerun the batch later)")
+            return
+        with ThreadPoolExecutor(max_workers=max(1, a.parallel)) as pool:
+            list(pool.map(lambda cr: self.run_config(cr[0], cr[1], task), todo))
+        if img and not a.keep_images:
+            r = subprocess.run(["docker", "rmi", img], capture_output=True, text=True)
+            self.log(f"removed image {img}" if r.returncode == 0 else f"could not remove {img}: {r.stderr.strip()[:200]}")
+            subprocess.run(["docker", "builder", "prune", "-f", "--filter", "until=1h"], capture_output=True)
 
 
 def main() -> int:
@@ -158,82 +317,24 @@ def main() -> int:
     if a.only:
         tasks = [t for t in tasks if t in set(a.only)]
     f_subset = set(read_list(REPO / a.f_subset)) if (REPO / a.f_subset).exists() else set()
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    log_path = REPO / "jobs" / f"batch-{stamp}.log"
     (REPO / "jobs").mkdir(exist_ok=True)
-
-    lock = threading.Lock()
-
-    def log(msg: str) -> None:
-        line = f"{now()}  {msg}"
-        with lock:
-            print(line, flush=True)
-            with open(log_path, "a", encoding="utf-8") as fh:
-                fh.write(line + "\n")
-
-    log(f"batch plan={a.plan} tasks={len(tasks)} split={a.split} parallel={a.parallel} "
-        f"task_parallel={a.task_parallel} max_usd={a.max_usd}")
-    state = {"spent": 0.0, "stop": 0}
-    vals = secret_values()
-
-    def do_task(i: int, task: str) -> None:
-        with lock:
-            if state["stop"]:
-                return
-            if state["spent"] >= a.max_usd:
-                state["stop"] = 4
-                stop_msg = f"STOP: spent ${state['spent']:.2f} >= max ${a.max_usd:.2f} before task {task}"
-            else:
-                stop_msg = ""
-        if stop_msg:
-            log(stop_msg)
-            return
-        jobs = [(c, n) for c, n in plan if c != "F" or task in f_subset]
-        log(f"task {i}/{len(tasks)} {task}: {', '.join(f'{c}x{n}' for c, n in jobs)}")
-        if a.dry_run:
-            return
-        with ThreadPoolExecutor(max_workers=max(1, a.parallel)) as pool:
-            results = list(pool.map(lambda cn: run_job(cn[0], cn[1], task, a.split, a.tasks, log), jobs))
-        for job, code in results:
-            src, dst = REPO / "jobs" / job, REPO / "runs" / job
-            if dst.exists() or not src.exists():
-                continue
-            cost, summary = job_cost(src)
-            hits = scan(src, vals)
-            if hits:
-                with lock:
-                    state["stop"] = 5
-                log(f"KEY FOUND in {job}: {hits[:3]} - not copied; batch stopped")
-                return
-            shutil.copytree(src, dst)
-            for suffix in ("launch.txt", "console.txt"):
-                f = REPO / "jobs" / f"{job}.{suffix}"
-                if f.exists():
-                    shutil.copy2(f, dst / suffix)
-            with lock:
-                state["spent"] += cost
-                total = state["spent"]
-            log(f"done {job}: exit {code}, {summary}, cost ${cost:.4f} (batch ${total:.4f})")
-            for e in ended_on_error(dst):
-                log(f"ENDED ON ERROR (rerun, do not score): {job} {e}")
-        img = base_image(task)
-        if img and not a.keep_images:
-            r = subprocess.run(["docker", "rmi", img], capture_output=True, text=True)
-            log(f"removed image {img}" if r.returncode == 0 else f"could not remove {img}: {r.stderr.strip()[:200]}")
+    b = Batch(a, REPO / "jobs" / f"batch-{stamp()}.log")
+    b.log(f"batch plan={a.plan} tasks={len(tasks)} split={a.split} parallel={a.parallel} "
+          f"task_parallel={a.task_parallel} max_usd={a.max_usd}")
 
     def guarded(it: tuple[int, str]) -> None:
+        i, task = it
         try:
-            do_task(*it)
+            b.task(i, len(tasks), task, [(c, r) for c, r in plan if c != "F" or task in f_subset])
         except Exception as exc:  # one task's crash must not stop the others
-            log(f"task {it[1]} crashed: {type(exc).__name__}: {exc}")
+            b.log(f"task {task} crashed: {type(exc).__name__}: {exc}")
 
     with ThreadPoolExecutor(max_workers=max(1, a.task_parallel)) as tp:
         list(tp.map(guarded, enumerate(tasks, 1)))
-    spent = state["spent"]
-    if state["stop"]:
-        log(f"batch stopped (code {state['stop']}), cost ${spent:.4f}")
-        return state["stop"]
-    log(f"batch finished, cost ${spent:.4f}")
+    if b.stop:
+        b.log(f"batch stopped (code {b.stop}), cost ${b.spent:.4f}")
+        return b.stop
+    b.log(f"batch finished, cost ${b.spent:.4f}")
     return 0
 
 
