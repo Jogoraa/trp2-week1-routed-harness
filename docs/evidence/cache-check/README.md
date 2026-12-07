@@ -113,7 +113,10 @@ NVIDIA Developer Program key. The key was replaced once by the user; both keys w
 
 - Pi works with the `nvidia` provider. The model ran both commands in one turn, so there were
   two calls.
-- No cache reads were reported, so the prompt is processed afresh each call. It costs $0, but it
-  is a reason for the latency.
+- No cache reads were reported in these two calls. It costs $0 either way.
+  **Corrected 2026-12-07 20:40 UTC:** longer Harbor sessions do report cache reads on NVIDIA's
+  endpoint, in steps of whole blocks (8,768, then 13,152, then 17,536 tokens; calls 6, 9 and 15
+  of `runs/tuning-E-a2aproject__a2a-python-682_interface`), and never a cache write. Prefix
+  caching starts once a prompt is long enough; a 1,600-token prompt was too short.
 - Pi's prompt here was about 1,560 tokens against about 2,350 on Anthropic. Tokenizers and tool
   formats differ.

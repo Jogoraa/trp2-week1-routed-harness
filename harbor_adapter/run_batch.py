@@ -115,8 +115,20 @@ def run_job(cfg: str, repeats: int, task: str, split: str, tasks_file: str, log)
            "--concurrency", str(min(repeats, 2)), "--job-name", job]
     env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
     (REPO / "jobs").mkdir(exist_ok=True)
-    with open(REPO / "jobs" / f"{job}.console.txt", "w", encoding="utf-8") as out:
-        code = subprocess.call(cmd, stdout=out, stderr=subprocess.STDOUT, env=env, cwd=str(REPO))
+    # A job that ends without result.json never ran a trial (e.g. an SSL error while Harbor fetched
+    # the dataset manifest, 2026-12-07). Retry it; keep each failed attempt's console and folder.
+    code = 1
+    for attempt in range(1, 4):
+        console = REPO / "jobs" / f"{job}.console.txt"
+        with open(console, "w", encoding="utf-8") as out:
+            code = subprocess.call(cmd, stdout=out, stderr=subprocess.STDOUT, env=env, cwd=str(REPO))
+        if (REPO / "jobs" / job / "result.json").exists():
+            break
+        shutil.copy2(console, REPO / "jobs" / f"{job}.attempt{attempt}-no-result.console.txt")
+        if (REPO / "jobs" / job).exists():
+            (REPO / "jobs" / job).rename(REPO / "jobs" / f"{job}.attempt{attempt}-no-result")
+        log(f"{job}: attempt {attempt} produced no result.json (exit {code}); retrying" if attempt < 3
+            else f"{job}: no result.json after 3 attempts (exit {code})")
     return job, code
 
 

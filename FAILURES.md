@@ -2,7 +2,7 @@
 
 Every failure of the plugin seen so far, plus failures of the provider or the harness that
 stopped or changed a run. Each is matched to a scenario in `PREDICTIONS.md` where one fits.
-Times are UTC. Last updated 2026-12-07 19:50 UTC (after the pilot runs of A, B and D).
+Times are UTC. Last updated 2026-12-07 20:25 UTC (tuning batch, task 1).
 
 ## Plugin and routing
 
@@ -28,3 +28,4 @@ Times are UTC. Last updated 2026-12-07 19:50 UTC (after the pilot runs of A, B a
 | N-05 | 2026-12-07 18:06 | `docs/evidence/cache-check/README.md` (attempt 1) | First call to Anthropic refused: `400 invalid_request_error … This API key is not scoped to a workspace, so this request must include the anthropic-workspace-id header …`. Pi does not retry a 400; the run ended after one call, $0 billed. The key is scoped to the organisation, and Pi sends the workspace header only for federation and OAuth logins. | - (not a spend or billing refusal, so not SCN-05) |
 | N-06 | 2026-12-07 18:25 | `runs/tuning-A-first-holoviews/` (call 2) | A Sonnet 5.5 request ended with `Request timed out.` after 10.5 s and no usage; Pi retried it and the retry succeeded. Pi's documented idle timeout is 300 s, so the cause is not that. N-07 shows the same 10.5 s failures named "Connect Timeout Error", so this one was most likely a TCP connect timeout too (connecting, not waiting for an answer). | - |
 | N-07 | 2026-12-07 ~19:30 | `runs/tuning-B-first-holoviews/` (calls 24 and 32) | Five NVIDIA calls failed with `Request timed out.: Connect Timeout Error (attempted addresses: 99.83.136.103:443, 75.2.113.119:443 …)` after about 10.5 s each. Pi retried them all. Call 32 needed three retries; its fourth attempt, Pi's last, succeeded, and the trial passed. One more failure would have ended the trial with no patch, which scores 0. | - |
+| N-08 | 2026-12-07 ~19:42 | `docs/evidence/harbor/N-08-registry-ssl/` (tuning batch, task 1, configuration F) | Harbor stopped before starting a trial: fetching the dataset manifest from `api.harborframework.com` failed with `ApiConnectionError … [SSL: UNEXPECTED_EOF_WHILE_READING]`. No container, no model call, $0. The other four jobs of the same task, started the same minute, fetched the manifest and passed. Most likely a TLS connection cut on the way to Harbor's registry (our network, or theirs). `run_batch.py` now retries a job that ends without `result.json` up to 3 times and keeps each failed attempt's console; the missing F job is filled in by rerunning the batch. | - |

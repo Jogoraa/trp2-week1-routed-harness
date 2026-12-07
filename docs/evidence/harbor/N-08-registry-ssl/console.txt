@@ -1,0 +1,300 @@
+C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\cli\tasks.py:112: SyntaxWarning: "\[" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\["? A raw string is also an option.
+  Option("--no-package", help="Do not include \[task] section in task.toml."),
+┌───────────────────── Traceback (most recent call last) ─────────────────────┐
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\cli │
+│ \jobs.py:2100 in start                                                      │
+│                                                                             │
+│   2097 │   options.apply_defaults()                                         │
+│   2098 │   try:                                                             │
+│   2099 │   │   config = build_job_config(**options.arguments)               │
+│ > 2100 │   │   return _execute_job(                                         │
+│   2101 │   │   │   config,                                                  │
+│   2102 │   │   │   diff_sources=options.arguments["diff_sources"],          │
+│   2103 │   │   │   print_config=options.arguments["print_config"],          │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\cli │
+│ \jobs.py:2454 in _execute_job                                               │
+│                                                                             │
+│   2451 │   # (when --upload is set) so everything stays on one event loop.  │
+│        See                                                                  │
+│   2452 │   # the long comment in `HarborHubUploadPlugin.on_job_end` for why │
+│        this matters.                                                        │
+│   2453 │   try:                                                             │
+│ > 2454 │   │   job, job_result = run_async(_run_job())                      │
+│   2455 │   except DATASET_RESOLUTION_ERRORS as exc:                         │
+│   2456 │   │   abort_dataset_resolution(console, exc, "No job was           │
+│        started.")                                                           │
+│   2457                                                                      │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\cli │
+│ \utils.py:161 in run_async                                                  │
+│                                                                             │
+│   158 │   Requires Python 3.12+ (which is the minimum version for this      │
+│       project).                                                             │
+│   159 │   """                                                               │
+│   160 │   if sys.platform == "win32":                                       │
+│ > 161 │   │   return asyncio.run(                                           │
+│   162 │   │   │   _with_command_cleanup(coro),                              │
+│       loop_factory=asyncio.ProactorEventLoop                                │
+│   163 │   │   )                                                             │
+│   164 │   return asyncio.run(_with_command_cleanup(coro))                   │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\python\cpython-3.14-windows-x86_64-none\L │
+│ ib\asyncio\runners.py:204 in run                                            │
+│                                                                             │
+│   201 │   │   │   "asyncio.run() cannot be called from a running event      │
+│       loop")                                                                │
+│   202 │                                                                     │
+│   203 │   with Runner(debug=debug, loop_factory=loop_factory) as runner:    │
+│ > 204 │   │   return runner.run(main)                                       │
+│   205                                                                       │
+│   206                                                                       │
+│   207 def _cancel_all_tasks(loop):                                          │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\python\cpython-3.14-windows-x86_64-none\L │
+│ ib\asyncio\runners.py:127 in run                                            │
+│                                                                             │
+│   124 │   │                                                                 │
+│   125 │   │   self._interrupt_count = 0                                     │
+│   126 │   │   try:                                                          │
+│ > 127 │   │   │   return self._loop.run_until_complete(task)                │
+│   128 │   │   except exceptions.CancelledError:                             │
+│   129 │   │   │   if self._interrupt_count > 0:                             │
+│   130 │   │   │   │   uncancel = getattr(task, "uncancel", None)            │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\python\cpython-3.14-windows-x86_64-none\L │
+│ ib\asyncio\base_events.py:719 in run_until_complete                         │
+│                                                                             │
+│    716 │   │   if not future.done():                                        │
+│    717 │   │   │   raise RuntimeError('Event loop stopped before Future     │
+│        completed.')                                                         │
+│    718 │   │                                                                │
+│ >  719 │   │   return future.result()                                       │
+│    720 │                                                                    │
+│    721 │   def stop(self):                                                  │
+│    722 │   │   """Stop running the event loop.                              │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\cli │
+│ \utils.py:149 in _with_command_cleanup                                      │
+│                                                                             │
+│   146                                                                       │
+│   147 async def _with_command_cleanup[T](coro: Awaitable[T]) -> T:          │
+│   148 │   async with api_client_scope():                                    │
+│ > 149 │   │   return await with_async_cleanup(coro)                         │
+│   150                                                                       │
+│   151                                                                       │
+│   152 def run_async[T](coro: Awaitable[T]) -> T:                            │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\uti │
+│ ls\async_cleanup.py:40 in with_async_cleanup                                │
+│                                                                             │
+│   37 │   │   async with stack:                                              │
+│   38 │   │   │   token = _exit_stack.set(stack)                             │
+│   39 │   │   │   try:                                                       │
+│ > 40 │   │   │   │   return await coro                                      │
+│   41 │   │   │   finally:                                                   │
+│   42 │   │   │   │   _exit_stack.reset(token)                               │
+│   43 │   finally:                                                           │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\cli │
+│ \jobs.py:2384 in _run_job                                                   │
+│                                                                             │
+│   2381 │   │   │   if upload                                                │
+│   2382 │   │   │   else False                                               │
+│   2383 │   │   )                                                            │
+│ > 2384 │   │   job = await Job.create(config)                               │
+│   2385 │   │   _confirm_host_env_access(                                    │
+│   2386 │   │   │   job,                                                     │
+│   2387 │   │   │   console,                                                 │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\job │
+│ .py:184 in create                                                           │
+│                                                                             │
+│    181 │   │   cls._resolve_agent_skills(config)                            │
+│    182 │   │   if not config.source_jobs:                                   │
+│    183 │   │   │   cls._preflight_agents(config, config.agents)             │
+│ >  184 │   │   task_configs = await cls._resolve_task_configs(config)       │
+│    185 │   │                                                                │
+│        EnvironmentFactory.validate_resource_policies(config.environment)    │
+│    186 │   │   transfer_id = str(uuid4())                                   │
+│    187 │   │   metrics, datasets = await cls._resolve_metrics(              │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\job │
+│ .py:449 in _resolve_task_configs                                            │
+│                                                                             │
+│    446 │                                                                    │
+│    447 │   @staticmethod                                                    │
+│    448 │   async def _resolve_task_configs(config: JobConfig) ->            │
+│        list[TaskConfig]:                                                    │
+│ >  449 │   │   return await JobPlan.resolve_task_configs(config)            │
+│    450 │                                                                    │
+│    451 │   def _init_trial_configs(self):                                   │
+│    452 │   │   if self.config.is_regrade:                                   │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\job │
+│ _plan.py:133 in resolve_task_configs                                        │
+│                                                                             │
+│   130 │   │                                                                 │
+│   131 │   │   for dataset in config.datasets:                               │
+│   132 │   │   │   task_configs.extend(                                      │
+│ > 133 │   │   │   │   await dataset.get_task_configs(                       │
+│   134 │   │   │   │   │   disable_verification=config.verifier.disable      │
+│   135 │   │   │   │   )                                                     │
+│   136 │   │   │   )                                                         │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\mod │
+│ els\job\config.py:176 in get_task_configs                                   │
+│                                                                             │
+│   173 │   │   elif self.is_local():                                         │
+│   174 │   │   │   return await                                              │
+│       self._get_local_task_configs(disable_verification)                    │
+│   175 │   │   elif self.is_package():                                       │
+│ > 176 │   │   │   return await self._get_package_task_configs()             │
+│   177 │   │   else:                                                         │
+│   178 │   │   │   return await self._get_registry_task_configs()            │
+│   179                                                                       │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\mod │
+│ els\job\config.py:277 in _get_package_task_configs                          │
+│                                                                             │
+│   274 │   │   client = PackageDatasetClient()                               │
+│   275 │   │                                                                 │
+│   276 │   │   name_string = f"{self.name}@{self.ref or self.version or      │
+│       'latest'}"                                                            │
+│ > 277 │   │   metadata = await client.get_dataset_metadata(name_string)     │
+│   278 │   │   if not metadata.task_ids:                                     │
+│   279 │   │   │   raise EmptyDatasetError(name_string)                      │
+│   280                                                                       │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\reg │
+│ istry\client\base.py:92 in get_dataset_metadata                             │
+│                                                                             │
+│    89 │   │   The name string may contain version info (e.g.                │
+│       "dataset@version").                                                   │
+│    90 │   │   Each client parses it in its own way.                         │
+│    91 │   │   """                                                           │
+│ >  92 │   │   return await self._get_dataset_metadata(name)                 │
+│    93 │                                                                     │
+│    94 │   async def download_dataset_files(                                 │
+│    95 │   │   self,                                                         │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\reg │
+│ istry\client\package.py:37 in _get_dataset_metadata                         │
+│                                                                             │
+│    34 │   @override                                                         │
+│    35 │   async def _get_dataset_metadata(self, name: str) ->               │
+│       DatasetMetadata:                                                      │
+│    36 │   │   ref = PackageReference.parse(name)                            │
+│ >  37 │   │   dataset_version = await dataset_manifest(                     │
+│    38 │   │   │   self._api,                                                │
+│    39 │   │   │   organization=ref.org,                                     │
+│    40 │   │   │   name=ref.short_name,                                      │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\api │
+│ \packages.py:29 in dataset_manifest                                         │
+│                                                                             │
+│   26 │   client: AsyncHarborAPIClient, *, organization: str, name: str,     │
+│      ref: str                                                               │
+│   27 ) -> DatasetVersionManifest | None:                                    │
+│   28 │   try:                                                               │
+│ > 29 │   │   version = await client.packages.get_version_manifest(          │
+│   30 │   │   │   organization_name=organization, name=name, ref=ref         │
+│   31 │   │   )                                                              │
+│   32 │   except ApiError as exc:                                            │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor_cli │
+│ ent\services\async_\utils\to_async.py:18 in async_func                      │
+│                                                                             │
+│   15 │   """                                                                │
+│   16 │                                                                      │
+│   17 │   async def async_func(*args, **kwargs) -> T:                        │
+│ > 18 │   │   return await asyncio.to_thread(sync_func, *args, **kwargs)     │
+│   19 │                                                                      │
+│   20 │   return async_func                                                  │
+│   21                                                                        │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\python\cpython-3.14-windows-x86_64-none\L │
+│ ib\asyncio\threads.py:25 in to_thread                                       │
+│                                                                             │
+│   22 │   loop = events.get_running_loop()                                   │
+│   23 │   ctx = contextvars.copy_context()                                   │
+│   24 │   func_call = functools.partial(ctx.run, func, *args, **kwargs)      │
+│ > 25 │   return await loop.run_in_executor(None, func_call)                 │
+│   26                                                                        │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\python\cpython-3.14-windows-x86_64-none\L │
+│ ib\concurrent\futures\thread.py:86 in run                                   │
+│                                                                             │
+│    83 │   │   │   return                                                    │
+│    84 │   │                                                                 │
+│    85 │   │   try:                                                          │
+│ >  86 │   │   │   result = ctx.run(self.task)                               │
+│    87 │   │   except BaseException as exc:                                  │
+│    88 │   │   │   self.future.set_exception(exc)                            │
+│    89 │   │   │   # Break a reference cycle with the exception 'exc'        │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\python\cpython-3.14-windows-x86_64-none\L │
+│ ib\concurrent\futures\thread.py:73 in run                                   │
+│                                                                             │
+│    70 │                                                                     │
+│    71 │   def run(self, task):                                              │
+│    72 │   │   fn, args, kwargs = task                                       │
+│ >  73 │   │   return fn(*args, **kwargs)                                    │
+│    74                                                                       │
+│    75                                                                       │
+│    76 class _WorkItem:                                                      │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor_cli │
+│ ent\types\utils\cast_models.py:86 in wrapper                                │
+│                                                                             │
+│    83 │   │   │   │   │   input, cls_types[type_name], type_name            │
+│    84 │   │   │   │   )                                                     │
+│    85 │   │                                                                 │
+│ >  86 │   │   return func(self, *new_cls_args, **new_kwargs)                │
+│    87 │                                                                     │
+│    88 │   def _label(type_name, param_name=None, index=None):               │
+│    89 │   │   """                                                           │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor_cli │
+│ ent\packages\client.py:596 in get_version_manifest                          │
+│                                                                             │
+│    593 │   │   │   .set_method("GET")                                       │
+│    594 │   │   )                                                            │
+│    595 │   │                                                                │
+│ >  596 │   │   response, status, content =                                  │
+│        self.send_request(serialized_request)                                │
+│    597 │   │   return (                                                     │
+│    598 │   │   │   None                                                     │
+│    599 │   │   │   if response in (b"", "")                                 │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor_cli │
+│ ent\services\utils\base_service.py:336 in send_request                      │
+│                                                                             │
+│   333 │   │   :return: The response data.                                   │
+│   334 │   │   :rtype: Tuple[Dict, int, str]                                 │
+│   335 │   │   """                                                           │
+│ > 336 │   │   response = self._request_handler.send(request)                │
+│   337 │   │   self._last_response = response                                │
+│   338 │   │   # `media_type`, not the raw header: the generated success     │
+│       branch compares this against the                                      │
+│   339 │   │   # exact media type the spec declared, so a `; charset=utf-8`  │
+│       suffix used to make a response                                        │
+│                                                                             │
+│ C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor_cli │
+│ ent\net\request_chain\request_chain.py:53 in send                           │
+│                                                                             │
+│   50 │   │   │   response, error = self._head.handle(request)               │
+│   51 │   │   │                                                              │
+│   52 │   │   │   if error is not None:                                      │
+│ > 53 │   │   │   │   raise error                                            │
+│   54 │   │   │                                                              │
+│   55 │   │   │   return cast(Response, response)                            │
+│   56 │   │   else:                                                          │
+└─────────────────────────────────────────────────────────────────────────────┘
+ApiConnectionError: Connection to 
+https://api.harborframework.com/functions/v1/api/v1/packages/swe-rebench/swe-re
+bench-leaderboard/versions/latest/manifest failed: [SSL: 
+UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol 
+(_ssl.c:1081)
+job: tuning-F-a2aproject__a2a-python-682_interface
+C:\Users\davej\.local\bin\harbor.EXE run -d swe-rebench/swe-rebench-leaderboard -a terminus-2 -m anthropic/claude-sonnet-5-5 -k 1 -n 1 -o D:\Docs\Tenacious\trp2-week1-routed-harness\jobs --job-name tuning-F-a2aproject__a2a-python-682_interface -y --max-retries 1 --retry-include NetworkConnectionError -i *a2aproject__a2a-python-682_interface
