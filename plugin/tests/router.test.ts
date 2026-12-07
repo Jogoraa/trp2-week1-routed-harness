@@ -315,3 +315,20 @@ test("a failed call does not reset the pinned estimate's warm cache (first Harbo
 	assert.equal(withFailed.calls, 3);
 	assert.equal(withFailed.pinned_estimate.cost_usd, without.pinned_estimate.cost_usd);
 });
+
+test("the judge's answer is read despite a raw newline or a broken string (F-09)", async () => {
+	const nl = '{"tier":"mid","effort":"medium","confidence":0.7,"rationale":"two files,\nordinary fix"}';
+	assert.equal(parseJudge(nl).tier, "mid");
+	assert.equal(parseJudge(nl).confidence, 0.7);
+	const broken = '{"tier":"strong","effort":"high","confidence":0.8,"rationale":"the "parser" breaks}';
+	const b = parseJudge(broken);
+	assert.equal(b.tier, "strong");
+	assert.equal(b.effort, "high");
+	assert.equal(b.confidence, 0.8);
+	assert.throws(() => parseJudge("no answer here"));
+	// A call that answered is billed even when its answer cannot be read.
+	const e = new LlmJudgeEngine(async () => ({ text: "no answer here", costUsd: 0.0003 }), "test");
+	const advice = await e.suggest({ taskText: "x", features: computeFeatures([], { anchorCall: 0, now: 0 }), current: null, reason: "user", level: "session" });
+	assert.equal(advice.confidence, 0);
+	assert.equal(advice.costUsd, 0.0003);
+});

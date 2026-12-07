@@ -37,7 +37,7 @@ import { estimateSwitch } from "./switchcost.ts";
 import { SCHEMA, Tracer, checkEstimate, engineInputsOf, type ActualUsage, type DecisionRecord } from "./trace.ts";
 import { TIERS, initialState, type Choice, type DecisionEngine, type Effort, type Price, type RouterState, type Tier } from "./types.ts";
 
-export const PLUGIN_VERSION = "1.0.0";
+export const PLUGIN_VERSION = "1.0.1";
 // The router appears as a model of this provider so Pi (and Harbor, which forwards the key of
 // the selected model's provider) treat it like any model. Smoke tests on free models set
 // COPPERLINE_VIRTUAL_PROVIDER=openrouter so no Anthropic key is needed.

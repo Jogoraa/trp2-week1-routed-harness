@@ -103,7 +103,12 @@ def main() -> int:
     cmd = [shutil.which("harbor") or "harbor", "run", "-d", DATASETS[a.split],
            "-a", cfg["agent"], "-m", cfg["model"], "-k", str(a.repeats), "-n", str(a.concurrency),
            "-o", str(REPO / "jobs"), "--job-name", job, "-y", "--max-retries", "1",
-           "--retry-include", "NetworkConnectionError"]
+           "--retry-include", "NetworkConnectionError",
+           # Setup only, not the agent's or the verifier's time limits: installing Node and Pi in the
+           # task container took over the default 360 s when several trials downloaded at once on
+           # this connection (8 trials, 2026-12-07 22:11, FAILURES.md N-10). The image build gets
+           # the same headroom; run_batch.py pulls the base image before the build anyway.
+           "--agent-setup-timeout-multiplier", "5", "--environment-build-timeout-multiplier", "2"]
     for t in tasks:
         cmd += ["-i", f"*{t}"]
     if cfg["agent"].startswith("harbor_adapter"):
