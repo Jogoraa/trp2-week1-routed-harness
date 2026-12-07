@@ -3,7 +3,7 @@
 Caused by: **the plugin** (step-down rule and the switch-cost check). Mechanisms:
 - A new model cannot read the old model's cache; the first call after a switch writes the whole
   prefix at the new model's cache-write price: Sonnet 5.5 $2.50/M; Haiku 5.5 above 100K tokens
-  $0.625/M **[doc: Prompt caching prices A; Pi catalog (Bedrock global profiles, same prices)]**.
+  $0.625/M **[doc: Prompt caching prices A; Pi catalog]**.
 - Policy: step down 2 calls after tests pass; a down-switch on a warm cache is allowed if its
   premium pays back within 8 calls; step-ups are not payback-gated (quality first), only
   limited to one switch per 4 calls and 3 per task **[code: plugin/src/policy.ts `decide`;
@@ -22,8 +22,7 @@ Caused by: **the plugin** (step-down rule and the switch-cost check). Mechanisms
   claude-sonnet-5-5 23 calls, claude-haiku-5-5 8 calls · cost $2.37 (cached $0.31, uncached
   $1.52, output $0.54) · cache hit rate 69% · pinned to claude-sonnet-5-5: ~$1.71 [ESTIMATE]`.
 - **Engineer:** "I step away to read the diff while tests run. Maybe the cache times out?"
-- **AWS Health Dashboard, Thu 14:00–14:40:** "Increased latency for Claude Sonnet 5.5 on Amazon
-  Bedrock".
+- **Anthropic status page, Thu 14:00–14:40 Toronto:** "Elevated latency on Claude Sonnet 5.5".
 - **Available on request:** decision records (estimates, rules, actual cached/uncached counts),
   `/route` explanations, receipts, the policy file, the plugin source.
 
@@ -60,15 +59,15 @@ on small repos the same cycle costs cents, which is why only Risk & Fraud sees i
   pattern does not justify removing it before the cause is known.
 - *Hot-editing the policy* (e.g. `min_calls_between_model_switches: 20` or removing step-down)
   without a replay: changes every team's routing on a guess.
-- *Switching to the 1-hour cache lifetime* (Bedrock offers it for Claude 5.5) because "the cache
-  expires": a 1-hour write costs 2× base input instead of 1.25× on Anthropic's price list, so
-  every cache write gets dearer, while the evidence shows the cache was warm
-  **[doc: Prompt caching prices A; Bedrock prompt caching]**.
+- *Switching to the 1-hour cache lifetime* (`PI_CACHE_RETENTION=long`) because "the cache
+  expires". A 1-hour write costs 2× base input instead of 1.25×, so every cache write gets
+  dearer, and the evidence shows the cache was warm
+  **[doc: Prompt caching prices A; Pi Anthropic provider]**.
 
 **Decoys.**
 - *Cache expiry while engineers read diffs* (the 5-minute lifetime is real). Ruled out by the
   cache age at the expensive calls (< 60 s) and by `coldReason`.
-- *The Sonnet 5.5 latency event on Thursday afternoon* (true, on the AWS Health Dashboard). Latency
+- *The Sonnet 5.5 latency event on Thursday afternoon* (true, on Anthropic's status page). Latency
   does not change token prices, and the excess appears all week.
 
 **As a test case for the plugin.** A synthetic session with a 180K prefix where a targeted test

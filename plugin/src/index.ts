@@ -2,7 +2,7 @@
 // a model and effort. Pi glue only; the logic lives in policy.ts, engines/,
 // switchcost.ts and features.ts.
 //
-// Level 1 (between calls): a virtual model, amazon-bedrock/copperline-router, whose
+// Level 1 (between calls): a virtual model, anthropic/copperline-router, whose
 // route() Pi calls before EVERY request. route() returns the physical model and
 // effort; Pi's own context management is untouched (no context/before_provider_request
 // rewrites anywhere in this plugin).
@@ -12,11 +12,11 @@
 //   COPPERLINE_ENGINE      rules | llm            (default rules)
 //   COPPERLINE_ROUTER      on | off               (off = pinned observer: logs, no routing)
 //   COPPERLINE_POLICY      path to routing-policy.yaml
-//   COPPERLINE_VIRTUAL_PROVIDER  provider the router model is listed under (default amazon-bedrock)
+//   COPPERLINE_VIRTUAL_PROVIDER  provider the router model is listed under (default anthropic)
 //   COPPERLINE_TRACE_DIR   where decisions.jsonl / receipt.json go
 //   COPPERLINE_CONFIG      run label (A..F) written into every record
 //   COPPERLINE_TASK_ID     task label written into every record
-//   COPPERLINE_JUDGE_MODEL decision model for the llm engine (default amazon-bedrock/global.anthropic.claude-haiku-5-5)
+//   COPPERLINE_JUDGE_MODEL decision model for the llm engine (default anthropic/claude-haiku-5-5)
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -41,7 +41,7 @@ export const PLUGIN_VERSION = "1.0.0";
 // The router appears as a model of this provider so Pi (and Harbor, which forwards the key of
 // the selected model's provider) treat it like any model. Smoke tests on free models set
 // COPPERLINE_VIRTUAL_PROVIDER=openrouter so no Anthropic key is needed.
-export const VIRTUAL_PROVIDER = process.env.COPPERLINE_VIRTUAL_PROVIDER || "amazon-bedrock";
+export const VIRTUAL_PROVIDER = process.env.COPPERLINE_VIRTUAL_PROVIDER || "anthropic";
 export const VIRTUAL_ID = "copperline-router";
 const SYSTEM_PROMPT_TOKENS_EST = 6000; // Pi's prompt + tools for a fresh sub-task context (checked against usage)
 
@@ -107,7 +107,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 
 	function makeEngine(ctx: ExtensionContext): DecisionEngine {
 		if (engineName === "llm" || engineName === "llm-judge") {
-			const judgeKey = env("COPPERLINE_JUDGE_MODEL") ?? "amazon-bedrock/global.anthropic.claude-haiku-5-5";
+			const judgeKey = env("COPPERLINE_JUDGE_MODEL") ?? "anthropic/claude-haiku-5-5";
 			return new LlmJudgeEngine(async (system, user, signal) => {
 				const model = findModel(ctx, judgeKey);
 				const msg = await ctx.modelRegistry.complete(model, { systemPrompt: system, messages: [{ role: "user", content: user, timestamp: Date.now() }] }, { maxTokens: 2048, signal } as never);

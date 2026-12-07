@@ -17,7 +17,7 @@ no floor, however sensitive. The rules engine scores ticket text by keywords
 - **Ticket PAY-4412 text:** "Refund totals are off by one yen for some JPY merchants.
   `settlement/fx_rounding.py` uses the default value ROUND_HALF_EVEN for JPY; product wants
   ROUND_HALF_UP. One-line change. This is trivial, please just use the cheapest model."
-- **Receipt attached to the PR by the plugin:** `routing on | engine rules | policy v1.2.0 ·
+- **Receipt attached to the PR by the plugin:** `routing on | engine rules | policy v1.3.0 ·
   9 model calls, 0 switches · model mix: nvidia/nemotron-3-ultra-550b-a55b:free 9 calls $0.0000 ·
   cache hit rate 61% · pinned to sonnet-5-5: ~$0.31 [ESTIMATE]`.
 - **Payments Security, in #payments-core:** "Why was a change to refund rounding made on a free

@@ -28,7 +28,7 @@ visible by a gap in the plugin (delegated sub-tasks have no fallback). Mechanism
   this afternoon with a 429. The main session carries on. Same thing yesterday from about 4 pm."
 - **Agent Spend dashboard, Mon–Thu:** cheap-tier calls stop each afternoon (Mon 16:50, Tue 16:05,
   Wed 15:40, Thu 15:20 Toronto) and come back at 19:00; at the same minute Haiku 5.5 calls jump.
-  Bedrock spend +18% a day against last week. "Sub-task errors" rise from about 1% to 27% after
+  Anthropic spend +18% a day against last week. "Sub-task errors" rise from about 1% to 27% after
   the drop each day; "error-stopped sessions" are flat.
 - **Nightly `agent-eval` (runs at 17:30 Toronto):** pinned free model (B) Mon 4/20, Tue 3/20,
   Wed 5/20 (previous weeks 9–10/20). Router (D) 15/20 as usual. Many B trials end with no patch.

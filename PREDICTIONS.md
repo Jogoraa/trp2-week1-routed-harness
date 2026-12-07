@@ -1,13 +1,61 @@
 # Predictions: will each scenario happen in our own runs this week?
 
-Written 2026-12-07 17:25 UTC, before any paid run (no Bedrock key yet). Scored by Brier against
-`FAILURES.md` as committed at the interim deadline (Wednesday 20:00 UTC), so "this week" here
-means our runs up to that moment: smoke runs, the Bedrock check, and Harbor runs of A, B, D and
-E on the 20 tuning tasks (`tasks/TUNING.md`). The held-out runs come later and do not count.
+Scored by Brier against `FAILURES.md` as committed at the interim deadline (Wednesday 20:00
+UTC). "This week" means our runs up to that moment: smoke runs, the cache check, and Harbor runs
+of A, B, D and E on the 20 tuning tasks (`tasks/TUNING.md`). The held-out runs come later and do
+not count.
 
 A scenario **happens** when `FAILURES.md` holds an entry matched to it that meets the test
 below. Each test is checked from decision records, events or provider error text, not from
 judgement.
+
+## Current predictions (revision 1, 2026-12-07 18:05 UTC, before any paid run)
+
+Why a revision: at 17:25 UTC the Claude tiers were on Amazon Bedrock. No AWS account could be
+opened, so at about 18:00 UTC the pool moved to Anthropic's own API (policy 1.3.0). The old
+SCN-05 (Bedrock cross-region cache writes) cannot happen without Bedrock, so it was withdrawn and
+replaced by a new SCN-05 about Anthropic's spend limits. The Anthropic key was in `.env` at
+18:04 UTC; no call to Anthropic had been made yet. The original 17:25 version is kept below,
+unchanged.
+
+| Scenario | Test (what must appear in our traces) | p |
+|---|---|---|
+| SCN-01 floor gap | A routed call on the cheap or mid tier, with no floor applied, in a task whose tool calls or diff touch a path containing `auth`, `token`, `secret`, `password`, `credential`, `crypto`, `key`, `payment`, `billing`, `ledger` or `security` | 0.05 |
+| SCN-02 daily free quota | A call refused by OpenRouter with `free-models-per-day` | 0.99 |
+| SCN-03 unrecorded compaction summaries | A `direct_request` event (a compaction summary) in any of our traces | 0.03 |
+| SCN-04 down-up thrash | In one routed task, a model step-down followed by a model step-up within 6 calls | 0.40 |
+| SCN-05 spend or billing refusal | A call of ours refused by Anthropic for spend or billing: a 429 with `enforced_spend_limit_reached`, a 400 whose message says "specified … API usage limits" or mentions credit, or a 402 `billing_error` | 0.25 |
+
+### Reasons for what changed
+
+**SCN-04 (0.30 → 0.40).** The reasons from 17:25 hold with Anthropic in place of Bedrock: same
+prices, same rules. What changed is the chance of routed runs before Wednesday 20:00 UTC. With
+the key in hand it is about 0.85, up from the 0.6 we gave the Bedrock key. Given the runs, the
+chance stays about 0.5. Note that on Anthropic's API an effort change keeps the cache (Pi marks
+both models as taking per-message effort), but this test counts only **model** switches.
+
+**SCN-05 (new, 0.25).** It needs paid runs (about 0.85) and then a refusal for spend or billing
+(about 0.3 given the runs). Our organisation is new, so it is almost certainly on the Start tier.
+Its $500 monthly cap is far above our planned $40–110, so a tier-cap 429 is unlikely. The likely
+routes are these:
+- The prepaid credit runs out mid-run. The interim runs (A on 20 tasks, D, E, the cache check)
+  could cost $20–60, depending on how much credit was bought.
+- A spend limit set in the Claude Console below our spend is reached.
+- A billing problem with the account.
+
+Each ends a run at once: Pi does not retry the 400 or the 402
+(`docs/evidence/pi-behaviour/retry-classification.md`). We track our spend from receipts and
+plan to stop before the credit runs out, which keeps the number below a half. The very first
+call (the cache check) also counts: if the account has no credit yet, it is refused, and that
+alone makes this scenario happen.
+
+**SCN-01, SCN-02, SCN-03: unchanged.** Their reasons below do not depend on the Claude
+provider.
+
+## Original predictions (2026-12-07 17:25 UTC), kept as written
+
+Written before any paid run (no Bedrock key yet). SCN-05 in this table is the withdrawn Bedrock
+scenario; its row no longer has a scenario file.
 
 | Scenario | Test (what must appear in our traces) | p |
 |---|---|---|
@@ -15,9 +63,9 @@ judgement.
 | SCN-02 daily free quota | A call refused by OpenRouter with `free-models-per-day` | 0.99 |
 | SCN-03 unrecorded compaction summaries | A `direct_request` event (a compaction summary) in any of our traces | 0.03 |
 | SCN-04 down-up thrash | In one routed task, a model step-down followed by a model step-up within 6 calls | 0.30 |
-| SCN-05 cache writes on warm calls | In our Bedrock runs, at least 5% of calls that stayed on the same model less than 60 s after its last call bill a cache write larger than half the prompt | 0.25 |
+| SCN-05 cache writes on warm calls (withdrawn) | In our Bedrock runs, at least 5% of calls that stayed on the same model less than 60 s after its last call bill a cache write larger than half the prompt | 0.25 |
 
-## Reasons
+### Reasons
 
 **SCN-01 (0.05).** The floors match path text, so the scenario needs a task that touches
 sensitive code under a name the list misses. We checked the 20 tuning tasks offline: none of
@@ -40,13 +88,13 @@ steps down 2 calls later, and SWE-rebench repos often have unrelated failing tes
 test run then reports twice in a row, which steps back up. The rule needing 4 calls between
 model switches makes a cycle inside 6 calls rarer.
 
-**SCN-05 (0.25).** Needs Bedrock runs (about 0.65, counting the check script and config A).
-Given the runs, about 0.4: AWS documents extra cache writes from cross-region serving at times of
-high demand, but not how often; our runs are short bursts, and the 5% threshold is low. A
-different failure is also possible and would **not** count here: Pi placing its cache points so
-that little is cached at all (low cache reads, no large writes).
+**SCN-05 (0.25, withdrawn).** Needs Bedrock runs (about 0.65, counting the check script and
+config A). Given the runs, about 0.4: AWS documents extra cache writes from cross-region serving
+at times of high demand, but not how often; our runs are short bursts, and the 5% threshold is
+low. A different failure is also possible and would **not** count here: Pi placing its cache
+points so that little is cached at all (low cache reads, no large writes).
 
-## What would change these numbers
+### What would change these numbers (as written at 17:25)
 
 - The Bedrock key arriving early raises SCN-04 and SCN-05 (more routed calls); arriving after
   Wednesday drops both to about 0.
