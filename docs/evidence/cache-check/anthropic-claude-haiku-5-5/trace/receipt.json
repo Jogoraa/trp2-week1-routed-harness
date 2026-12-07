@@ -1,0 +1,35 @@
+{
+  "config": "cache-check",
+  "task_id": "cache-check",
+  "policy_version": "1.3.0",
+  "engine": "rules",
+  "routing": "off",
+  "calls": 1,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 1,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": 0
+    }
+  ],
+  "cost_usd": 0,
+  "cost_split_usd": {
+    "cached_input": 0,
+    "uncached_input": 0,
+    "output": 0,
+    "engine": 0
+  },
+  "cache_hit_rate": 0,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 8,
+  "wall_clock_s": 2
+}

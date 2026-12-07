@@ -1,0 +1,1 @@
+Call 1 (session): routing was off, so Pi stayed on haiku-5-5 at medium effort. Why: routing is off; Pi is pinned to haiku-5-5 at medium effort [rule routing_off:pinned]. the cache was cold (first call of the task); staying would cost about $0.0008 for this call. Actual: $0.0000, 0 tokens read from cache, 0 not.
