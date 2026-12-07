@@ -24,13 +24,24 @@ Every run writes a `plugin_loaded` event with the plugin, Pi, Node and policy ve
 
 ## Install
 
-Run once on the host, from the repository root:
+Into Pi 1.8.0, one command (inside the container or machine where Pi runs):
 
 ```sh
-npm --prefix plugin ci
+pi install git:github.com/<owner>/<repo>@<frozen tag>
 ```
 
-This installs the plugin's dependencies from `plugin/package-lock.json`: `yaml` 2.8.1, which the plugin loads at run time, and, for the type check and unit tests (`npm --prefix plugin test`), Pi 1.8.0, TypeScript and Node types.
+The repository root is a Pi package (`package.json`, key `pi.extensions` → `plugin/src/index.ts`).
+Pi clones the tag, installs the one runtime dependency (`yaml` 2.8.1), and loads the router in
+every session. Pi supplies its own packages (`@earendil-works/pi-coding-agent`, `typebox`) to the
+extension, so they are peer dependencies only. Checked on 2026-12-07 in the sandbox image, with a
+clone of this repository installed the same way (`npm install --omit=dev --omit=peer`, then
+`pi install <path>`). The plugin loaded with only `yaml` in `node_modules`, and found its policy
+in the package (`plugin_loaded`: plugin 1.0.4, policy 1.4.1). The `git:` form is checked once the
+repository is on GitHub.
+
+For the unit tests and the type check, on the host: `npm --prefix plugin ci`, then
+`npm --prefix plugin test`. This installs `plugin/package-lock.json`: `yaml`, Pi 1.8.0 (types
+only), TypeScript and Node types.
 
 We run Pi only inside Docker containers, never on the host. In Harbor runs nothing else is needed: Harbor's Pi agent installs Pi 1.8.0 in each task container (`npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0`), then `RoutedPi.install()` copies `plugin/src`, `plugin/package.json`, `plugin/node_modules/yaml` and `policy/` to `/opt/copperline-router` and checks the extension file is there (`harbor_adapter/routed_pi.py:71-97`). `RoutedPi.build_cli_flags()` adds `--extension /opt/copperline-router/plugin/src/index.ts` to every Pi command (`routed_pi.py:99-102`).
 
