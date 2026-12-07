@@ -1,0 +1,12 @@
+{"ts":"2026-12-07T12:18:09.626Z","ev":"agent_start","selected":"openrouter/nvidia/nemotron-3.5-lightning:free"}
+{"ts":"2026-12-07T12:18:09.636Z","ev":"turn_start","turn":0,"selected":"openrouter/nvidia/nemotron-3.5-lightning:free"}
+{"ts":"2026-12-07T12:18:09.842Z","ev":"request","payload_model":"nvidia/nemotron-3.5-lightning:free","selected":"openrouter/nvidia/nemotron-3.5-lightning:free"}
+{"ts":"2026-12-07T12:18:12.316Z","ev":"assistant","answered_by":"openrouter/nvidia/nemotron-3.5-lightning:free","stop":"toolUse","usage":{"input":1684,"cacheRead":0,"cacheWrite":0}}
+{"ts":"2026-12-07T12:18:12.462Z","ev":"setModel","hook":"tool_execution_end","tool":"bash","ok":true,"to":"openrouter/nvidia/nemotron-3-ultra-550b-a55b:free","agent_idle":false}
+{"ts":"2026-12-07T12:18:12.498Z","ev":"turn_start","turn":1,"selected":"openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"}
+{"ts":"2026-12-07T12:18:12.510Z","ev":"request","payload_model":"nvidia/nemotron-3-ultra-550b-a55b:free","selected":"openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"}
+{"ts":"2026-12-07T12:18:15.358Z","ev":"assistant","answered_by":"openrouter/nvidia/nemotron-3-ultra-550b-a55b:free","stop":"toolUse","usage":{"input":1727,"cacheRead":0,"cacheWrite":0}}
+{"ts":"2026-12-07T12:18:15.401Z","ev":"turn_start","turn":2,"selected":"openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"}
+{"ts":"2026-12-07T12:18:15.410Z","ev":"request","payload_model":"nvidia/nemotron-3-ultra-550b-a55b:free","selected":"openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"}
+{"ts":"2026-12-07T12:18:17.250Z","ev":"assistant","answered_by":"openrouter/nvidia/nemotron-3-ultra-550b-a55b:free","stop":"stop","usage":{"input":1786,"cacheRead":0,"cacheWrite":0}}
+{"ts":"2026-12-07T12:18:17.280Z","ev":"agent_end"}

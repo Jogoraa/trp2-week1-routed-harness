@@ -119,6 +119,8 @@ export function explainDecision(r: DecisionRecord): string {
 	const chosen = `${short(r.chosen.model)} at ${r.chosen.effort} effort`;
 	const what = r.mode === "pinned"
 		? `routing was off, so Pi stayed on ${chosen}`
+		: !r.previous
+			? `started on ${chosen}`
 		: r.switched_model
 			? `switched from ${r.previous ? short(r.previous.model) : "nothing"} to ${chosen}`
 			: r.changed_effort
@@ -133,5 +135,5 @@ export function explainDecision(r: DecisionRecord): string {
 		money += ".";
 	}
 	const actual = r.actual ? ` Actual: $${r.actual.costUsd.toFixed(4)}, ${r.actual.cacheRead} tokens read from cache, ${r.actual.cacheWrite + r.actual.input} not.` : "";
-	return `Call ${r.call_index} (${r.level}): ${what}. Why: ${r.policy.because} [rule ${r.policy.rule}].${money}${actual}`;
+	return `Call ${r.call_index} (${r.level}${r.reason === "retry" ? ", retry after a failed call" : ""}): ${what}. Why: ${r.policy.because} [rule ${r.policy.rule}].${money}${actual}`;
 }

@@ -1,0 +1,20 @@
+PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+NAME="Debian GNU/Linux"
+ldd (Debian GLIBC 2.36-9+deb12u9) 2.36
+v22.23.5
+npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+
+added 121 packages in 41s
+
+9 packages are looking for funding
+  run `npm fund` for details
+npm notice
+npm notice New major version of npm available! 10.9.9 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+npm exit 0
+1260 verbose cwd /
+1261 verbose os Linux 6.18.33.1-microsoft-standard-WSL2
+1262 verbose node v22.23.5
+1263 verbose npm  v10.9.9

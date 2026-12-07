@@ -1,0 +1,11 @@
+Copperline router receipt - smoke-plain
+  routing on | engine llm | policy v1.0.0-smoke-free
+  10 model calls, 0 sub-tasks, 1 model switches, 0 effort changes
+  model mix:
+    openrouter/nvidia/nemotron-3-ultra-550b-a55b:free    1 calls  $0.0000
+    openrouter/nvidia/nemotron-3.5-lightning:free    9 calls  $0.0000
+  cost: $0.0000  (cached input $0.0000, uncached input $0.0000, output $0.0000, decision engine $0.0000)
+  cache hit rate: 57.4%
+  pinned to openrouter/nvidia/nemotron-3-ultra-550b-a55b:free: ~$0.0000  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 15753 ms | task wall clock 52 s
+  turn routing off: /route off

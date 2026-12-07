@@ -1,0 +1,37 @@
+{
+  "providers": {
+    "minimax": {
+      "models": [
+        {
+          "id": "MiniMax-M4",
+          "name": "MiniMax-M4",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "cost": {
+            "input": 0.8,
+            "output": 3.1,
+            "cacheRead": 0.05,
+            "cacheWrite": 0
+          },
+          "contextWindow": 1000000,
+          "maxTokens": 131072,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh",
+            "max": "max"
+          },
+          "compat": {
+            "forceAdaptiveThinking": true
+          }
+        }
+      ]
+    }
+  }
+}

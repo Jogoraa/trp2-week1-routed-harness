@@ -1,0 +1,2 @@
+2026-12-07T12:49:10.564509+00:00
+C:\Users\davej\.local\bin\harbor.EXE run -d swe-rebench/swe-rebench-leaderboard -a harbor_adapter.routed_pi:RoutedPi -m openrouter/nvidia/nemotron-3-ultra-550b-a55b:free -k 1 -n 1 -o D:\Docs\Tenacious\trp2-week1-routed-harness\jobs --job-name harbor-smoke-S1 -y --max-retries 1 --retry-include NetworkConnectionError -i *holoviz__holoviews-6783 --ak version=1.8.0 --ak max_turns=5 --ae COPPERLINE_ROUTER=off --ae COPPERLINE_CONFIG=S1

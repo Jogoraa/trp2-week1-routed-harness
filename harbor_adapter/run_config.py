@@ -1,0 +1,130 @@
+"""Run one configuration (A-F) through Harbor on a list of tasks.
+
+    python -I harbor_adapter/run_config.py --config D --tasks tasks/tuning.txt --repeats 3
+    python -I harbor_adapter/run_config.py --config A --tasks tasks/tuning.txt --only holoviz__holoviews-6783 --dry-run
+
+Configurations (see README.md):
+  A  Pi pinned to the strongest model (anthropic/claude-sonnet-5-5), default effort; plugin as observer
+  B  Pi pinned to the cheapest model (anthropic/claude-haiku-5-5); plugin as observer
+  C  pi-jev-router - not run (no TypeSafe/Jev credentials), see KNOWN_GAPS.md
+  D  Pi with the router, engine 1 (rules, no LLM)
+  E  Pi with the router, engine 2 (llm-judge on claude-haiku-5-5)
+  F  A's model in Harbor's terminus-2 agent (harness comparison)
+
+Keys are read from .env (git-ignored) and the host environment. Only ANTHROPIC_API_KEY
+and MINIMAX_API_KEY reach the containers; other provider variables are removed from
+the Harbor process environment so they cannot leak into a container.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+PI_VERSION = "1.8.0"
+DATASETS = {
+    "tuning": "swe-rebench/swe-rebench-leaderboard",
+    "heldout": "ibragim-badertdinov/swe-rebench-07-2026",
+}
+
+CONFIGS: dict[str, dict] = {
+    "A": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "anthropic/claude-sonnet-5-5", "env": {"COPPERLINE_ROUTER": "off"}},
+    "B": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "anthropic/claude-haiku-5-5", "env": {"COPPERLINE_ROUTER": "off"}},
+    "D": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "anthropic/copperline-router", "env": {"COPPERLINE_ENGINE": "rules"}},
+    "E": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "anthropic/copperline-router", "env": {"COPPERLINE_ENGINE": "llm"}},
+    "F": {"agent": "terminus-2", "model": "anthropic/claude-sonnet-5-5", "env": {}},
+    # Smoke configs: free OpenRouter models, capped turns. Mechanics checks only, never reported.
+    "S1": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+           "env": {"COPPERLINE_ROUTER": "off"}, "ak": {"max_turns": "5"}, "keys": ("OPENROUTER_API_KEY",)},
+    "S2": {"agent": "harbor_adapter.routed_pi:RoutedPi", "model": "openrouter/copperline-router",
+           "env": {"COPPERLINE_ENGINE": "rules", "COPPERLINE_VIRTUAL_PROVIDER": "openrouter",
+                   "COPPERLINE_POLICY": "/opt/copperline-router/smoke/policy-free.yaml"},
+           "ak": {"max_turns": "5"}, "keys": ("OPENROUTER_API_KEY",)},
+}
+
+STRIP = ("OPENAI_API_KEY", "OPENROUTER_API_KEY", "ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL",
+         "ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL", "CLAUDE_CODE_MESSAGING_TOKEN")
+
+
+def load_dotenv(path: Path) -> dict[str, str]:
+    out: dict[str, str] = {}
+    if not path.exists():
+        return out
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        if v.strip():
+            out[k.strip()] = v.strip()
+    return out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", required=True, choices=sorted(CONFIGS))
+    ap.add_argument("--tasks", required=True, help="file with one task name per line")
+    ap.add_argument("--split", default="tuning", choices=sorted(DATASETS))
+    ap.add_argument("--repeats", type=int, default=1, help="samples per task (harbor -k)")
+    ap.add_argument("--concurrency", type=int, default=1)
+    ap.add_argument("--only", nargs="*", help="subset of task names from the list")
+    ap.add_argument("--job-name", default=None)
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+
+    cfg = CONFIGS[a.config]
+    tasks = [t.strip() for t in (REPO / a.tasks).read_text().splitlines() if t.strip() and not t.startswith("#")]
+    if a.only:
+        tasks = [t for t in tasks if t in set(a.only)]
+    if not tasks:
+        print("no tasks selected", file=sys.stderr)
+        return 2
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    job = a.job_name or f"{a.split}-{a.config}-{stamp}"
+
+    cmd = [shutil.which("harbor") or "harbor", "run", "-d", DATASETS[a.split],
+           "-a", cfg["agent"], "-m", cfg["model"], "-k", str(a.repeats), "-n", str(a.concurrency),
+           "-o", str(REPO / "jobs"), "--job-name", job, "-y", "--max-retries", "1",
+           "--retry-include", "NetworkConnectionError"]
+    for t in tasks:
+        cmd += ["-i", f"*{t}"]
+    if cfg["agent"].startswith("harbor_adapter"):
+        cmd += ["--ak", f"version={PI_VERSION}"]
+        for k, v in cfg.get("ak", {}).items():
+            cmd += ["--ak", f"{k}={v}"]
+        env_items = {**cfg["env"], "COPPERLINE_CONFIG": a.config}
+        for k, v in env_items.items():
+            cmd += ["--ae", f"{k}={v}"]
+
+    keep = set(cfg.get("keys", ()))
+    env = {k: v for k, v in os.environ.items() if k not in STRIP or k in keep}
+    env.update(load_dotenv(REPO / ".env"))
+    env["PYTHONPATH"] = str(REPO) + os.pathsep + env.get("PYTHONPATH", "")
+    env["PYTHONUTF8"] = "1"
+    env["PYTHONIOENCODING"] = "utf-8"
+    missing = [k for k in (cfg.get("keys") or ("ANTHROPIC_API_KEY",)) if not env.get(k)]
+    if a.config in ("D", "E") and not env.get("MINIMAX_API_KEY"):
+        missing.append("MINIMAX_API_KEY")
+
+    print("job:", job)
+    print(" ".join(c if " " not in c else f'"{c}"' for c in cmd))
+    if missing:
+        print(f"missing keys: {', '.join(missing)} (add them to .env)", file=sys.stderr)
+        if not a.dry_run:
+            return 3
+    if a.dry_run:
+        return 0
+    (REPO / "jobs").mkdir(exist_ok=True)
+    with open(REPO / "jobs" / f"{job}.launch.txt", "w", encoding="utf-8") as fh:
+        fh.write(f"{datetime.now(timezone.utc).isoformat()}\n{' '.join(cmd)}\n")
+    return subprocess.call(cmd, env=env, cwd=str(REPO))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

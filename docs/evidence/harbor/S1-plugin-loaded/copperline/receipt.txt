@@ -1,0 +1,10 @@
+Copperline router receipt - holoviz__holoviews-6783
+  routing off | engine rules | policy v1.0.0
+  6 model calls, 0 sub-tasks, 0 model switches, 0 effort changes
+  model mix:
+    openrouter/nvidia/nemotron-3-ultra-550b-a55b:free    6 calls  $0.0000
+  cost: $0.0000  (cached input $0.0000, uncached input $0.0000, output $0.0000, decision engine $0.0000)
+  cache hit rate: 34.3%
+  pinned to anthropic/claude-sonnet-5-5: ~$0.0317  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 25 ms | task wall clock 34 s
+  turn routing off: /route off

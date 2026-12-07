@@ -1,0 +1,35 @@
+{
+  "config": "S1",
+  "task_id": "holoviz__holoviews-6783",
+  "policy_version": "1.0.0",
+  "engine": "rules",
+  "routing": "off",
+  "calls": 6,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "calls": 6,
+      "prompt_tokens": 38333,
+      "output_tokens": 656,
+      "cost_usd": 0
+    }
+  ],
+  "cost_usd": 0,
+  "cost_split_usd": {
+    "cached_input": 0,
+    "uncached_input": 0,
+    "output": 0,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.3431,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.031744,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 25,
+  "wall_clock_s": 34
+}

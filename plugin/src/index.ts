@@ -12,6 +12,7 @@
 //   COPPERLINE_ENGINE      rules | llm            (default rules)
 //   COPPERLINE_ROUTER      on | off               (off = pinned observer: logs, no routing)
 //   COPPERLINE_POLICY      path to routing-policy.yaml
+//   COPPERLINE_VIRTUAL_PROVIDER  provider the router model is listed under (default anthropic)
 //   COPPERLINE_TRACE_DIR   where decisions.jsonl / receipt.json go
 //   COPPERLINE_CONFIG      run label (A..F) written into every record
 //   COPPERLINE_TASK_ID     task label written into every record
@@ -37,7 +38,10 @@ import { SCHEMA, Tracer, checkEstimate, engineInputsOf, type ActualUsage, type D
 import { TIERS, initialState, type Choice, type DecisionEngine, type Effort, type Price, type RouterState, type Tier } from "./types.ts";
 
 export const PLUGIN_VERSION = "1.0.0";
-export const VIRTUAL_PROVIDER = "anthropic";
+// The router appears as a model of this provider so Pi (and Harbor, which forwards the key of
+// the selected model's provider) treat it like any model. Smoke tests on free models set
+// COPPERLINE_VIRTUAL_PROVIDER=openrouter so no Anthropic key is needed.
+export const VIRTUAL_PROVIDER = process.env.COPPERLINE_VIRTUAL_PROVIDER || "anthropic";
 export const VIRTUAL_ID = "copperline-router";
 const SYSTEM_PROMPT_TOKENS_EST = 6000; // Pi's prompt + tools for a fresh sub-task context (checked against usage)
 
