@@ -122,4 +122,33 @@ The replay cannot see quality, so the decision rests on refusals, switches and c
 
 ## 5. Result
 
-Not run yet. See the next commit.
+### Run 1: the 15 trials the prediction was written on (2026-12-07 23:22 UTC)
+
+Output: [eval/replay/candidate-1.5.0-rc1-run1/README-table.md](eval/replay/candidate-1.5.0-rc1-run1/README-table.md).
+
+| | Predicted | Replayed | Held? |
+|---|---|---|---|
+| Trials that change | exactly one, D `swjV6Qr` | one, D `swjV6Qr` (14 others: 0 changes) | yes |
+| First changed decision | call 29, cheap → mid | call 29: recorded cheap/medium `step_down:tests_pass_for_2_calls`, replayed mid/medium `step_down:tests_pass_for_2_calls+avoid_unavailable` | yes |
+| Calls kept on mid | 29 to 32 | 29 to 33 (5 calls taken off cheap) | yes |
+| Refusals avoided | 1 (call 33, 2.3 s) | 1 (2.3 s); the retry at call 33 is not needed | yes |
+| Model switches in that trial | 4 → 2 | 4 → 2 | yes |
+| E trials changed | none | none (90 of 90 decisions as recorded) | yes |
+| Modelled cost of `swjV6Qr` | +$0.001 to +$0.01 | $0.0219 → $0.0264 (+$0.0045) | yes |
+| D's modelled total | under +5% | $0.2279 → $0.2324 (+2.0%) | yes |
+
+What the numbers mean:
+
+- The extra $0.0045 is five calls on Haiku that were free on Nemotron. The largest part is call
+  33, the replacement for the refused call.
+- That call is priced with the recorded retry's 65K-token prompt, against a mid cache that holds
+  only the 37K tokens of the NVIDIA-counted calls 29 to 32. Because the replay prices calls at
+  the recorded provider's token counts (section 1), this overstates the write. With Anthropic's
+  counts for calls 29 to 32, the cache would have held about 58K tokens, and call 33 would have
+  written about 7K tokens rather than 28K.
+- On the other side, the replay prices calls 29 to 32 at NVIDIA's lower counts, which understates
+  them. Both effects are under a cent.
+
+### Run 2: all D and E tuning trials
+
+To be run when the tuning batch ends, against P4 to P6 and the decision rule in section 4.
