@@ -149,6 +149,91 @@ What the numbers mean:
 - On the other side, the replay prices calls 29 to 32 at NVIDIA's lower counts, which understates
   them. Both effects are under a cent.
 
-### Run 2: all D and E tuning trials
+### Run 2: all D and E tuning trials (2026-12-08 07:53 UTC)
 
-To be run when the tuning batch ends, against P4 to P6 and the decision rule in section 4.
+The tuning batch was stopped after 11 of its 20 tasks (KNOWN_GAPS.md). Run 2 therefore covers
+every D and E tuning trial that exists: D 34 and E 33. P4 to P6 were written for "once the tuning
+batch is complete", so they are checked on 11 tasks rather than 20.
+
+**Fidelity first.** The live policy (1.4.1) was replayed over the same 67 trials:
+[eval/replay/fidelity-1.4.1-run2/README-table.md](eval/replay/fidelity-1.4.1-run2/README-table.md).
+
+- It reproduced **820 of 820** decisions (D 415, E 405): tier, effort and rule text.
+- Every recomputed signal matched at all 820 calls.
+- The trials were recorded under plugin 1.0.0 and 1.0.1 (policy 1.4.0) and 1.0.4 (policy 1.4.1).
+- The modelled cost of the recorded path is $2.5212 against $2.4415 paid (3.3% above). This is
+  the same cross-trial cache gap as in run 1.
+
+**Refusals in the runs.** The decision records hold 21 moves caused by a refusal (D 16, E 5). All 21
+are NVIDIA's `429 {"status":429,"title":"Too Many Requests"}` on the cheap tier. They come from 18
+trials (D 14, E 4). The replay counts one more refused reply in Pi's session of D `sejVWc5`
+(22 in total).
+
+**The candidate:**
+[eval/replay/candidate-1.5.0-rc1-run2/README-table.md](eval/replay/candidate-1.5.0-rc1-run2/README-table.md).
+
+| | Predicted | Replayed | Held? |
+|---|---|---|---|
+| P4: only trials with a recorded NVIDIA 429 change | yes | 4 trials change: D `oPbnurV`, `swjV6Qr`, `2xDeP4R`, and E `FhnDKrR`. Each has a recorded 429. | yes |
+| P5: at most half of the trials with a 429 change | at most 9 of 18 | 4 of 18 | yes |
+| P6a: modelled cost of D and E together | rises by less than 2% | $2.5212 → $2.5279 (+0.27%). D +0.73%, E +0.04%. | yes |
+| P6b: refusals avoided | at least the number of changed trials (4) | 3 | **no** |
+
+What changed, in total:
+
+- 15 decisions changed in 4 trials: D 13 and E 2.
+- 15 calls moved off the cheap tier and none moved onto it.
+- 3 refused calls are avoided, which together took 4.3 s.
+- Model switches fell from 37 to 30: D 24 → 19, E 13 → 11.
+- The other 14 trials with a refusal do not change. After the refusal, the router never chose
+  the cheap tier again in those tasks, so the new phrase had nothing to act on. P5 expected this.
+
+**Why P6b failed.** I assumed that every return to a refused tier would be refused again. One was
+not.
+
+- In D careamics `oPbnurV`, the router was refused once, moved up to mid, and stepped back down to
+  cheap at call 10 after the tests passed.
+- Calls 10 and 11 then succeeded on Nemotron.
+- 1.5.0 keeps both calls on Haiku. That saves no refusal and one switch (2 → 1), and costs $0.0004
+  more.
+
+NVIDIA's 429 is a short rate limit, not a daily quota, so the tier can recover within a task.
+Treating it as lasting is therefore sometimes wrong: in 1 of the 4 changed trials here.
+
+The three other changed trials are the pattern the change was made for:
+
+| Trial | First change | Calls kept on mid | Refusal avoided | Switches | Modelled cost |
+|---|---|---|---|---|---|
+| D exstruct `swjV6Qr` | call 29, step-down to cheap | 29 to 33 | call 33 | 4 → 2 | $0.0219 → $0.0264 |
+| D scrapy `2xDeP4R` | call 17, step-down to cheap | 17 to 22 | call 22 | 3 → 1 | $0.0083 → $0.0094 |
+| E moto `FhnDKrR` | call 11, engine lowers to cheap/low | 11 to 12 (replayed at mid/medium) | call 12 | 3 → 1 | $0.0037 → $0.0043 |
+
+These three trials are the three SCN-04 cases that `eval/scenarios.py` finds: a switch down
+followed within 6 calls by a switch back up (FAILURES.md F-12). The flagged pairs are calls 29 and
+33, 17 and 22, and 11 and 12. Under 1.5.0 none of those three round trips happens.
+
+## 6. Decision (2026-12-08 08:01 UTC)
+
+The rule in section 4 has three conditions:
+
+| Condition | Result | Met? |
+|---|---|---|
+| Fidelity stays at 100% on the full tuning set | 820 of 820 decisions and every signal, on all 67 D and E trials that exist (11 of the 20 tasks) | yes |
+| P4 holds | the 4 changed trials all have a recorded NVIDIA 429 | yes |
+| The modelled cost rises by less than 2% | +0.27% | yes |
+
+The rule does not depend on P6b, which failed.
+
+**Policy 1.5.0 is adopted.** It is 1.5.0-rc1 with the candidate header removed. It is live from
+the commit that adds this section. The Best configuration uses it on the held-out list.
+A pins Sonnet and B pins Nemotron, so the change cannot affect either of them.
+
+On the tuning trials, the change avoids 3 refused calls and 7 model switches, and costs $0.0067
+more across 67 trials. In the three trials where it avoids a refusal, the recorded run had reached the no-switch
+limit of 3 switches per task (`swjV6Qr` went to 4, the last one forced by the refusal). From that
+point a step-up for quality would have been blocked. Under 1.5.0 those trials use 2, 1 and 1
+switches.
+
+What the replay cannot show is whether the 15 calls on Haiku instead of Nemotron changed any
+task's outcome. On the held-out list, Best runs alone, not alongside B, so NVIDIA should refuse
+less often. If it does, 1.5.0 will change fewer decisions there than it did in tuning.

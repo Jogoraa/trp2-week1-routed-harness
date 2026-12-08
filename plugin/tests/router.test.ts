@@ -34,7 +34,7 @@ const estimator = (f: SessionFeatures) => (from: Choice | null, to: Choice) => e
 const cheapAdvice = (confidence = 0.99) => ({ engine: "test", tier: "cheap" as const, effort: "low" as const, confidence, rationale: "injected", latencyMs: 0, costUsd: 0 });
 
 test("policy file loads and validates", () => {
-	assert.equal(policy.version, "1.4.1");
+	assert.equal(policy.version, "1.5.0");
 	assert.equal(policy.tiers.cheap.model, "nvidia/nvidia/nemotron-3-ultra-550b-a55b");
 	assert.equal(policy.tiers.strong.model, "anthropic/claude-sonnet-5-5");
 	assert.equal(policy.tiers.mid.model, "anthropic/claude-haiku-5-5");
@@ -246,6 +246,19 @@ test("provider refusal that clears (upstream 429) moves up once but does not ban
 	const d = decide(policy, { reason: "retry", level: "session", previous: { tier: "cheap", effort: "medium" }, advice: null, features: f, state: initialState(), estimate: estimator(f), providerError: err });
 	assert.equal(d.choice.tier, "mid");
 	assert.equal(d.stateUpdate.unavailableTiers, undefined);
+});
+
+test("NVIDIA's rate-limit refusal moves up and avoids the tier for the task (policy 1.5.0); Anthropic's 429 does not ban mid", () => {
+	const f = features({ calls: 3 });
+	const nvidia = `429 {"status":429,"title":"Too Many Requests"}`;
+	const d = decide(policy, { reason: "retry", level: "session", previous: { tier: "cheap", effort: "medium" }, advice: null, features: f, state: initialState(), estimate: estimator(f), providerError: nvidia });
+	assert.equal(d.choice.tier, "mid");
+	assert.equal(d.rule, "provider_error:move_up");
+	assert.deepEqual(d.stateUpdate.unavailableTiers, ["cheap"]);
+	const anthropic = `429 {"type":"error","error":{"type":"rate_limit_error","message":"Number of request tokens has exceeded your per-minute rate limit"}}`;
+	const d2 = decide(policy, { reason: "retry", level: "session", previous: { tier: "mid", effort: "medium" }, advice: null, features: f, state: initialState(), estimate: estimator(f), providerError: anthropic });
+	assert.equal(d2.choice.tier, "strong");
+	assert.equal(d2.stateUpdate.unavailableTiers, undefined);
 });
 
 test("network error on retry stays on the same model (cache and thinking stay valid)", () => {

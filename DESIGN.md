@@ -1,6 +1,6 @@
 # Design
 
-copperline-router 1.0.4, policy 1.4.1, Pi 1.8.0. Code paths without a folder are in `plugin/src/`.
+copperline-router 1.0.4, policy 1.5.0, Pi 1.8.0. Code paths without a folder are in `plugin/src/`.
 
 ## 1. Engines and the policy
 

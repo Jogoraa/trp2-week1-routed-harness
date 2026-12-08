@@ -1,7 +1,7 @@
 # Known gaps
 
 What the plugin, the harness and our evidence do **not** cover, as of 2026-12-07 23:15 UTC (draft; updated
-as runs finish). Plugin 1.0.4, policy 1.4.1. Each gap says what it affects and where it is shown.
+as runs finish). Plugin 1.0.4, policy 1.5.0. Each gap says what it affects and where it is shown.
 
 ## The plugin
 
@@ -18,7 +18,7 @@ as runs finish). Plugin 1.0.4, policy 1.4.1. Each gap says what it affects and w
 | **Token counts differ between providers and the estimate ignores it.** A switch carries the previous provider's prompt size. NVIDIA to Haiku in `runs/tuning-E-a2aproject__a2a-python-682_interface` call 21: 21,389 tokens estimated, 32,743 billed. | Estimates of switches from the free tier to Claude are low by up to about a third. Switches within Anthropic are not affected. | DESIGN §3; `plugin/src/switchcost.ts` header |
 | **After a compaction the prefix size is the pre-compaction one.** The estimate is marked cold (correct), but P is still the last prompt before the summary. | Overstates the cost of the first call after a compaction. No run has compacted. | `plugin/src/features.ts` (`lastPromptTokens`) |
 | **The cost ceiling is soft.** At 80% of $2.50 the router moves to the cheapest tier the floors allow; nothing stops a task at $2.50. Before plugin 1.0.3 the move could be blocked and the judge's spend was not counted (FAILURES.md F-11). | A floored task can exceed the ceiling, as POLICY.md says. No tuning task has come near it. | POLICY.md; `plugin/src/policy.ts` |
-| **Plugin and policy versions changed during the tuning runs.** Plugin 1.0.0 to 1.0.4 and policy 1.4.0 to 1.4.1 (FAILURES.md F-09 to F-11). Every record carries `plugin_version` and `policy_version`. | Tuning results mix versions; the differences matter only for judge parse failures (about 2% of judge calls), switches back to a recently used model, and the ceiling. Held-out runs use one frozen version. | traces/INDEX.md |
+| **Plugin and policy versions changed during the tuning runs.** Plugin 1.0.0 to 1.0.4 and policy 1.4.0 to 1.4.1 (FAILURES.md F-09 to F-11). Policy 1.5.0 was adopted after tuning stopped (REPLAY.md). Every record carries `plugin_version` and `policy_version`. | Tuning results mix versions; the differences matter only for judge parse failures (about 2% of judge calls), switches back to a recently used model, and the ceiling. Held-out runs use one version: plugin 1.0.4 with policy 1.5.0. | traces/INDEX.md |
 
 ## The evaluation
 

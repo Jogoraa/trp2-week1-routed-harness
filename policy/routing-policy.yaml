@@ -22,7 +22,7 @@
 #  change over past decision logs (REPLAY.md) before it goes live.
 # ============================================================================
 
-version: "1.4.1"
+version: "1.5.0"
 effective_date: "2026-12-08"
 
 # ---------------------------------------------------------------------------
@@ -158,11 +158,14 @@ direct_requests_tier: mid
 #    overloaded). Pi retries such a call; asking the same model again would
 #    hit the same wall, so on the retry the router moves the work one tier up.
 #    If the refusal lasts (a daily quota, an empty account), that tier is
-#    avoided for the rest of the task. Floors still apply. Moves made by this
-#    rule are not blocked by the no-switch rules in section 6.
+#    avoided for the rest of the task. From 1.5.0, NVIDIA's rate-limit refusal
+#    ("Too Many Requests") counts as lasting too: in tuning, 3 of the 4 tasks
+#    that went back to the refusing tier were refused again (REPLAY.md).
+#    Floors still apply. Moves made by this rule are not blocked by the
+#    no-switch rules in section 6.
 # ---------------------------------------------------------------------------
 provider_errors:
   # Words in the provider's error that mean "refused", not "network glitch".
   move_up_when: ["429", "rate limit", "rate-limit", "rate limited", "rate-limited", "quota", "overloaded", "insufficient", "credits", "balance", "402"]
   # Words that mean the refusal will not clear within this task.
-  avoid_tier_for_rest_of_task_when: ["per-day", "per day", "free-models-per-day", "daily", "quota", "insufficient", "credits", "balance", "402"]
+  avoid_tier_for_rest_of_task_when: ["per-day", "per day", "free-models-per-day", "daily", "quota", "insufficient", "credits", "balance", "402", '"title":"too many requests"']
