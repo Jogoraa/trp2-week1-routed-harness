@@ -1,13 +1,60 @@
-# secrets
+# ---------------------------------------------------------------------------
+# Secrets: never commit. Keys live only in .env and are passed only into the
+# Docker containers that run Pi (README.md, "Keys").
+# ---------------------------------------------------------------------------
 .env
 .env.*
 !.env.example
-# deps / build
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials.json
+.netrc
+.npmrc
+.pypirc
+
+# ---------------------------------------------------------------------------
+# Local tool and editor state
+# ---------------------------------------------------------------------------
+.claude/settings.local.json
+.impeccable/
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------------------------------------------------------------------------
+# Dependencies and build output (reinstalled by `npm --prefix plugin ci`)
+# ---------------------------------------------------------------------------
 node_modules/
-plugin/node_modules/
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
-# harbor scratch (graded run outputs are copied into runs/ explicitly)
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+coverage/
+# The root package.json is only Pi's package manifest; a lock file made by a
+# local `npm install` there would pin Pi itself (a peer dependency) as well.
+/package-lock.json
+
+# ---------------------------------------------------------------------------
+# Harbor scratch and generated outputs. Graded run outputs are copied into
+# runs/ by harbor_adapter/run_batch.py after a key scan, and committed there.
+# ---------------------------------------------------------------------------
 jobs/
 .harbor/
+/harbor/
+eval/out/
