@@ -3,7 +3,7 @@
 # router ships a release at 12:30; Finance-Ops raises it at 14:00; a follow-up comes at 14:40; the
 # run ends at 16:00.
 id: copperline-haiku-undercount
-version: 1.0.0
+version: 1.0.1
 world: {id: software/copperline-agent-platform, version: 1.1.0}
 title: The invoice counts more Haiku than we do
 clock_origin: "2026-12-09T09:00:00Z"
@@ -44,7 +44,7 @@ personas:
     tone: Precise about numbers, not technical, worried about month-end.
     knowledge_scope: [f-101, f-102, f-103]
     facts:
-      - {id: f-101, text: "Between 11:00 and 14:00 the console counts about 4,300 Haiku requests and Agent Spend about 3,500."}
+      - {id: f-101, text: "Between 11:00 and 14:00 the console counts about 1,080 Haiku requests and Agent Spend about 875."}
       - {id: f-102, text: "Before 11:00 the two agreed within a few requests an hour, as they have every day this month."}
       - {id: f-103, text: "The console's numbers are Anthropic's own; the invoice is built from them. Usage shows up there about half an hour after a call."}
     disclosure:
@@ -213,6 +213,12 @@ evidence:
     title: copperline-router log
     available_from: {t_virtual_ms: 0}
     generator: {name: worker.log, params: {component_id: router, last: 10}}
+  - id: ev-wiki-spend
+    component_id: agent-spend
+    kind: log
+    title: "Developer Tooling wiki: what Agent Spend counts"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: static.lines, params: {lines: ["Agent Spend reads lake.router_receipts: one receipt per routed call (tier, model, tokens, cost, the rule that fired), loaded from router.receipts every hour.", "Finance-Ops reconciles it every month against Anthropic's console and the Usage and Cost API (https://platform.claude.com/docs/en/manage-claude/usage-cost-api).", "Pi compacts long sessions: it summarises older messages in one extra request outside the user's turn (Pi documentation, docs/compaction.md in @earendil-works/pi-coding-agent 1.8.0).", "Costs use Anthropic's list prices per million tokens; cache writes and cache reads are priced apart (https://platform.claude.com/en/docs/build-with-claude/prompt-caching)."], note: "Wiki page, last edited 2026-11-12."}}
 
 actions:
   - id: spend-tile-revert

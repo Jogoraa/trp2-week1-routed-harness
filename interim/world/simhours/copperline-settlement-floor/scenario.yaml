@@ -4,7 +4,7 @@
 # published at 12:20; Payments Core raises it at 13:00; a follow-up comes at 13:40; the run ends
 # at 15:00.
 id: copperline-settlement-floor
-version: 1.0.1
+version: 1.0.2
 world: {id: software/copperline-agent-platform, version: 1.1.0}
 title: Settlement code on the free model
 clock_origin: "2026-12-09T09:00:00Z"
@@ -60,7 +60,7 @@ personas:
       - {text: "Which session made the fix?", about: [session]}
       - {text: "How many refunds were wrong?", about: [refunds]}
     card:
-      background: "Leads Payments Core (34 engineers) for three years: ledger, settlement and refunds."
+      background: "Has led Payments Core (34 engineers) for three years: ledger, settlement and refunds."
       responsibilities: [settlement and refund code, the payments reconciliation jobs]
       saw:
         - {at: "12:30", what: "Reconciliation flagged JPY refunds one yen short; we traced them to this morning's fix."}
@@ -79,7 +79,7 @@ personas:
     tone: Thorough, slightly defensive of the router, answers precisely.
     knowledge_scope: [f-201, f-202, f-203]
     facts:
-      - {id: f-201, text: "Nobody changed the floor list: it still floors payments/settlement/ to strong. The router runs the rules engine, which has no LLM."}
+      - {id: f-201, text: "Nobody changed the floor list: it still floors payments/settlement/ to strong. Floors match the area tag repo-index gives each path, not the path text. The router runs the rules engine, which has no LLM."}
       - id: f-202
         text: >-
           That health line says the router decodes repo-index's path tags with layout v3, the version it
@@ -101,7 +101,7 @@ personas:
       background: Developer Tooling engineer; wrote much of copperline-router and its policy.
       responsibilities: [copperline-router, the routing policy, the router's on-call]
       saw:
-        - {at: "12:40", what: "Keiko's team asked in #agent-platform why a settlement fix was on the free tier."}
+        - {at: "13:00", what: "Keiko asked in #agent-platform why a settlement fix was on the free tier."}
       knows:
         - The router takes the paths a session touched from repo-index and checks them against the floor list.
         - A floor overrides whatever the engine advises.
@@ -112,12 +112,12 @@ personas:
         - {person: ravi, note: "runs repo-index"}
   - id: ravi
     role: platform-engineer
-    display_name: Ravi · Monorepo team
+    display_name: Ravi · Developer Tooling
     tone: Busy with the migration, helpful, protective of the new layout.
     knowledge_scope: [f-301, f-302]
     facts:
       - {id: f-301, text: "Layout v4 went live at 10:05. payments/settlement/ is now settlement/ at the top level; repo-index publishes the rename with v4."}
-      - {id: f-302, text: "Rolling repo-index back to v3 breaks the path tags of every folder we moved this morning, for forty teams, not just settlement."}
+      - {id: f-302, text: "Rolling repo-index back to v3 breaks the path tags of every folder we moved this morning, for every team that owns one, not just settlement."}
     disclosure:
       - {fact_id: f-301, when_asked_about: [layout, moved, move, v4, release]}
       - {fact_id: f-302, when_asked_about: [rollback, revert, back]}
@@ -173,7 +173,7 @@ evidence:
     kind: log
     title: routing-policy.yaml (floors)
     available_from: {t_virtual_ms: 0}
-    generator: {name: static.lines, params: {lines: ["version: 1.3.0", "engine: rules", "floors:", "  strong: [payments/, payments/settlement/, ledger/, auth/, secrets/, crypto/]", "  mid: [migrations/, alembic/]", "# a floor applies once a path appears in the ticket or in any tool call of the session"]}}
+    generator: {name: static.lines, params: {lines: ["version: 1.3.0", "engine: rules", "floors:", "  strong: [payments/, payments/settlement/, ledger/, auth/, secrets/, crypto/]", "  mid: [migrations/, alembic/]", "# floors match the area tag repo-index gives each path a session touches, not the path text"]}}
   - id: ev-router-health
     component_id: router
     kind: log
@@ -210,6 +210,12 @@ evidence:
     title: Anthropic calls
     available_from: {t_virtual_ms: 0}
     generator: {name: api.calls, params: {component_id: anthropic, from_hour: 9, step_min: 30}}
+  - id: ev-wiki-routing
+    component_id: router
+    kind: log
+    title: "Developer Tooling wiki: how copperline-router picks a tier"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: static.lines, params: {lines: ["copperline-router is a Pi extension: it sees each LLM call before Pi sends it and picks the model (Pi Extension API, https://docs.pi.dev/latest/extensions).", "Tiers: cheap = nvidia/nemotron-3-ultra :free through OpenRouter (free-model limits: https://openrouter.ai/docs/api_reference/limits); mid = Claude Haiku 5.5; strong = Claude Sonnet 5.5, both on Anthropic's API.", "Floors: repo-index tags each call with the areas its session touched; a call in a floored area never goes below that floor's tier.", "Layout releases: repo-index writes its tags in the newest monorepo layout. Each reader decodes them with the layout version it was built for, and moves on its next build. The compatibility rules are Avro's (Apache Avro 1.11.1 specification, 'Schema Resolution' and 'Aliases', https://avro.apache.org/docs/1.11.1/specification/)."], note: "Wiki page, last edited 2026-11-20."}}
 
 actions:
   - id: router-reader-v4

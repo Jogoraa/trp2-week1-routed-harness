@@ -52,7 +52,9 @@ docs/evidence/midrun/]**.
   through OpenRouter's free tier, mid = Claude Haiku 5.5, strong = Claude Sonnet 5.5, both on
   Anthropic's own API; efforts low/medium/high. Floors: `payments/ auth/ billing/ ledger/ secrets/ crypto/ credentials` →
   at least strong; `migrations/ alembic/ schema.sql` → at least mid. A floor applies once a path
-  appears in the ticket text or in any tool call of the session. Cost ceiling $2.50 per task.
+  appears in the ticket text or in any tool call of the session; the router matches it through
+  the area tag repo-index gives that path, not the path text (the loaded scenario
+  `copperline-settlement-floor` turns on this). Cost ceiling $2.50 per task.
   Step up after 3 failed commands in a row, 2 failing test runs in a row, 5 edits to one file, or
   10 calls without progress (raise effort before model). Step down 2 calls after tests pass, or
   after 12 quiet calls with progress (lower effort before model). Latency target: 60 s per call.

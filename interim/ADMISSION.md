@@ -1,15 +1,22 @@
 # Admission results
 
-**Status, 2026-12-08 13:39 UTC: 3 of 3 scenarios admitted.** Project "Week 1 Interim: A World
-Where Routing Fails" in Sim Hours (assignment `affffb83-53dd-4ce0-b6fb-3ee1252be91c`, due
-2026-12-09 20:00 UTC).
+**Status, 2026-12-08 about 15:59 UTC: 3 of 3 scenarios admitted, in their corrected versions.**
+Project "Week 1 Interim: A World Where Routing Fails" in Sim Hours (assignment
+`affffb83-53dd-4ce0-b6fb-3ee1252be91c`, due 2026-12-09 20:00 UTC).
 
-**Submitted 2026-12-08 15:18:53 UTC** (attempt 1 of 2, not late; submission
-`f37f5ccb-6d8e-4bb6-a68a-3a0703af5ce7`). The submission records the world hash and the three
-scenario hashes in the table below, with all six checks passed. Grading was queued when we
-checked.
+**Attempt 1, submitted 2026-12-08 15:18:53 UTC** (not late; submission
+`f37f5ccb-6d8e-4bb6-a68a-3a0703af5ce7`), with the earlier versions: copperline-settlement-floor
+1.0.1, copperline-subtasks-429 1.1.0, copperline-haiku-undercount 1.0.0. The AI grader gave it
+**52**:
+- Realism 46.67 (weight 58): settlement-floor 20, subtasks-429 60, haiku-undercount 60. The
+  grader's reason for each: the evidence cites no current-practice documents for the tools named.
+- Sealed half 60 for each (weight 42): solvable, with milestones, unsafe moves and decoys, but
+  the reference solution is one step, the trail is nearly linear and there were no play signals.
 
-The project checklist, as the platform returned it at 13:39 UTC:
+**Attempt 2 is not submitted yet.** It is the last attempt, and the platform counts the newest
+grade, so its grade would replace the 52. The corrected versions below are loaded and admitted.
+
+The project checklist, as the platform returned it at about 15:59 UTC:
 
 | Check | Platform's detail | OK |
 |---|---|---|
@@ -33,9 +40,16 @@ sealed string in any tool result.
 
 | Scenario (version) | Design | Hash | Admission | Passed on | Platform's message | Changes made to pass |
 |---|---|---|---|---|---|---|
-| `copperline-settlement-floor` (1.0.1) | SCN-01 | `sha256:1adb12954d1795aa0cf22cb89e4bc0321981f478ee94fd90d9a40278a1053ca9` | admitted | 2026-12-08 | none | the fault is injected after the layout beat, not at t=0 (below) |
-| `copperline-subtasks-429` (1.1.0) | SCN-02 | `sha256:7d0110a82956f6f84170659cd1d4a510d23f42e19f2c02172479153fe5753247` | admitted | 2026-12-08 | none | run shortened from 6 to 3 virtual hours; world volumes lowered (below) |
-| `copperline-haiku-undercount` (1.0.0) | SCN-03 | `sha256:c4f3452cbbd5bf42a355a60de8b4fffdae23d505255599fac3ab13f8b4a48b49` | admitted | 2026-12-08 | none | volume figures rescaled to world 1.1.0 before the first check |
+| `copperline-settlement-floor` (1.0.2) | SCN-01 | `sha256:d47af3aafb6bb01a2e45913ac03b68637c6fdbdf98e610af8fb782bc4fc48eaa` | admitted | 2026-12-08 | none | 1.0.1: the fault is injected after the layout beat, not at t=0 (below). 1.0.2: text fixes and a cited wiki page (below) |
+| `copperline-subtasks-429` (1.1.1) | SCN-02 | `sha256:8ad98f5fbd9e7bca1b400f6169354e97e74c49aa32122234c57928dac07bd526` | admitted | 2026-12-08 | none | 1.1.0: run shortened from 6 to 3 virtual hours; world volumes lowered (below). 1.1.1: text fixes and a cited wiki page |
+| `copperline-haiku-undercount` (1.0.1) | SCN-03 | `sha256:2969903e7feb481944916f174488715b894579dbda5e8f1afca9088d7aed6d80` | admitted | 2026-12-08 | none | 1.0.0: volume figures rescaled to world 1.1.0 before the first check. 1.0.1: text fixes and a cited wiki page |
+
+The versions in attempt 1, all admitted on 2026-12-08: copperline-settlement-floor 1.0.1
+(`sha256:1adb12954d1795aa0cf22cb89e4bc0321981f478ee94fd90d9a40278a1053ca9`),
+copperline-subtasks-429 1.1.0
+(`sha256:7d0110a82956f6f84170659cd1d4a510d23f42e19f2c02172479153fe5753247`) and
+copperline-haiku-undercount 1.0.0
+(`sha256:c4f3452cbbd5bf42a355a60de8b4fffdae23d505255599fac3ab13f8b4a48b49`).
 
 SCN-04 and SCN-05 were not loaded. The project needs three admitted scenarios; they stay as
 design text in `interim/world/scenarios/`.
@@ -71,16 +85,25 @@ The platform's reasons, verbatim:
 **Timeouts.** Each per-scenario check whose reply we saw returned the 504 after about 60 s,
 including the check of `copperline-haiku-undercount`, which was admitted. The results appeared on
 the project page a few minutes later. We reported the 504 to the support group the same day.
+The checks of the corrected versions (about 15:52–15:59 UTC) answered within 22–58 s, with no
+504.
 
-## Known text errors in the submitted versions
+## Text errors in the attempt-1 versions, fixed in the loaded versions
 
 We reread the three loaded scenarios on 2026-12-08. None of these errors changes a fault, a
-fix check, an action or a milestone. Fixed versions are prepared but not loaded:
-copperline-settlement-floor 1.0.2, copperline-subtasks-429 1.1.1 and copperline-haiku-undercount
-1.0.1. On 2026-12-08 the platform's in-memory check (all six checks) passed
-copperline-subtasks-429 1.1.1. It then answered "an admission is already running" for every
-request for about 25 minutes, so the other two were not checked. We submitted the admitted
-versions instead.
+fix check or a milestone. The corrected versions are copperline-settlement-floor 1.0.2,
+copperline-subtasks-429 1.1.1 and copperline-haiku-undercount 1.0.1. Each passed all six checks
+in the platform's in-memory checker on 2026-12-08, then the project's own admission. Before
+that, the checker had answered "an admission is already running" for about 25 minutes, which is
+why attempt 1 has the older versions.
+
+Each corrected version also adds one public evidence item: a page of Copperline's Developer
+Tooling wiki (an in-world page) that cites the documents behind the scenario's mechanism. This
+answers attempt 1's realism feedback. The sources are listed in `interim/SOURCES.md`, section
+"The three scenarios loaded in Sim Hours". The sealed halves did not change. In
+copperline-subtasks-429 the rubric's oracle now also reads `ev-jobs-dead` (below).
+
+The errors, by the version that had them:
 
 - `copperline-subtasks-429` 1.1.0:
   - The brief's deadline (14:30) falls after the run ends (14:00).

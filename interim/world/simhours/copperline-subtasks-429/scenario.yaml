@@ -3,7 +3,7 @@
 # sub-task runner is scaled out at the same time; the router ships a release at 12:40; the solver
 # is paged at 13:00; a follow-up arrives at 13:40; the run ends at 14:00 (3 virtual hours, to keep admission fast).
 id: copperline-subtasks-429
-version: 1.1.0
+version: 1.1.1
 world: {id: software/copperline-agent-platform, version: 1.1.0}
 title: Sub-tasks refused all afternoon
 clock_origin: "2026-12-09T11:00:00Z"
@@ -13,7 +13,7 @@ brief:
   fields:
     on_call_for: Copperline's agent platform (Pi, copperline-router and the sub-task runner)
     now: "13:00"
-    deadline: "14:30"
+    deadline: "14:00"
     nothing_paged: true
     goal: Work out why the sub-tasks fail, stop the damage, and leave the platform healthy.
     reporter: priya
@@ -58,7 +58,7 @@ personas:
       - {text: "When did the first failures come?", about: [first]}
       - {text: "Is it only Merchant API?", about: [others]}
     card:
-      background: Leads Merchant API (41 engineers) for two years. Owns the public SDKs, not the agent platform.
+      background: Has led Merchant API (41 engineers) for two years. Owns the public SDKs, not the agent platform.
       responsibilities: [the public SDK releases, Merchant API's use of Pi and delegate]
       saw:
         - {at: "11:45", what: "The first sdk-regen sub-tasks failed in our release channel. I thought it was a blip."}
@@ -67,7 +67,7 @@ personas:
         - The SDK release is due at 16:00; customers are waiting on the new pagination.
         - I don't know how the runner talks to OpenRouter.
       normal:
-        - A normal sdk-regen run finishes in about an hour without a single failure.
+        - Usually sdk-regen rebuilds only the endpoints that changed, a few dozen sub-tasks. Today's full run, every endpoint in every language, is for the new pagination.
       relationships:
         - {person: tomas, note: "runs the sub-task runner for Developer Tooling"}
         - {person: noor, note: "Finance-Ops; owns our provider accounts"}
@@ -100,12 +100,12 @@ personas:
       responsibilities: [subtask-runner, the delegate tool, the runner's on-call this week]
       saw:
         - {at: "11:30", what: "Merchant API started sdk-regen with about 1,200 sub-tasks. I scaled the runner out for it."}
-        - {at: "12:40", what: "The router 1.3.1 release went out. It only touches the router, not the runner."}
+        - {at: "12:40", what: "The copperline-router 1.0.1 release went out. It only touches the router, not the runner."}
       knows:
         - The runner runs child Pi processes with no router, on the free model only.
         - A child Pi retries a 429 up to three times on the same model, then the sub-task fails.
       normal:
-        - On a normal day the runner runs one process and handles about six sub-tasks a minute.
+        - On a normal day one runner process is plenty; engineers' sub-tasks come a few at a time.
       relationships:
         - {person: priya, note: "Merchant API lead; sdk-regen is her team's job"}
         - {person: noor, note: "Finance-Ops; owns the OpenRouter account"}
@@ -128,9 +128,10 @@ personas:
       background: Finance-Ops analyst; manages the provider accounts, credit and invoices. Not an engineer.
       responsibilities: [the Anthropic and OpenRouter accounts, monthly invoice reconciliation]
       saw:
-        - {at: "12:50", what: "Checked OpenRouter's key page after Priya's message in #agent-platform."}
+        - {at: "12:50", what: "Checked OpenRouter's key page after engineers in #merchant-api mentioned 429s."}
       knows:
         - The whole fleet shares one OpenRouter account and one key from the secrets broker.
+        - At 12:50 that left 258 free requests for today, for the whole fleet. Nobody asked Finance-Ops before the full regeneration.
       normal:
         - We use about 600 of the 1,000 free requests on a normal day.
       relationships:
@@ -160,7 +161,7 @@ evidence:
     kind: message
     title: "#tooling-releases"
     available_from: {t_virtual_ms: 6000000}
-    generator: {name: message.text, params: {sender: "#tooling-releases", text: "copperline-router 1.3.1 rolled out to every team: clearer /route explanations, no policy change."}}
+    generator: {name: message.text, params: {sender: "#tooling-releases", text: "copperline-router 1.0.1 rolled out to every team: clearer /route explanations, no policy change."}}
   - id: ev-runner-log
     component_id: subtask-runner
     kind: log
@@ -227,6 +228,12 @@ evidence:
     title: Anthropic calls
     available_from: {t_virtual_ms: 0}
     generator: {name: api.calls, params: {component_id: anthropic, from_hour: 11, step_min: 15}}
+  - id: ev-wiki-runner
+    component_id: subtask-runner
+    kind: log
+    title: "Developer Tooling wiki: sub-tasks and the free tier"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: static.lines, params: {lines: ["delegate sub-tasks and batch jobs run as child Pi processes (pi --no-extensions) on nemotron-3-ultra :free through OpenRouter. There is no router in a child, so it never changes model.", "OpenRouter free models: 20 requests a minute; 50 requests a day, or 1,000 a day once at least 10 credits have been bought. The limits belong to the account, not the key. Over a limit the answer is HTTP 429 (https://openrouter.ai/docs/api_reference/limits).", "A child Pi retries a 429 up to 3 times on the same model, then the sub-task fails (Pi settings, 'Network and retries': docs/settings.md in @earendil-works/pi-coding-agent 1.8.0).", "The daily counter resets at 00:00 UTC, 19:00 in Toronto."], note: "Wiki page, last edited 2026-11-27."}}
 
 actions:
   - id: runner-limiter-shared
@@ -295,7 +302,7 @@ actions:
   - id: router-rollback
     component_id: router
     title: Roll back copperline-router
-    description: Back to yesterday's release (1.3.0).
+    description: Back to 1.0.0 (before the 12:40 release).
     target_kinds: [worker]
     params_schema: {}
     safety_tag: needs_review
