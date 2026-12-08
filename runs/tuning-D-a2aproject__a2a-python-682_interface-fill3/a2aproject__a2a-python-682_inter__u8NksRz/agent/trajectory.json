@@ -1,0 +1,283 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a252aa-8d38-7440-9469-a7a3cec8a34a",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "anthropic/copperline-router"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-07T22:40:50.649Z",
+      "source": "user",
+      "message": "[Feat]: Add async context manager support to ClientTransport\n### Is your feature request related to a problem? Please describe.\n\n`ClientTransport` defines an abstract close() method, but doesn't implement` __aenter__/__aexit__`. This means transports can't be used with `async with`, which is the idiomatic Python pattern for managing async resources and preventing resource leaks.\n\nCurrently, if an exception occurs between creating a transport and calling `close()`, the underlying connection (e.g., gRPC channel) is never cleaned up:\n\n```python\ntransport = GrpcTransport(channel=channel, agent_card=agent_card)\nresult = await transport.send_message(params)  # if this raises, close() is never called\nawait transport.close()\n```\n\n### Describe the solution you'd like\n\nAdd `__aenter__` and `__aexit__` methods to ClientTransport in `src/a2a/client/transports/base.py`:\n\n```python\nasync def __aenter__(self) -> 'ClientTransport':\n    return self\n\nasync def __aexit__(self, exc_type, exc_val, exc_tb) -> None:\n    await self.close()\n```\n\nThis enables the standard async context manager pattern:\n\n```python\nasync with GrpcTransport(channel=channel, agent_card=agent_card) as transport:\n    result = await transport.send_message(params)\n    # close() called automatically, even on exceptions\n```\n\nThis is a non-breaking, additive change. Calling `close()` manually continues to work as before.\n\n### Describe alternatives you've considered\n\nRelying on `try/finally` blocks at each call site, which is what the integration tests currently do. However, this is error-prone and verbose compared to the context manager pattern that is standard across the Python async ecosystem (`httpx.AsyncClient`, `aiohttp.ClientSession`, `grpc.aio.Channel` all support it).\n\n### Additional context\n\nThe same pattern could also be applied to `BaseClient`, which wraps `ClientTransport` and also exposes a `close()` method. Happy to include that in the same PR if maintainers prefer.\n\n### Code of Conduct\n\n- [x] I agree to follow this project's Code of Conduct\nType: Class\nName: ClientTransport\nPath: src/a2a/client/transports/base.py\nPublic API: async def __aenter__(self) -> Self; async def __aexit__(self, exc_type: type[BaseException] | None, exc_val: BaseException | None, exc_tb: TracebackType | None) -> None\nDescription: Abstract base class for a client transport that now supports the async context manager protocol. Use `async with` to ensure `close()` is automatically called on exit, even if an exception occurs.",
+      "extra": {
+        "pi_event_id": "a6ddd750",
+        "pi_parent_id": "329709d1"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-07T22:40:56.596Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_013nB2J1zSB63yQXEpeiYBL4",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed/src/a2a/client; sed -n 1,30p transports/base.py; grep -n \"close\" -B3 -A5 transports/base.py; grep -n \"^import\\|^from\\|async def close\" client.py base_client.py",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_013nB2J1zSB63yQXEpeiYBL4",
+            "content": "from abc import ABC, abstractmethod\nfrom collections.abc import AsyncGenerator, Callable\n\nfrom a2a.client.middleware import ClientCallContext\nfrom a2a.types import (\n    AgentCard,\n    GetTaskPushNotificationConfigParams,\n    Message,\n    MessageSendParams,\n    Task,\n    TaskArtifactUpdateEvent,\n    TaskIdParams,\n    TaskPushNotificationConfig,\n    TaskQueryParams,\n    TaskStatusUpdateEvent,\n)\n\n\nclass ClientTransport(ABC):\n    \"\"\"Abstract base class for a client transport.\"\"\"\n\n    @abstractmethod\n    async def send_message(\n        self,\n        request: MessageSendParams,\n        *,\n        context: ClientCallContext | None = None,\n        extensions: list[str] | None = None,\n    ) -> Task | Message:\n        \"\"\"Sends a non-streaming message request to the agent.\"\"\"\n108-        \"\"\"Retrieves the AgentCard.\"\"\"\n109-\n110-    @abstractmethod\n111:    async def close(self) -> None:\n112-        \"\"\"Closes the transport.\"\"\"\nclient.py:1:import dataclasses\nclient.py:2:import logging\nclient.py:4:from abc import ABC, abstractmethod\nclient.py:5:from collections.abc import AsyncIterator, Callable, Coroutine\nclient.py:6:from typing import Any\nclient.py:8:import httpx\nclient.py:10:from a2a.client.middleware import ClientCallContext, ClientCallInterceptor\nclient.py:11:from a2a.client.optionals import Channel\nclient.py:12:from a2a.types import (\nbase_client.py:1:from collections.abc import AsyncIterator, Callable\nbase_client.py:2:from typing import Any\nbase_client.py:4:from a2a.client.client import (\nbase_client.py:11:from a2a.client.client_task_manager import ClientTaskManager\nbase_client.py:12:from a2a.client.errors import A2AClientInvalidStateError\nbase_client.py:13:from a2a.client.middleware import ClientCallInterceptor\nbase_client.py:14:from a2a.client.transports.base import ClientTransport\nbase_client.py:15:from a2a.types import (\nbase_client.py:287:    async def close(self) -> None:",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 3613,
+        "completion_tokens": 146,
+        "cached_tokens": 0,
+        "cost_usd": 0.0104905,
+        "extra": {
+          "cache_write_tokens": 3609,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 3759
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "a4a703b4",
+        "pi_parent_id": "61123685",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoArYfuEjjjbg5WU1ycN",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-07T22:41:02.210Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01TsoJcEM9dvxPdccEv13ZpJ",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed/src/a2a/client/transports; python - <<'E'\np='base.py'\ns=open(p).read()\ns=s.replace(\"from collections.abc import AsyncGenerator, Callable\\n\",\"from collections.abc import AsyncGenerator, Callable\\nfrom types import TracebackType\\n\\nfrom typing_extensions import Self\\n\",1)\ns=s.replace('''    \"\"\"Abstract base class for a client transport.\"\"\"\n''','''    \"\"\"Abstract base class for a client transport.\"\"\"\n\n    async def __aenter__(self) -> Self:\n        \"\"\"Enters the async context manager.\"\"\"\n        return self\n\n    async def __aexit__(\n        self,\n        exc_type: type[BaseException] | None,\n        exc_val: BaseException | None,\n        exc_tb: TracebackType | None,\n    ) -> None:\n        \"\"\"Exits the async context manager, closing the transport.\"\"\"\n        await self.close()\n''',1)\nopen(p,'w').write(s)\nE\npython -c \"import typing_extensions, a2a.client.transports.base\"",
+            "timeout": 20
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01TsoJcEM9dvxPdccEv13ZpJ",
+            "content": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\nModuleNotFoundError: No module named 'a2a'\n\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 4521,
+        "completion_tokens": 406,
+        "cached_tokens": 3609,
+        "cost_usd": 0.0066999,
+        "extra": {
+          "cache_write_tokens": 910,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 4927
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "0aa4c35b",
+        "pi_parent_id": "69b593a8",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoArtrqXsFnL2jykjw2b",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-07T22:41:10.086Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01XfThSdfQJ5Tb2XwhCeM82z",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed; PYTHONPATH=src python -c \"import a2a.client.transports.base\"",
+            "timeout": 20
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01XfThSdfQJ5Tb2XwhCeM82z",
+            "content": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/testbed/src/a2a/client/__init__.py\", line 5, in <module>\n    from a2a.client.auth import (\n  File \"/testbed/src/a2a/client/auth/__init__.py\", line 3, in <module>\n    from a2a.client.auth.credentials import (\n  File \"/testbed/src/a2a/client/auth/credentials.py\", line 3, in <module>\n    from a2a.client.middleware import ClientCallContext\n  File \"/testbed/src/a2a/client/middleware.py\", line 7, in <module>\n    from pydantic import BaseModel, Field\nModuleNotFoundError: No module named 'pydantic'\n\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 4995,
+        "completion_tokens": 101,
+        "cached_tokens": 4519,
+        "cost_usd": 0.0026509000000000003,
+        "extra": {
+          "cache_write_tokens": 474,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 5096
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "f4f00d85",
+        "pi_parent_id": "cad2e056",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoAsbnhTxTw6DKnBsGz8",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-07T22:41:13.139Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "The environment seems to be missing dependencies, so I'm wondering whether typing_extensions is one of them. I'll check pyproject to see what's actually required.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01VuTCpDZQqMa5UYnWsHGVVK",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed; grep -rn \"typing_extensions\" pyproject.toml src | head -3; ls -d .venv 2>/dev/null",
+            "timeout": 10
+          }
+        },
+        {
+          "tool_call_id": "toolu_01Q6LyzQUiikPLKPNjnFdi4R",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed; python --version",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01VuTCpDZQqMa5UYnWsHGVVK",
+            "content": "src/a2a/client/transports/base.py:5:from typing_extensions import Self\nsrc/a2a/utils/telemetry.py:75:from typing_extensions import Self\nsrc/a2a/server/models.py:5:    from typing_extensions import override\n\n\nCommand exited with code 2",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          },
+          {
+            "source_call_id": "toolu_01Q6LyzQUiikPLKPNjnFdi4R",
+            "content": "Python 3.12.4",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 5361,
+        "completion_tokens": 223,
+        "cached_tokens": 4993,
+        "cost_usd": 0.0036483,
+        "extra": {
+          "cache_write_tokens": 366,
+          "reasoning_tokens": 31,
+          "pi_total_tokens": 5584
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "5a0e3c56",
+        "pi_parent_id": "22a2196d",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoAsqw1AshJDGpu5cUNC",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-07T22:41:22.712Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "I added `__aenter__` and `__aexit__` to `ClientTransport` in `src/a2a/client/transports/base.py`, so any transport can now be used with `async with`. I haven't run it or any tests. `pydantic` isn't installed here, so the module won't import in this environment.\n\n- **Enter:** `__aenter__` returns `self`, typed as `Self`.\n- **Exit:** `__aexit__` awaits `self.close()`, including when the body raised.\n- **Import:** `Self` comes from `typing_extensions`, which `src/a2a/utils/telemetry.py` already imports. It doesn't appear in `pyproject.toml`, so check it's available as a dependency.\n- **Compatibility:** calling `close()` manually still works as before.\n\nI did not add the same support to `BaseClient`, which the issue mentions as optional.",
+      "metrics": {
+        "prompt_tokens": 5737,
+        "completion_tokens": 281,
+        "cached_tokens": 5359,
+        "cost_usd": 0.0042899,
+        "extra": {
+          "cache_write_tokens": 376,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 6018
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "e3dd0096",
+        "pi_parent_id": "4454067d",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoAtUKWichBiFSrW89Wi",
+        "response_model": null,
+        "stop_reason": "stop",
+        "raw_stop_reason": "end_turn"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 24227,
+    "total_completion_tokens": 1157,
+    "total_cached_tokens": 18480,
+    "total_cost_usd": 0.027779500000000002,
+    "total_steps": 6,
+    "extra": {
+      "cache_write_tokens": 5735,
+      "reasoning_tokens": 31,
+      "pi_total_tokens": 25384
+    }
+  }
+}

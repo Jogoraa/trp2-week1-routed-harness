@@ -1,0 +1,2 @@
+2026-12-07T20:57:17.825642+00:00
+C:\Users\davej\.local\bin\harbor.EXE run -d swe-rebench/swe-rebench-leaderboard -a terminus-2 -m anthropic/claude-sonnet-5-5 -k 1 -n 1 -o D:\Docs\Tenacious\trp2-week1-routed-harness\jobs --job-name tuning-F-a2aproject__a2a-python-682_interface -y --max-retries 1 --retry-include NetworkConnectionError -i *a2aproject__a2a-python-682_interface

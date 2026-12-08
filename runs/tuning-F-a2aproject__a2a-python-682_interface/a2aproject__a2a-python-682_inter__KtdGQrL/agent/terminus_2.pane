@@ -1,0 +1,337 @@
+asciinema rec --stdin /logs/agent/recording.cast
+[?2004h(testbed) root@cf99d61806a4:/testbed# asciinema rec --stdin /logs/agent/recording.cast
+[?2004l[0;32masciinema: recording asciicast to /logs/agent/recording.cast[0m
+[0;32masciinema: press <ctrl-d> or type "exit" when you're done[0m
+clear
+[?2004h(testbed) root@cf99d61806a4:/testbed# clear
+[?2004l[H[J[3J[?2004h(testbed) root@cf99d61806a4:/testbed# cat src/a2a/client/transports/base.py
+[?2004lfrom abc import ABC, abstractmethod
+from collections.abc import AsyncGenerator, Callable
+
+from a2a.client.middleware import ClientCallContext
+from a2a.types import (
+    AgentCard,
+    GetTaskPushNotificationConfigParams,
+    Message,
+    MessageSendParams,
+    Task,
+    TaskArtifactUpdateEvent,
+    TaskIdParams,
+    TaskPushNotificationConfig,
+    TaskQueryParams,
+    TaskStatusUpdateEvent,
+)
+
+
+class ClientTransport(ABC):
+    """Abstract base class for a client transport."""
+
+    @abstractmethod
+    async def send_message(
+        self,
+        request: MessageSendParams,
+        *,
+        context: ClientCallContext | None = None,
+        extensions: list[str] | None = None,
+    ) -> Task | Message:
+        """Sends a non-streaming message request to the agent."""
+
+    @abstractmethod
+    async def send_message_streaming(
+        self,
+        request: MessageSendParams,
+        *,
+        context: ClientCallContext | None = None,
+        extensions: list[str] | None = None,
+    ) -> AsyncGenerator[
+        Message | Task | TaskStatusUpdateEvent | TaskArtifactUpdateEvent
+    ]:
+        """Sends a streaming message request to the agent and yields responses as they arrive."""
+        return
+        yield
+
+    @abstractmethod
+    async def get_task(
+        self,
+        request: TaskQueryParams,
+        *,
+        context: ClientCallContext | None = None,
+        extensions: list[str] | None = None,
+    ) -> Task:
+        """Retrieves the current state and history of a specific task."""
+
+    @abstractmethod
+    async def cancel_task(
+        self,
+        request: TaskIdParams,
+        *,
+        context: ClientCallContext | None = None,
+        extensions: list[str] | None = None,
+    ) -> Task:
+        """Requests the agent to cancel a specific task."""
+
+    @abstractmethod
+    async def set_task_callback(
+        self,
+        request: TaskPushNotificationConfig,
+        *,
+        context: ClientCallContext | None = None,
+        extensions: list[str] | None = None,
+    ) -> TaskPushNotificationConfig:
+        """Sets or updates the push notification configuration for a specific task."""
+
+    @abstractmethod
+    async def get_task_callback(
+        self,
+        request: GetTaskPushNotificationConfigParams,
+        *,
+        context: ClientCallContext | None = None,
+        extensions: list[str] | None = None,
+    ) -> TaskPushNotificationConfig:
+        """Retrieves the push notification configuration for a specific task."""
+
+    @abstractmethod
+    async def resubscribe(
+        self,
+        request: TaskIdParams,
+        *,
+        context: ClientCallContext | None = None,
+        extensions: list[str] | None = None,
+    ) -> AsyncGenerator[
+        Task | Message | TaskStatusUpdateEvent | TaskArtifactUpdateEvent
+    ]:
+        """Reconnects to get task updates."""
+        return
+        yield
+
+    @abstractmethod
+    async def get_card(
+        self,
+        *,
+        context: ClientCallContext | None = None,
+        extensions: list[str] | None = None,
+        signature_verifier: Callable[[AgentCard], None] | None = None,
+    ) -> AgentCard:
+        """Retrieves the AgentCard."""
+
+    @abstractmethod
+    async def close(self) -> None:
+        """Closes the transport."""
+[?2004h(testbed) root@cf99d61806a4:/testbed# python --version; grep -n 'def close\|^import\|^from\|Self' src/a2a/client/base_client.py
+[?2004lPython 3.12.13
+1:from collections.abc import AsyncIterator, Callable
+2:from typing import Any
+4:from a2a.client.client import (
+11:from a2a.client.client_task_manager import ClientTaskManager
+12:from a2a.client.errors import A2AClientInvalidStateError
+13:from a2a.client.middleware import ClientCallInterceptor
+14:from a2a.client.transports.base import ClientTransport
+15:from a2a.types import (
+287:    async def close(self) -> None:
+[?2004h(testbed) root@cf99d61806a4:/testbed# grep -n 'requires-python' pyproject.toml; grep -rn 'import Self\|typing_extensions' src | head
+[?2004l8:requires-python = ">=3.10"
+src/a2a/utils/telemetry.py:75:from typing_extensions import Self
+src/a2a/server/models.py:5:    from typing_extensions import override
+[?2004h(testbed) root@cf99d61806a4:/testbed# python - <<'EOF'
+[?2004l[?2004h> p='src/a2a/client/transports/base.py'
+[?2004l[?2004h> s=open(p).read()
+[?2004l[?2004h> s=s.replace('from collections.abc import AsyncGenerator, Callable\n','from collections.abc import AsyncGenerator, Callable\nfrom types import TracebackType\n\nfrom typing_extensions import Self\n',1)
+[?2004l[?2004h> s=s.replace('    """Abstract base class for a client transport."""\n','''    """Abstract base class for a client transport."""\n\n    async def __aenter__(self) -> Self:\n        """Enters the async context manager, returning the transport itself."""\n        return self\n\n    async def __aexit__(\n        self,\n        exc_type: type[BaseException] | None,\n        exc_val: BaseException | None,\n        exc_tb: TracebackType | None,\n    ) -> None:\n        """Exits the async context manager, ensuring close() is called."""\n        await self.close()\n''',1)
+[?2004l[?2004h> open(p,'w').write(s)
+[?2004l[?2004h> EOF
+[?2004l[?2004h(testbed) root@cf99d61806a4:/testbed# git diff
+[?2004l[1mdiff --git a/src/a2a/client/transports/base.py b/src/a2a/client/transports/base.py[m
+[1mindex 0c54a28..5bbf89a 100644[m
+[1m--- a/src/a2a/client/transports/base.py[m
+[1m+++ b/src/a2a/client/transports/base.py[m
+[36m@@ -1,5 +1,8 @@[m
+ from abc import ABC, abstractmethod[m
+ from collections.abc import AsyncGenerator, Callable[m
+[32m+[m[32mfrom types import TracebackType[m
+[32m+[m
+[32m+[m[32mfrom typing_extensions import Self[m
+ [m
+ from a2a.client.middleware import ClientCallContext[m
+ from a2a.types import ([m
+[36m@@ -19,6 +22,19 @@[m [mfrom a2a.types import ([m
+ class ClientTransport(ABC):[m
+     """Abstract base class for a client transport."""[m
+ [m
+[32m+[m[32m    async def __aenter__(self) -> Self:[m
+[32m+[m[32m        """Enters the async context manager, returning the transport itself."""[m
+[32m+[m[32m        return self[m
+[32m+[m
+[32m+[m[32m    async def __aexit__([m
+[32m+[m[32m        self,[m
+[32m+[m[32m        exc_type: type[BaseException] | None,[m
+[32m+[m[32m        exc_val: BaseException | None,[m
+[32m+[m[32m        exc_tb: TracebackType | None,[m
+[32m+[m[32m    ) -> None:[m
+[32m+[m[32m        """Exits the async context manager, ensuring close() is called."""[m
+[32m+[m[32m        await self.close()[m
+[32m+[m
+     @abstractmethod[m
+     async def send_message([m
+         self,[m
+
+
+
+
+
+
+[7m--More--[K(END)[27m[K
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[7m--More--[K(END)[27m[K
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[7m--More--[K(END)[27m[K
+[7m--More--[K(END)[27m[K
+
+[7m--More--[K(END)[27m[K
+
+[7m--More--[K(END)[27m[K
+...skipping 1 line
+[?2004h(testbed) root@cf99d61806a4:/testbed# ts.base import ClientTransport
+[?2004lbash: ts.base: command not found
+[?2004h(testbed) root@cf99d61806a4:/testbed# 
+[?2004l[?2004h(testbed) root@cf99d61806a4:/testbed# class T(ClientTransport):
+[?2004lbash: syntax error near unexpected token `('
+[?2004h(testbed) root@cf99d61806a4:/testbed#     closed = False
+[?2004lbash: closed: command not found
+[?2004h(testbed) root@cf99d61806a4:/testbed#     async def close(self):
+[?2004lbash: syntax error near unexpected token `('
+[?2004h(testbed) root@cf99d61806a4:/testbed#         self.closed = True
+[?2004lbash: self.closed: command not found
+[?2004h(testbed) root@cf99d61806a4:/testbed# 
+[?2004l[?2004h(testbed) root@cf99d61806a4:/testbed# T.__abstractmethods__ = frozenset()
+[?2004lbash: syntax error near unexpected token `('
+[?2004h(testbed) root@cf99d61806a4:/testbed# 
+[?2004l[?2004h(testbed) root@cf99d61806a4:/testbed# async def main():
+[?2004lbash: syntax error near unexpected token `('
+[?2004h(testbed) root@cf99d61806a4:/testbed#     t = T()
+[?2004lbash: syntax error near unexpected token `('
+[?2004h(testbed) root@cf99d61806a4:/testbed#     try:
+[?2004lbash: try:: command not found
+[?2004h(testbed) root@cf99d61806a4:/testbed#         async with t as x:
+[?2004lbash: async: command not found
+[?2004h(testbed) root@cf99d61806a4:/testbed#             assert x is t
+[?2004lbash: assert: command not found
+[?2004h(testbed) root@cf99d61806a4:/testbed#             raise ValueError('boom')
+[?2004lbash: syntax error near unexpected token `('
+[?2004h(testbed) root@cf99d61806a4:/testbed#     except ValueError:
+[?2004lbash: except: command not found
+[?2004h(testbed) root@cf99d61806a4:/testbed#         pass
+[?2004lbash: pass: command not found
+[?2004h(testbed) root@cf99d61806a4:/testbed#     print('closed:', t.closed)
+[?2004lbash: syntax error near unexpected token `'closed:','
+[?2004h(testbed) root@cf99d61806a4:/testbed# 
+[?2004l[?2004h(testbed) root@cf99d61806a4:/testbed# asyncio.run(main())
+[?2004lbash: syntax error near unexpected token `main'
+[?2004h(testbed) root@cf99d61806a4:/testbed# EOF
+[?2004lbash: EOF: command not found
+[?2004h(testbed) root@cf99d61806a4:/testbed# clear; cat > /tmp/t.py <<'EOF'
+[?2004l[?2004h> import asyncio
+[?2004l[?2004h> from a2a.client.transports.base import ClientTransport
+[?2004l[?2004h> 
+[?2004l[?2004h> class T(ClientTransport):
+[?2004l[?2004h>     closed = False
+[?2004l[?2004h>     async def close(self):
+[?2004l[?2004h>         self.closed = True
+[?2004l[?2004h> 
+[?2004l[?2004h> T.__abstractmethods__ = frozenset()
+[?2004l[?2004h> 
+[?2004l[?2004h> async def main():
+[?2004l[?2004h>     t = T()
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         async with t as x:
+[?2004l[?2004h>             assert x is t
+[?2004l[?2004h>             raise ValueError('boom')
+[?2004l[?2004h>     except ValueError:
+[?2004l[?2004h>         pass
+[?2004l[?2004h>     print('closed:', t.closed)
+[?2004l[?2004h> 
+[?2004l[?2004h> asyncio.run(main())
+[?2004l[?2004h> EOF
+[?2004l[H[J[3J[?2004h(testbed) root@cf99d61806a4:/testbed# python /tmp/t.py
+[?2004lpython -m pytest tests/client -q -x 2>&1 | tail -5
+closed: True
+[?2004h(testbed) root@cf99d61806a4:/testbed# python -m pytest tests/client -q -x 2>&1 | tail -5
+[?2004l  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+141 passed, 20 warnings in 1.45s
+[?2004h(testbed) root@cf99d61806a4:/testbed# 

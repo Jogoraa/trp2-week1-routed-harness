@@ -1,0 +1,2 @@
+2026-12-07T22:19:42.472251+00:00
+C:\Users\davej\.local\bin\harbor.EXE run -d swe-rebench/swe-rebench-leaderboard -a harbor_adapter.routed_pi:RoutedPi -m anthropic/copperline-router -k 2 -n 2 -o D:\Docs\Tenacious\trp2-week1-routed-harness\jobs --job-name tuning-D-a2aproject__a2a-python-682_interface-fill2 -y --max-retries 1 --retry-include NetworkConnectionError -i *a2aproject__a2a-python-682_interface --ak version=1.8.0 --ae COPPERLINE_ENGINE=rules --ae COPPERLINE_CONFIG=D

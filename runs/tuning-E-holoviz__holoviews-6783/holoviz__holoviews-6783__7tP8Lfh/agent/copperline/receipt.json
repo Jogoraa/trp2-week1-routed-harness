@@ -1,0 +1,43 @@
+{
+  "config": "E",
+  "task_id": "holoviz__holoviews-6783",
+  "policy_version": "1.4.0",
+  "engine": "llm",
+  "routing": "on",
+  "calls": 22,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 2,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 14,
+      "prompt_tokens": 232390,
+      "output_tokens": 6347,
+      "cost_usd": 0.00845
+    },
+    {
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "calls": 8,
+      "prompt_tokens": 115942,
+      "output_tokens": 1324,
+      "cost_usd": 0
+    }
+  ],
+  "cost_usd": 0.010925,
+  "cost_split_usd": {
+    "cached_input": 0.002067,
+    "uncached_input": 0.003209,
+    "output": 0.003173,
+    "engine": 0.002475
+  },
+  "cache_hit_rate": 0.8451,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.187671,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 16050,
+  "wall_clock_s": 359
+}

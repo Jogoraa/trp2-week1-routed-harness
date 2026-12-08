@@ -1,0 +1,272 @@
+Updated 0 paths from a477aa704
+============================= test session starts ==============================
+collecting ... collected 201 items / 70 deselected / 131 selected
+
+holoviews/tests/operation/test_operation.py::OperationTests::test_operation_element PASSED [  0%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_operation_ndlayout PASSED [  1%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_operation_grid PASSED [  2%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_operation_holomap PASSED [  3%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_image_transform PASSED [  3%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_operation_chain PASSED [  4%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_operation_chain_find PASSED [  5%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_operation_chain_find_apply PASSED [  6%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_operation_chain_find_apply_chain PASSED [  6%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_image_threshold PASSED [  7%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_image_gradient PASSED [  8%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours PASSED [  9%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_empty PASSED [  9%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_auto_levels PASSED [ 10%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_no_range PASSED [ 11%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_x_datetime SKIPPED [ 12%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_y_datetime SKIPPED [ 12%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_xy_datetime SKIPPED [ 13%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_z_datetime SKIPPED [ 14%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_qmesh_contours PASSED [ 15%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_qmesh_curvilinear_contours PASSED [ 16%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_qmesh_curvilinear_edges_contours PASSED [ 16%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_filled PASSED [ 17%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_filled_with_hole PASSED [ 18%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_filled_multi_holes PASSED [ 19%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_filled_empty PASSED [ 19%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_filled_auto_levels PASSED [ 20%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_filled_x_datetime PASSED [ 21%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_points_histogram PASSED [ 22%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_dataset_histogram_empty_explicit_bins PASSED [ 22%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_dataset_histogram_groupby_range_shared PASSED [ 23%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_dataset_histogram_groupby_range_separated PASSED [ 24%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_dataset_histogram_groupby_datetime PASSED [ 25%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_dataset_histogram_dask SKIPPED [ 25%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_dataset_cumulative_histogram_dask SKIPPED [ 26%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_dataset_weighted_histogram_dask SKIPPED [ 27%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_dataset_histogram_ibis SKIPPED [ 28%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_dataset_cumulative_histogram_ibis SKIPPED [ 29%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_dataset_histogram_explicit_bins_ibis SKIPPED [ 29%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_points_histogram_bin_range PASSED [ 30%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_points_histogram_explicit_bins PASSED [ 31%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_points_histogram_cumulative PASSED [ 32%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_points_histogram_not_normed PASSED [ 32%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_histogram_operation_datetime PASSED [ 33%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_histogram_operation_datetime64 PASSED [ 34%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_histogram_operation_pd_period PASSED [ 35%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_histogram_categorical PASSED [ 35%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_points_histogram_weighted PASSED [ 36%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_points_histogram_mean_weighted PASSED [ 37%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_histogram_narwhals_pandas PASSED [ 38%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_histogram_narwhals_polars SKIPPED [ 38%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_histogram_narwhals_polars_lazy SKIPPED [ 39%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_histogram_narwhals_polars_lazy_groupby SKIPPED [ 40%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_histogram_dask_array_mpl SKIPPED [ 41%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_curve_pre PASSED [ 41%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_curve_pre_with_values PASSED [ 42%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_datetime_curve_pre PASSED [ 43%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_curve_mid PASSED [ 44%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_curve_mid_with_values PASSED [ 45%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_datetime_curve_mid PASSED [ 45%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_curve_post PASSED [ 46%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_curve_post_with_values PASSED [ 47%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_datetime_curve_post PASSED [ 48%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_pandas_dtype_curve_post[dtype0] PASSED [ 48%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_pandas_dtype_curve_post[int64] PASSED [ 49%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_stack_area_overlay PASSED [ 50%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_stack_area_ndoverlay PASSED [ 51%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_pre_and_postprocess_hooks PASSED [ 51%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_decimate_ordering PASSED [ 52%]
+holoviews/tests/operation/test_operation.py::OperationTests::test_decimate_same_y PASSED [ 53%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_right_only SKIPPED [ 54%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_top_only SKIPPED [ 54%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_both_xz[xz] SKIPPED [ 55%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_both_xz[zx] SKIPPED [ 56%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_point_plot SKIPPED [ 57%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_depth_matches_non_adjoint SKIPPED [ 58%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_adjoned_False_1dim SKIPPED [ 58%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_adjoned_False_2dim SKIPPED [ 59%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_invert_dendrogram[right] SKIPPED [ 60%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_invert_dendrogram[top] SKIPPED [ 61%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_invert_dendrogram[both] SKIPPED [ 61%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_assure_non_adjoined_axis_is_unchanged_points[right] SKIPPED [ 62%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_assure_non_adjoined_axis_is_unchanged_points[top] SKIPPED [ 63%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_assure_non_adjoined_axis_is_unchanged_heatmap SKIPPED [ 64%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_gridded_dataset[right] SKIPPED [ 64%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_gridded_dataset[top] SKIPPED [ 65%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_gridded_dataset[both] SKIPPED [ 66%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_failed_linkage SKIPPED [ 67%]
+holoviews/tests/operation/test_operation.py::TestDendrogramOperation::test_not_primary_main_dim SKIPPED [ 67%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestCallbacks::test_stream_callback PASSED [ 68%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestCallbacks::test_point_stream_callback_clip PASSED [ 69%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestCallbacks::test_stream_callback_on_clone PASSED [ 70%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestCallbacks::test_stream_callback_on_unlinked_clone PASSED [ 70%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestCallbacks::test_stream_callback_with_ids PASSED [ 71%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestCallbacks::test_stream_callback_single_call PASSED [ 72%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestCallbacks::test_callback_cleanup PASSED [ 73%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestCallbacks::test_selection1d_syncs_to_selected PASSED [ 74%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestResetCallback::test_reset_callback PASSED [ 74%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestPointerCallbacks::test_pointer_x_datetime_out_of_bounds PASSED [ 75%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestPointerCallbacks::test_tap_datetime_out_of_bounds PASSED [ 76%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_point_draw_callback PASSED [ 77%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_point_draw_callback_initialized_server PASSED [ 77%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_point_draw_callback_with_vdims_initialization PASSED [ 78%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_point_draw_callback_with_vdims PASSED [ 79%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_poly_draw_callback PASSED [ 80%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_poly_draw_callback_initialized_server PASSED [ 80%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_poly_draw_callback_with_vdims PASSED [ 81%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_poly_draw_callback_with_vdims_no_color_index PASSED [ 82%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_box_edit_callback PASSED [ 83%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_box_edit_callback_legacy PASSED [ 83%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_box_edit_callback_initialized_server PASSED [ 84%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_poly_edit_callback PASSED [ 85%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_poly_edit_callback_initialized_server PASSED [ 86%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_poly_edit_shared_callback PASSED [ 87%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_point_draw_shared_datasource_callback PASSED [ 87%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_server_callback_resolve_attr_spec_range1d_start PASSED [ 88%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_server_callback_resolve_attr_spec_range1d_end PASSED [ 89%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_server_callback_resolve_attr_spec_source_selected PASSED [ 90%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_server_callback_resolve_attr_spec_tap_event PASSED [ 90%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_selection1d_resolves PASSED [ 91%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_selection1d_resolves_table PASSED [ 92%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_plotsize_resolves PASSED [ 93%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_cds_resolves PASSED [ 93%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_rangexy_datetime PASSED [ 94%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_rangexy_framewise_reset SKIPPED [ 95%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_rangexy_framewise_not_reset_if_triggering PASSED [ 96%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::test_msg_with_base64_array PASSED [ 96%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::test_msg_with_polyedit_polyline PASSED [ 97%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::test_rangexy_multi_yaxes PASSED [ 98%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::test_rangexy_subcoordinate_y PASSED [ 99%]
+holoviews/tests/plotting/bokeh/test_callbacks.py::test_rangexy_subcoordinate_y_dynamic PASSED [100%]
+
+==================================== PASSES ====================================
+_____________ OperationTests.test_image_contours_filled_x_datetime _____________
+----------------------------- Captured stderr call -----------------------------
+WARNING:param.Image03662: Image dimension x is  not evenly sampled to relative tolerance of 0.001. Please use the QuadMesh element for irregularly sampled data or set a higher tolerance on hv.config.image_rtol or the rtol parameter in the Image constructor.
+------------------------------ Captured log call -------------------------------
+WARNING  param.Image03662:parameterized.py:4080 Image dimension x is  not evenly sampled to relative tolerance of 0.001. Please use the QuadMesh element for irregularly sampled data or set a higher tolerance on hv.config.image_rtol or the rtol parameter in the Image constructor.
+=========================== short test summary info ============================
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_operation_element
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_operation_ndlayout
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_operation_grid
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_operation_holomap
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_image_transform
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_operation_chain
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_operation_chain_find
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_operation_chain_find_apply
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_operation_chain_find_apply_chain
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_image_threshold
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_image_gradient
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_empty
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_auto_levels
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_no_range
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_qmesh_contours
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_qmesh_curvilinear_contours
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_qmesh_curvilinear_edges_contours
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_filled
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_filled_with_hole
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_filled_multi_holes
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_filled_empty
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_filled_auto_levels
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_image_contours_filled_x_datetime
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_points_histogram
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_dataset_histogram_empty_explicit_bins
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_dataset_histogram_groupby_range_shared
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_dataset_histogram_groupby_range_separated
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_dataset_histogram_groupby_datetime
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_points_histogram_bin_range
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_points_histogram_explicit_bins
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_points_histogram_cumulative
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_points_histogram_not_normed
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_histogram_operation_datetime
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_histogram_operation_datetime64
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_histogram_operation_pd_period
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_histogram_categorical
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_points_histogram_weighted
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_points_histogram_mean_weighted
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_histogram_narwhals_pandas
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_curve_pre
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_curve_pre_with_values
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_datetime_curve_pre
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_curve_mid
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_curve_mid_with_values
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_datetime_curve_mid
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_curve_post
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_curve_post_with_values
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_datetime_curve_post
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_pandas_dtype_curve_post[dtype0]
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_interpolate_pandas_dtype_curve_post[int64]
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_stack_area_overlay
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_stack_area_ndoverlay
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_pre_and_postprocess_hooks
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_decimate_ordering
+PASSED holoviews/tests/operation/test_operation.py::OperationTests::test_decimate_same_y
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestCallbacks::test_stream_callback
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestCallbacks::test_point_stream_callback_clip
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestCallbacks::test_stream_callback_on_clone
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestCallbacks::test_stream_callback_on_unlinked_clone
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestCallbacks::test_stream_callback_with_ids
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestCallbacks::test_stream_callback_single_call
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestCallbacks::test_callback_cleanup
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestCallbacks::test_selection1d_syncs_to_selected
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestResetCallback::test_reset_callback
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestPointerCallbacks::test_pointer_x_datetime_out_of_bounds
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestPointerCallbacks::test_tap_datetime_out_of_bounds
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_point_draw_callback
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_point_draw_callback_initialized_server
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_point_draw_callback_with_vdims_initialization
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_point_draw_callback_with_vdims
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_poly_draw_callback
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_poly_draw_callback_initialized_server
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_poly_draw_callback_with_vdims
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_poly_draw_callback_with_vdims_no_color_index
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_box_edit_callback
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_box_edit_callback_legacy
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_box_edit_callback_initialized_server
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_poly_edit_callback
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_poly_edit_callback_initialized_server
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_poly_edit_shared_callback
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestEditToolCallbacks::test_point_draw_shared_datasource_callback
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_server_callback_resolve_attr_spec_range1d_start
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_server_callback_resolve_attr_spec_range1d_end
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_server_callback_resolve_attr_spec_source_selected
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_server_callback_resolve_attr_spec_tap_event
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_selection1d_resolves
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_selection1d_resolves_table
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_plotsize_resolves
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_cds_resolves
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_rangexy_datetime
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::TestServerCallbacks::test_rangexy_framewise_not_reset_if_triggering
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::test_msg_with_base64_array
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::test_msg_with_polyedit_polyline
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::test_rangexy_multi_yaxes
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::test_rangexy_subcoordinate_y
+PASSED holoviews/tests/plotting/bokeh/test_callbacks.py::test_rangexy_subcoordinate_y_dynamic
+SKIPPED [1] holoviews/tests/operation/test_operation.py:174: matplotlib is not installed
+SKIPPED [1] holoviews/tests/operation/test_operation.py:198: matplotlib is not installed
+SKIPPED [1] holoviews/tests/operation/test_operation.py:223: matplotlib is not installed
+SKIPPED [1] holoviews/tests/operation/test_operation.py:254: matplotlib is not installed
+SKIPPED [1] holoviews/tests/operation/test_operation.py:426: dask.array is not installed
+SKIPPED [1] holoviews/tests/operation/test_operation.py:438: dask.array is not installed
+SKIPPED [1] holoviews/tests/operation/test_operation.py:450: dask.array is not installed
+SKIPPED [1] holoviews/tests/operation/test_operation.py:463: ibis is not installed
+SKIPPED [1] holoviews/tests/operation/test_operation.py:475: ibis is not installed
+SKIPPED [1] holoviews/tests/operation/test_operation.py:487: ibis is not installed
+SKIPPED [1] holoviews/tests/operation/test_operation.py:642: could not import 'polars': No module named 'polars'
+SKIPPED [1] holoviews/tests/operation/test_operation.py:652: could not import 'polars': No module named 'polars'
+SKIPPED [1] holoviews/tests/operation/test_operation.py:662: could not import 'polars': No module named 'polars'
+SKIPPED [1] holoviews/tests/operation/test_operation.py:673: could not import 'matplotlib': No module named 'matplotlib'
+SKIPPED [1] holoviews/tests/operation/test_operation.py:883: could not import 'scipy': No module named 'scipy'
+SKIPPED [1] holoviews/tests/operation/test_operation.py:892: could not import 'scipy': No module named 'scipy'
+SKIPPED [2] holoviews/tests/operation/test_operation.py:901: could not import 'scipy': No module named 'scipy'
+SKIPPED [1] holoviews/tests/operation/test_operation.py:912: could not import 'scipy': No module named 'scipy'
+SKIPPED [1] holoviews/tests/operation/test_operation.py:918: could not import 'scipy': No module named 'scipy'
+SKIPPED [1] holoviews/tests/operation/test_operation.py:940: could not import 'scipy': No module named 'scipy'
+SKIPPED [1] holoviews/tests/operation/test_operation.py:946: could not import 'scipy': No module named 'scipy'
+SKIPPED [3] holoviews/tests/operation/test_operation.py:955: could not import 'scipy': No module named 'scipy'
+SKIPPED [2] holoviews/tests/operation/test_operation.py:979: could not import 'scipy': No module named 'scipy'
+SKIPPED [1] holoviews/tests/operation/test_operation.py:994: could not import 'scipy': No module named 'scipy'
+SKIPPED [3] holoviews/tests/operation/test_operation.py:1005: could not import 'scipy': No module named 'scipy'
+SKIPPED [1] holoviews/tests/operation/test_operation.py:1027: could not import 'scipy': No module named 'scipy'
+SKIPPED [1] holoviews/tests/operation/test_operation.py:1035: could not import 'scipy': No module named 'scipy'
+SKIPPED [1] holoviews/tests/plotting/bokeh/test_callbacks.py:441: The fix for this was reverted, see #4396
+================ 97 passed, 34 skipped, 70 deselected in 9.14s =================
+Updated 1 path from a477aa704
+SWE-rebench results:
+PASSED

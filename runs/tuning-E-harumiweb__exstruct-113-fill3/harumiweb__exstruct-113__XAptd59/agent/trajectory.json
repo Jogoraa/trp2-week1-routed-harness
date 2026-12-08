@@ -1,0 +1,788 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a252aa-bec4-744f-8ac0-2362464dbf09",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "anthropic/copperline-router"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-07T22:41:07.939Z",
+      "source": "user",
+      "message": "Package import optimization: lighten exstruct.__init__ and introduce lazy exports\n### Before submitting\n\n- [x] I understand that this project is maintained in spare time and that not all issues may result in changes.\n\n### Description\n\n### Summary\n\n`exstruct/__init__.py` currently re-exports multiple public APIs for convenience.\nHowever, this also makes `import exstruct` relatively heavy, and in the CLI path it contributes to early loading of transitive dependencies through imports such as `from exstruct import process_excel`.\n\nTo reduce package import overhead, we should **lighten `exstruct/__init__.py` and introduce lazy exports for public APIs**.\n\n### Problem\n\nHeavy imports in `__init__.py` cause several issues:\n\n* `import exstruct` itself becomes slower\n* the CLI pays broad import cost just to access `process_excel`\n* convenience re-exports negatively impact startup performance\n* Python API consumers also pay unnecessary initial import cost\n\nThis becomes especially costly when imports eventually pull in dependencies such as `pandas`, `numpy`, `xlwings`, or rendering-related modules.\n\n### Proposal\n\nAdopt one of the following approaches, or a combination of them:\n\n#### Option 1: Wrapper-function exports\n\nExpose public functions such as `process_excel` via thin wrappers in `__init__.py`, and import the real implementation inside the wrapper body.\n\n#### Option 2: PEP 562 lazy exports\n\nUse module-level `__getattr__` so symbols are imported only when accessed.\n\n#### Option 3: Reduce re-export surface\n\nKeep `__init__.py` minimal and require heavier APIs to be imported from submodules directly.\n\n### Expected benefits\n\n* Faster `import exstruct`\n* Lower startup cost for CLI code paths that currently rely on `from exstruct import process_excel`\n* Clearer package boundaries\n* Better import-time performance for Python API consumers\n\n### Scope\n\nPotential files:\n\n* `src/exstruct/__init__.py`\n* possibly `src/exstruct/engine.py`\n* possibly related render/core import-path cleanup\n\n### Acceptance criteria\n\n* `import exstruct` shows measurable improvement in import time\n* Public API compatibility is preserved as much as possible\n* CLI startup cost related to importing `process_excel` is reduced\n* Type-checking and documentation tooling remain usable with acceptable impact\n\n### Notes\n\nThis change benefits not only the CLI but also Python API users, so it has broader architectural value.\nHowever, because it touches the public package surface, it should be handled a bit more carefully than A/B.\n\n\n### Minimal example (optional)\n\n_No response_\n\n### Additional notes (optional)\n\n_No response_",
+      "extra": {
+        "pi_event_id": "b9581c8d",
+        "pi_parent_id": "4f8f8495"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-07T22:41:14.051Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "I'll start by checking the repo, and I'm keeping in mind that AGENTS.md wants plan mode for tasks with three or more steps. I'll stay concise while I look.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01XrZfNeoYxTQhKiF4v5e5kQ",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && cat src/exstruct/__init__.py && ls src/exstruct && git status --short && grep -rn \"from exstruct import\\|import exstruct\" src tests | head -50",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01XrZfNeoYxTQhKiF4v5e5kQ",
+            "content": "\"\"\"Public ExStruct package exports and convenience APIs.\"\"\"\n\nfrom __future__ import annotations\n\nfrom collections.abc import Callable\nimport logging\nfrom pathlib import Path\nfrom typing import TYPE_CHECKING, Literal, TextIO\n\nif TYPE_CHECKING:\n    from .core.cells import set_table_detection_params\n    from .core.integrate import extract_workbook\n    from .engine import (\n        ColorsOptions,\n        DestinationOptions,\n        ExStructEngine,\n        FilterOptions,\n        FormatOptions,\n        OutputOptions,\n        StructOptions,\n    )\n    from .errors import (\n        ConfigError,\n        ExstructError,\n        MissingDependencyError,\n        PrintAreaError,\n        RenderError,\n        SerializationError,\n    )\n    from .io import serialize_workbook\n    from .models import (\n        CellRow,\n        Chart,\n        ChartSeries,\n        PrintArea,\n        PrintAreaView,\n        Shape,\n        SheetData,\n        WorkbookData,\n        col_index_to_alpha,\n        convert_row_keys_to_alpha,\n        convert_sheet_keys_to_alpha,\n        convert_workbook_keys_to_alpha,\n    )\n    from .render import export_pdf, export_sheet_images\n\nlogger = logging.getLogger(__name__)\n\n__all__ = [\n    \"extract\",\n    \"export\",\n    \"export_sheets\",\n    \"export_sheets_as\",\n    \"export_print_areas_as\",\n    \"export_auto_page_breaks\",\n    \"export_pdf\",\n    \"export_sheet_images\",\n    \"ExstructError\",\n    \"ConfigError\",\n    \"MissingDependencyError\",\n    \"RenderError\",\n    \"SerializationError\",\n    \"PrintAreaError\",\n    \"process_excel\",\n    \"ExtractionMode\",\n    \"CellRow\",\n    \"Shape\",\n    \"ChartSeries\",\n    \"Chart\",\n    \"SheetData\",\n    \"WorkbookData\",\n    \"PrintArea\",\n    \"PrintAreaView\",\n    \"set_table_detection_params\",\n    \"extract_workbook\",\n    \"ExStructEngine\",\n    \"StructOptions\",\n    \"OutputOptions\",\n    \"FilterOptions\",\n    \"FormatOptions\",\n    \"DestinationOptions\",\n    \"ColorsOptions\",\n    \"serialize_workbook\",\n    \"export_auto_page_breaks\",\n    \"col_index_to_alpha\",\n    \"convert_row_keys_to_alpha\",\n    \"convert_sheet_keys_to_alpha\",\n    \"convert_workbook_keys_to_alpha\",\n]\n\n\nExtractionMode = Literal[\"light\", \"libreoffice\", \"standard\", \"verbose\"]\n\nLazyExportLoader = Callable[[], object]\n\n\ndef _load_engine_attr(name: str) -> object:\n    from . import engine as engine_module\n\n    return getattr(engine_module, name)\n\n\ndef _load_error_attr(name: str) -> object:\n    from . import errors as errors_module\n\n    return getattr(errors_module, name)\n\n\ndef _load_model_attr(name: str) -> object:\n    from . import models as models_module\n\n    return getattr(models_module, name)\n\n\ndef _load_render_attr(name: str) -> object:\n    from . import render as render_module\n\n    return getattr(render_module, name)\n\n\ndef _load_io_attr(name: str) -> object:\n    from . import io as io_module\n\n    return getattr(io_module, name)\n\n\ndef _load_core_cells_attr(name: str) -> object:\n    from .core import cells as cells_module\n\n    return getattr(cells_module, name)\n\n\ndef _load_core_integrate_attr(name: str) -> object:\n    from .core import integrate as integrate_module\n\n    return getattr(integrate_module, name)\n\n\n_LAZY_EXPORTS: dict[str, LazyExportLoader] = {\n    \"ColorsOptions\": lambda: _load_engine_attr(\"ColorsOptions\"),\n    \"ConfigError\": lambda: _load_error_attr(\"ConfigError\"),\n    \"DestinationOptions\": lambda: _load_engine_attr(\"DestinationOptions\"),\n    \"ExStructEngine\": lambda: _load_engine_attr(\"ExStructEngine\"),\n    \"ExstructError\": lambda: _load_error_attr(\"ExstructError\"),\n    \"FilterOptions\": lambda: _load_engine_attr(\"FilterOptions\"),\n    \"FormatOptions\": lambda: _load_engine_attr(\"FormatOptions\"),\n    \"MissingDependencyError\": lambda: _load_error_attr(\"MissingDependencyError\"),\n    \"OutputOptions\": lambda: _load_engine_attr(\"OutputOptions\"),\n    \"PrintArea\": lambda: _load_model_attr(\"PrintArea\"),\n    \"PrintAreaError\": lambda: _load_error_attr(\"PrintAreaError\"),\n    \"PrintAreaView\": lambda: _load_model_attr(\"PrintAreaView\"),\n    \"RenderError\": lambda: _load_error_attr(\"RenderError\"),\n    \"SerializationError\": lambda: _load_error_attr(\"SerializationError\"),\n    \"StructOptions\": lambda: _load_engine_attr(\"StructOptions\"),\n    \"WorkbookData\": lambda: _load_model_attr(\"WorkbookData\"),\n    \"CellRow\": lambda: _load_model_attr(\"CellRow\"),\n    \"Chart\": lambda: _load_model_attr(\"Chart\"),\n    \"ChartSeries\": lambda: _load_model_attr(\"ChartSeries\"),\n    \"Shape\": lambda: _load_model_attr(\"Shape\"),\n    \"SheetData\": lambda: _load_model_attr(\"SheetData\"),\n    \"col_index_to_alpha\": lambda: _load_model_attr(\"col_index_to_alpha\"),\n    \"convert_row_keys_to_alpha\": lambda: _load_model_attr(\"convert_row_keys_to_alpha\"),\n    \"convert_sheet_keys_to_alpha\": lambda: _load_model_attr(\n        \"convert_sheet_keys_to_alpha\"\n    ),\n    \"convert_workbook_keys_to_alpha\": lambda: _load_model_attr(\n        \"convert_workbook_keys_to_alpha\"\n    ),\n    \"export_pdf\": lambda: _load_render_attr(\"export_pdf\"),\n    \"export_sheet_images\": lambda: _load_render_attr(\"export_sheet_images\"),\n    \"extract_workbook\": lambda: _load_core_integrate_attr(\"extract_workbook\"),\n    \"serialize_workbook\": lambda: _load_io_attr(\"serialize_workbook\"),\n    \"set_table_detection_params\": lambda: _load_core_cells_attr(\n        \"set_table_detection_params\"\n    ),\n}\n\n\ndef _resolve_lazy_export(name: str) -> object:\n    value = _LAZY_EXPORTS[name]()\n    globals()[name] = value\n    return value\n\n\ndef _lazy_type(name: str) -> object:\n    return _resolve_lazy_export(name)\n\n\ndef __getattr__(name: str) -> object:\n    if name not in _LAZY_EXPORTS:\n        raise AttributeError(f\"module {__name__!r} has no attribute {name!r}\")\n    return _resolve_lazy_export(name)\n\n\ndef __dir__() -> list[str]:\n    return sorted(set(globals()) | set(__all__))\n\n\ndef extract(\n    file_path: str | Path, mode: ExtractionMode = \"standard\", *, alpha_col: bool = False\n) -> WorkbookData:\n    \"\"\"\n    Extracts an Excel workbook into a WorkbookData structure.\n\n    Parameters:\n        file_path (str | Path): Path to the workbook file (.xlsx, .xlsm, .xls).\n        mode (ExtractionMode): Extraction detail level. \"light\" includes cells and table detection only (no COM, shapes/charts empty; print areas via openpyxl). \"libreoffice\" is a best-effort non-COM mode that adds merged cells, shapes, connectors, and charts when the LibreOffice backend is available. \"standard\" includes texted shapes, arrows, charts (COM if available) and print areas. \"verbose\" also includes shape/chart sizes, cell link map, colors map, and formulas map.\n        alpha_col: When True, convert CellRow column keys to Excel-style ABC names (A, B, ..., Z, AA, ...) instead of 0-based numeric strings.\n\n    Returns:\n        WorkbookData: Parsed workbook representation containing sheets, rows, shapes, charts, and print areas.\n    \"\"\"\n    from .engine import ExStructEngine, StructOptions\n\n    include_links = True if mode == \"verbose\" else False\n    include_colors_map = True if mode == \"verbose\" else None\n    include_formulas_map = True if mode == \"verbose\" else None\n    engine = ExStructEngine(\n        options=StructOptions(\n            mode=mode,\n            include_cell_links=include_links,\n            include_colors_map=include_colors_map,\n            include_formulas_map=include_formulas_map,\n            alpha_col=alpha_col,\n        )\n    )\n    return engine.extract(file_path, mode=mode)\n\n\ndef export(\n    data: WorkbookData,\n    path: str | Path,\n    fmt: Literal[\"json\", \"yaml\", \"yml\", \"toon\"] | None = None,\n    *,\n    pretty: bool = False,\n    indent: int | None = None,\n    include_backend_metadata: bool = False,\n) -> None:\n    \"\"\"\n    Save WorkbookData to a file (format inferred from extension).\n\n    Args:\n        data: WorkbookData from `extract` or similar\n        path: destination path; extension is used to infer format\n        fmt: explicitly set format if desired (json/yaml/yml/toon)\n        pretty: pretty-print JSON\n        indent: JSON indent width (defaults to 2 when pretty=True and indent is None)\n\n    Raises:\n        ValueError: If the format is unsupported.\n\n    Examples:\n        Write pretty JSON and YAML (requires pyyaml):\n\n        >>> from exstruct import export, extract\n        >>> wb = extract(\"input.xlsx\")\n        >>> export(wb, \"out.json\", pretty=True)\n        >>> export(wb, \"out.yaml\", fmt=\"yaml\")  # doctest: +SKIP\n    \"\"\"\n    from .io import save_as_json, save_as_toon, save_as_yaml\n\n    dest = Path(path)\n    format_hint = (fmt or dest.suffix.lstrip(\".\") or \"json\").lower()\n    match format_hint:\n        case \"json\":\n            save_as_json(\n                data,\n                dest,\n                pretty=pretty,\n                indent=indent,\n                include_backend_metadata=include_backend_metadata,\n            )\n        case \"yaml\" | \"yml\":\n            save_as_yaml(data, dest, include_backend_metadata=include_backend_metadata)\n        case \"toon\":\n            save_as_toon(data, dest, include_backend_metadata=include_backend_metadata)\n        case _:\n            raise ValueError(f\"Unsupported export format: {format_hint}\")\n\n\ndef export_sheets(\n    data: WorkbookData,\n    dir_path: str | Path,\n    *,\n    include_backend_metadata: bool = False,\n) -> dict[str, Path]:\n    \"\"\"\n    Export each sheet as an individual JSON file.\n\n    - Payload: {book_name, sheet_name, sheet: SheetData}\n    - Returns: {sheet_name: Path}\n\n    Args:\n        data: WorkbookData to split by sheet.\n        dir_path: Output directory.\n\n    Returns:\n        Mapping from sheet name to written JSON path.\n\n    Examples:\n        >>> from exstruct import export_sheets, extract\n        >>> wb = extract(\"input.xlsx\")\n        >>> paths = export_sheets(wb, \"out_sheets\")\n        >>> \"Sheet1\" in paths\n        True\n    \"\"\"\n    from .io import save_sheets\n\n    return save_sheets(\n        data,\n        Path(dir_path),\n        fmt=\"json\",\n        include_backend_metadata=include_backend_metadata,\n    )\n\n\ndef export_sheets_as(\n    data: WorkbookData,\n    dir_path: str | Path,\n    fmt: Literal[\"json\", \"yaml\", \"yml\", \"toon\"] = \"json\",\n    *,\n    pretty: bool = False,\n    indent: int | None = None,\n    include_backend_metadata: bool = False,\n) -> dict[str, Path]:\n    \"\"\"\n    Export each sheet in the given format (json/yaml/toon); returns sheet name to path map.\n\n    Args:\n        data: WorkbookData to split by sheet.\n        dir_path: Output directory.\n        fmt: Output format; inferred defaults to json.\n        pretty: Pretty-print JSON.\n        indent: JSON indent width (defaults to 2 when pretty=True and indent is None).\n\n    Returns:\n        Mapping from sheet name to written file path.\n\n    Raises:\n        ValueError: If an unsupported format is passed.\n\n    Examples:\n        Export per sheet as YAML (requires pyyaml):\n\n        >>> from exstruct import export_sheets_as, extract\n        >>> wb = extract(\"input.xlsx\")\n        >>> _ = export_sheets_as(wb, \"out_yaml\", fmt=\"yaml\")  # doctest: +SKIP\n    \"\"\"\n    from .io import save_sheets\n\n    return save_sheets(\n        data,\n        Path(dir_path),\n        fmt=fmt,\n        pretty=pretty,\n        indent=indent,\n        include_backend_metadata=include_backend_metadata,\n    )\n\n\ndef export_print_areas_as(\n    data: WorkbookData,\n    dir_path: str | Path,\n    fmt: Literal[\"json\", \"yaml\", \"yml\", \"toon\"] = \"json\",\n    *,\n    pretty: bool = False,\n    indent: int | None = None,\n    normalize: bool = False,\n    include_backend_metadata: bool = False,\n) -> dict[str, Path]:\n    \"\"\"\n    Export each print area as a PrintAreaView.\n\n    Args:\n        data: WorkbookData that contains print areas\n        dir_path: output directory\n        fmt: json/yaml/yml/toon\n        pretty: Pretty-print JSON output.\n        indent: JSON indent width (defaults to 2 when pretty is True and indent is None).\n        normalize: rebase row/col indices to the print-area origin when True\n\n    Returns:\n        dict mapping area key to path (e.g., \"Sheet1#1\": /.../Sheet1_area1_...json)\n\n    Examples:\n        Export print areas when present:\n\n        >>> from exstruct import export_print_areas_as, extract\n        >>> wb = extract(\"input.xlsx\", mode=\"standard\")\n        >>> paths = export_print_areas_as(wb, \"areas\")\n        >>> isinstance(paths, dict)\n        True\n    \"\"\"\n    from .io import save_print_area_views\n\n    return save_print_area_views(\n        data,\n        Path(dir_path),\n        fmt=fmt,\n        pretty=pretty,\n        indent=indent,\n        normalize=normalize,\n        include_backend_metadata=include_backend_metadata,\n    )\n\n\ndef export_auto_page_breaks(\n    data: WorkbookData,\n    dir_path: str | Path,\n    fmt: Literal[\"json\", \"yaml\", \"yml\", \"toon\"] = \"json\",\n    *,\n    pretty: bool = False,\n    indent: int | None = None,\n    normalize: bool = False,\n    include_backend_metadata: bool = False,\n) -> dict[str, Path]:\n    \"\"\"\n    Export auto page-break areas (COM-computed) as PrintAreaView files.\n\n    Args:\n        data: WorkbookData containing auto_print_areas (COM extraction with auto breaks enabled)\n        dir_path: output directory\n        fmt: json/yaml/yml/toon\n        pretty: Pretty-print JSON output.\n        indent: JSON indent width (defaults to 2 when pretty is True and indent is None).\n        normalize: rebase row/col indices to the area origin when True\n\n    Returns:\n        dict mapping area key to path (e.g., \"Sheet1#1\": /.../Sheet1_auto_page1_...json)\n\n    Raises:\n        PrintAreaError: If no auto page-break areas are present.\n\n    Examples:\n        >>> from exstruct import export_auto_page_breaks, extract\n        >>> wb = extract(\"input.xlsx\", mode=\"standard\")\n        >>> try:\n        ...     export_auto_page_breaks(wb, \"auto_areas\")\n        ... except PrintAreaError:\n        ...     pass\n    \"\"\"\n    from .errors import PrintAreaError\n    from .io import save_auto_page_break_views\n\n    if not any(sheet.auto_print_areas for sheet in data.sheets.values()):\n        message = \"No auto page-break areas found. Enable COM-based auto page breaks before exporting.\"\n        logger.warning(message)\n        raise PrintAreaError(message)\n    return save_auto_page_break_views(\n        data,\n        Path(dir_path),\n        fmt=fmt,\n        pretty=pretty,\n        indent=indent,\n        normalize=normalize,\n        include_backend_metadata=include_backend_metadata,\n    )\n\n\ndef process_excel(\n    file_path: str | Path,\n    output_path: str | Path | None = None,\n    out_fmt: str = \"json\",\n    image: bool = False,\n    pdf: bool = False,\n    dpi: int = 72,\n    mode: ExtractionMode = \"standard\",\n    pretty: bool = False,\n    indent: int | None = None,\n    sheets_dir: str | Path | None = None,\n    print_areas_dir: str | Path | None = None,\n    auto_page_breaks_dir: str | Path | None = None,\n    stream: TextIO | None = None,\n    *,\n    alpha_col: bool = False,\n    include_backend_metadata: bool = False,\n) -> None:\n    \"\"\"\n    Convenience wrapper: extract -> serialize (file or stdout) -> optional PDF/PNG.\n\n    Args:\n        file_path: Input Excel workbook (path string or Path).\n        output_path: None for stdout; otherwise, write to file (string or Path).\n        out_fmt: json/yaml/yml/toon.\n        image: True to also output PNGs (requires Excel + COM + pypdfium2 and is\n            not supported in `mode=\"libreoffice\"`).\n        pdf: True to also output PDF (requires Excel + COM + pypdfium2 and is not\n            supported in `mode=\"libreoffice\"`).\n        dpi: DPI for image output.\n        mode: light/libreoffice/standard/verbose (same meaning as `extract`).\n        pretty: Pretty-print JSON.\n        indent: JSON indent width.\n        sheets_dir: Directory to write per-sheet files (string or Path).\n        print_areas_dir: Directory to write per-print-area files (string or Path).\n        auto_page_breaks_dir: Directory to write per-auto-page-break files (COM only\n            and not supported in `mode=\"libreoffice\"`).\n        stream: IO override when output_path is None.\n        alpha_col: When True, convert CellRow column keys to Excel-style\n            ABC names (A, B, ...) instead of 0-based numeric strings.\n        include_backend_metadata: When True, include shape/chart backend metadata\n            fields (`provenance`, `approximation_level`, `confidence`) in output.\n\n    Raises:\n        ConfigError: If `mode=\"libreoffice\"` is combined with PDF/PNG rendering or\n            auto page-break export.\n        ValueError: If an unsupported format or mode is given.\n        PrintAreaError: When exporting auto page breaks without available data.\n        RenderError: When rendering fails (Excel/COM/pypdfium2 issues).\n\n    Examples:\n        Extract and write JSON to stdout, plus per-sheet files:\n\n        >>> from pathlib import Path\n        >>> from exstruct import process_excel\n        >>> process_excel(Path(\"input.xlsx\"), output_path=None, sheets_dir=Path(\"sheets\"))\n\n        Render PDF only (COM + Excel required):\n\n        >>> process_excel(Path(\"input.xlsx\"), output_path=Path(\"out.json\"), pdf=True)  # doctest: +SKIP\n    \"\"\"\n    from .engine import (\n        DestinationOptions,\n        ExStructEngine,\n        FilterOptions,\n        FormatOptions,\n        OutputOptions,\n        StructOptions,\n    )\n\n    engine = ExStructEngine(\n        options=StructOptions(mode=mode, alpha_col=alpha_col),\n        output=OutputOptions(\n            format=FormatOptions(fmt=out_fmt, pretty=pretty, indent=indent),\n            filters=FilterOptions(\n                include_print_areas=None if mode == \"light\" else True,\n                include_shape_size=True if mode == \"verbose\" else False,\n                include_chart_size=True if mode == \"verbose\" else False,\n                include_backend_metadata=include_backend_metadata,\n            ),\n            destinations=DestinationOptions(\n                sheets_dir=sheets_dir,\n                print_areas_dir=print_areas_dir,\n                auto_page_breaks_dir=auto_page_breaks_dir,\n                stream=stream,\n            ),\n        ),\n    )\n    engine.process(\n        file_path=file_path,\n        output_path=output_path,\n        out_fmt=out_fmt,\n        image=image,\n        pdf=pdf,\n        dpi=dpi,\n        mode=mode,\n        pretty=pretty,\n        indent=indent,\n        sheets_dir=sheets_dir,\n        print_areas_dir=print_areas_dir,\n        auto_page_breaks_dir=auto_page_breaks_dir,\n        stream=stream,\n    )\n\n\ndef _patch_runtime_annotations() -> None:\n    annotations_map: dict[Callable[..., object], dict[str, str]] = {\n        extract: {\"return\": \"_lazy_type('WorkbookData')\"},\n        export: {\"data\": \"_lazy_type('WorkbookData')\"},\n        export_sheets: {\"data\": \"_lazy_type('WorkbookData')\"},\n        export_sheets_as: {\"data\": \"_lazy_type('WorkbookData')\"},\n        export_print_areas_as: {\"data\": \"_lazy_type('WorkbookData')\"},\n        export_auto_page_breaks: {\"data\": \"_lazy_type('WorkbookData')\"},\n    }\n    for function, function_annotations in annotations_map.items():\n        function.__annotations__.update(function_annotations)\n\n\n_patch_runtime_annotations()\n__init__.py\ncli\nconstraints.py\ncore\nedit\nengine.py\nerrors.py\nio\nmcp\nmodels\npy.typed\nrender\nsrc/exstruct/__init__.py:255:        >>> from exstruct import export, extract\nsrc/exstruct/__init__.py:301:        >>> from exstruct import export_sheets, extract\nsrc/exstruct/__init__.py:345:        >>> from exstruct import export_sheets_as, extract\nsrc/exstruct/__init__.py:388:        >>> from exstruct import export_print_areas_as, extract\nsrc/exstruct/__init__.py:435:        >>> from exstruct import export_auto_page_breaks, extract\nsrc/exstruct/__init__.py:514:        >>> from exstruct import process_excel\nsrc/exstruct/mcp/tools.py:10:from exstruct import ExtractionMode\nsrc/exstruct/mcp/patch/internal.py:5:import exstruct.edit.internal as edit_internal\nsrc/exstruct/mcp/patch/service.py:15:import exstruct.edit.runtime as edit_runtime\nsrc/exstruct/mcp/patch/service.py:16:import exstruct.edit.service as edit_service\nsrc/exstruct/mcp/patch/service.py:22:import exstruct.mcp.patch.runtime as runtime\nsrc/exstruct/mcp/patch_runner.py:4:import exstruct.edit.internal as edit_internal\nsrc/exstruct/mcp/patch_runner.py:26:import exstruct.edit.runtime as edit_runtime\nsrc/exstruct/mcp/server.py:19:from exstruct import ExtractionMode\nsrc/exstruct/mcp/extract_runner.py:9:from exstruct import ExtractionMode, process_excel\nsrc/exstruct/mcp/render_runner.py:8:from exstruct import render\ntests/render/test_render_init.py:20:import exstruct.render as render\ntests/edit/test_edit_service.py:17:import exstruct.edit.service as edit_service\ntests/edit/test_architecture.py:31:            \"import exstruct.edit, sys; print('exstruct.mcp' in sys.modules)\",\ntests/test_constraints.py:7:from exstruct import ConfigError\ntests/integration/test_end_to_end_light.py:8:from exstruct import (\ntests/mcp/patch/test_service.py:45:    import exstruct.mcp.patch_runner as patch_runner\ntests/mcp/patch/test_service.py:71:    import exstruct.mcp.patch_runner as patch_runner\ntests/mcp/patch/test_ops.py:40:    import exstruct.mcp.patch.internal as legacy_runner\ntests/mcp/patch/test_ops.py:127:    import exstruct.mcp.patch.internal as legacy_runner\ntests/mcp/patch/test_ops.py:152:    import exstruct.mcp.patch.engine.xlwings_engine as engine_module\ntests/mcp/test_render_runner.py:7:from exstruct import render\ntests/mcp/test_make_runner.py:10:import exstruct.edit.internal as edit_internal\ntests/mcp/test_make_runner.py:11:import exstruct.edit.runtime as edit_runtime\ntests/mcp/test_make_runner.py:12:import exstruct.edit.service as edit_service\ntests/mcp/test_patch_runner.py:11:import exstruct.edit.runtime as edit_runtime\ntests/mcp/test_patch_runner.py:12:import exstruct.edit.service as edit_service\ntests/com/test_render_smoke.py:6:from exstruct import process_excel\ntests/cli/test_cli_lazy_imports.py:29:import exstruct\ntests/cli/test_cli_lazy_imports.py:54:import exstruct.cli.main\ntests/cli/test_cli_lazy_imports.py:77:import exstruct.cli.edit\ntests/cli/test_cli_lazy_imports.py:104:import exstruct\ntests/cli/test_edit_cli.py:12:import exstruct.cli.edit as edit_cli_module\ntests/cli/test_edit_cli.py:14:import exstruct.cli.main as cli_main_module\ntests/core/test_mode_output.py:15:from exstruct import ConfigError, ExStructEngine, ExtractionMode, extract, process_excel\ntests/core/test_libreoffice_smoke.py:7:from exstruct import extract\ntests/core/test_cell_links.py:5:from exstruct import extract\ntests/core/test_error_handling.py:13:from exstruct import extract\ntests/core/test_error_handling_exceptions.py:9:from exstruct import export_auto_page_breaks\ntests/export/test_export_requirements.py:6:from exstruct import (\ntests/backends/test_auto_page_breaks.py:8:from exstruct import (\ntests/backends/test_print_areas_openpyxl.py:5:from exstruct import extract",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 7158,
+        "completion_tokens": 184,
+        "cached_tokens": 7154,
+        "cost_usd": 0.00016394,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 52,
+          "pi_total_tokens": 7342
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "78fb74b6",
+        "pi_parent_id": "72415303",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoAsvLukApZbAks233nX",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-07T22:41:28.009Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Looking at the module, there's already a partial lazy-export setup, though `process_excel` is defined directly in `__init__` and the wrappers import their engines inside the function body. The heavy part is probably the engine import, since the standard-library imports are light, so I want to measure before deciding what to change.\n\nI'm going to check the git log and the lazy-import test, then time the import to see what's actually slow.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01UAPyVqq7thfZ7R6DrGAKQQ",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && git log --oneline | head -5 && cat tests/cli/test_cli_lazy_imports.py && grep -rn \"process_excel\\|import exstruct\\|from exstruct\" src/exstruct/cli | head && ls tasks 2>/dev/null; cd /testbed && time python -c \"import exstruct\" && python -X importtime -c \"import exstruct\" 2>&1 | sort -t'|' -k2 -n | tail -15 && python -X importtime -c \"from exstruct import process_excel\" 2>&1 | sort -t'|' -k2 -n | tail -12",
+            "timeout": 120
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01UAPyVqq7thfZ7R6DrGAKQQ",
+            "content": "c0c8c52 Merge pull request #112 from harumiWeb/feat/cli-optimize\n369587c Restore validate CLI error boundary for #108\nffdff72 Address Codacy and review feedback for #108\n83f95aa Optimize CLI startup imports for issue #108\n993afbd Merge pull request #111 from harumiWeb/feat/cli-optimize\nfrom __future__ import annotations\n\nimport json\nimport subprocess\nimport sys\nfrom typing import cast\n\n\ndef _run_python(code: str) -> subprocess.CompletedProcess[str]:\n    return subprocess.run(\n        [sys.executable, \"-c\", code],\n        check=False,\n        capture_output=True,\n        text=True,\n    )\n\n\ndef _run_probe(code: str) -> dict[str, object]:\n    result = _run_python(code)\n    assert result.returncode == 0, result.stderr or result.stdout\n    return cast(dict[str, object], json.loads(result.stdout))\n\n\ndef test_import_exstruct_stays_lightweight() -> None:\n    payload = _run_probe(\n        \"\"\"\nimport json\nimport sys\nimport exstruct\nprint(json.dumps({\n    \"core_integrate\": \"exstruct.core.integrate\" in sys.modules,\n    \"engine\": \"exstruct.engine\" in sys.modules,\n    \"pandas\": \"pandas\" in sys.modules,\n    \"openpyxl\": \"openpyxl\" in sys.modules,\n    \"xlwings\": \"xlwings\" in sys.modules,\n}))\n\"\"\"\n    )\n\n    assert payload == {\n        \"core_integrate\": False,\n        \"engine\": False,\n        \"pandas\": False,\n        \"openpyxl\": False,\n        \"xlwings\": False,\n    }\n\n\ndef test_import_cli_main_does_not_load_edit_or_extraction_modules() -> None:\n    payload = _run_probe(\n        \"\"\"\nimport json\nimport sys\nimport exstruct.cli.main\nprint(json.dumps({\n    \"cli_edit\": \"exstruct.cli.edit\" in sys.modules,\n    \"mcp\": \"exstruct.mcp\" in sys.modules,\n    \"core_integrate\": \"exstruct.core.integrate\" in sys.modules,\n    \"engine\": \"exstruct.engine\" in sys.modules,\n}))\n\"\"\"\n    )\n\n    assert payload == {\n        \"cli_edit\": False,\n        \"mcp\": False,\n        \"core_integrate\": False,\n        \"engine\": False,\n    }\n\n\ndef test_import_cli_edit_does_not_load_mcp_or_edit_execution_modules() -> None:\n    payload = _run_probe(\n        \"\"\"\nimport json\nimport sys\nimport exstruct.cli.edit\nprint(json.dumps({\n    \"pydantic\": \"pydantic\" in sys.modules,\n    \"mcp\": \"exstruct.mcp\" in sys.modules,\n    \"extract_runner\": \"exstruct.mcp.extract_runner\" in sys.modules,\n    \"edit_api\": \"exstruct.edit.api\" in sys.modules,\n    \"edit_service\": \"exstruct.edit.service\" in sys.modules,\n}))\n\"\"\"\n    )\n\n    assert payload == {\n        \"pydantic\": False,\n        \"mcp\": False,\n        \"extract_runner\": False,\n        \"edit_api\": False,\n        \"edit_service\": False,\n    }\n\n\ndef test_public_type_hints_resolve_lazy_exports_at_runtime() -> None:\n    payload = _run_probe(\n        \"\"\"\nimport json\nimport sys\nimport typing\n\nimport exstruct\n\nbefore = {\n    \"models\": \"exstruct.models\" in sys.modules,\n    \"pydantic\": \"pydantic\" in sys.modules,\n}\nhints = typing.get_type_hints(exstruct.extract)\n\nprint(json.dumps({\n    \"before\": before,\n    \"return_module\": hints[\"return\"].__module__,\n    \"return_name\": hints[\"return\"].__name__,\n    \"after_models\": \"exstruct.models\" in sys.modules,\n}))\n\"\"\"\n    )\n\n    assert payload[\"before\"] == {\"models\": False, \"pydantic\": False}\n    assert payload[\"return_module\"] == \"exstruct.models\"\n    assert payload[\"return_name\"] == \"WorkbookData\"\n    assert payload[\"after_models\"] is True\n\n\ndef test_help_path_keeps_lightweight_import_boundaries() -> None:\n    payload = _run_probe(\n        \"\"\"\nimport io\nimport json\nimport sys\nfrom contextlib import redirect_stderr, redirect_stdout\n\nfrom exstruct.cli.main import main\n\nstdout_buffer = io.StringIO()\nstderr_buffer = io.StringIO()\nwith redirect_stdout(stdout_buffer), redirect_stderr(stderr_buffer):\n    try:\n        help_exit = main([\"--help\"])\n    except SystemExit as exc:\n        help_exit = exc.code\nhelp_text = stdout_buffer.getvalue()\n\nprint(json.dumps({\n    \"help_exit\": help_exit,\n    \"help_has_option\": \"--auto-page-breaks-dir\" in help_text,\n    \"cli_edit\": \"exstruct.cli.edit\" in sys.modules,\n    \"mcp\": \"exstruct.mcp\" in sys.modules,\n    \"core_integrate\": \"exstruct.core.integrate\" in sys.modules,\n}))\n\"\"\"\n    )\n\n    assert payload[\"help_exit\"] == 0\n    assert payload[\"help_has_option\"] is True\n    assert payload[\"cli_edit\"] is False\n    assert payload[\"mcp\"] is False\n    assert payload[\"core_integrate\"] is False\n\n\ndef test_ops_list_keeps_mcp_and_extraction_lightweight() -> None:\n    payload = _run_probe(\n        \"\"\"\nimport io\nimport json\nimport sys\nfrom contextlib import redirect_stderr, redirect_stdout\n\nfrom exstruct.cli.main import main\n\nstdout_buffer = io.StringIO()\nstderr_buffer = io.StringIO()\nwith redirect_stdout(stdout_buffer), redirect_stderr(stderr_buffer):\n    ops_exit = main([\"ops\", \"list\"])\nops_payload = json.loads(stdout_buffer.getvalue())\n\nprint(json.dumps({\n    \"ops_exit\": ops_exit,\n    \"ops_has_set_value\": any(item[\"op\"] == \"set_value\" for item in ops_payload[\"ops\"]),\n    \"cli_edit\": \"exstruct.cli.edit\" in sys.modules,\n    \"mcp\": \"exstruct.mcp\" in sys.modules,\n    \"extract_runner\": \"exstruct.mcp.extract_runner\" in sys.modules,\n    \"core_integrate\": \"exstruct.core.integrate\" in sys.modules,\n}))\n\"\"\"\n    )\n\n    assert payload[\"ops_exit\"] == 0\n    assert payload[\"ops_has_set_value\"] is True\n    assert payload[\"cli_edit\"] is True\n    assert payload[\"mcp\"] is False\n    assert payload[\"extract_runner\"] is False\n    assert payload[\"core_integrate\"] is False\nsrc/exstruct/cli/edit.py:50:    from exstruct.edit.api import patch_workbook as patch_workbook_impl\nsrc/exstruct/cli/edit.py:56:    from exstruct.edit.api import make_workbook as make_workbook_impl\nsrc/exstruct/cli/edit.py:62:    from exstruct.edit.normalize import (\nsrc/exstruct/cli/edit.py:70:    from exstruct.mcp.validate_input import validate_input as validate_input_impl\nsrc/exstruct/cli/edit.py:76:    from exstruct.edit.types import OnConflictPolicy\nsrc/exstruct/cli/edit.py:82:    from exstruct.edit.types import PatchBackend\nsrc/exstruct/cli/edit.py:88:    from exstruct.edit.models import PatchRequest\nsrc/exstruct/cli/edit.py:94:    from exstruct.edit.models import MakeRequest\nsrc/exstruct/cli/edit.py:100:    from exstruct.edit.models import PatchOp\nsrc/exstruct/cli/edit.py:106:    from exstruct.edit.op_schema import list_patch_op_schemas\nfeature_spec.md\nlessons.md\ntodo.md\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\nModuleNotFoundError: No module named 'exstruct'\n\nreal\t0m0.260s\nuser\t0m0.059s\nsys\t0m0.174s\n\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 16583,
+        "completion_tokens": 487,
+        "cached_tokens": 7154,
+        "cost_usd": 0.001493615,
+        "extra": {
+          "cache_write_tokens": 9427,
+          "reasoning_tokens": 220,
+          "pi_total_tokens": 17070
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "46d342f1",
+        "pi_parent_id": "aabb16a5",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoAtteVVSK2Q74fVA2rK",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-07T22:41:29.738Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Checking whether the package is installed in this Python environment, and considering running it through uv instead. I also want to look at tasks/lessons.md and the repo's venv.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_012CRRjLj1sfvjnBF5n7bgqT",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && ls -a; cat tasks/lessons.md | head -40; (uv run python -c \"import exstruct,sys;print(exstruct.__file__)\" 2>&1 | tail -2); grep -n \"process_excel\" -r src/exstruct/cli src/exstruct/mcp | head",
+            "timeout": 120
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_012CRRjLj1sfvjnBF5n7bgqT",
+            "content": ".\n..\n.agents\n.bandit\n.codacy.yml\n.git\n.github\n.gitignore\n.pre-commit-config.yaml\n.python-version\nAGENTS.md\nCHANGELOG.md\nCONTRIBUTING.md\nLICENSE\nREADME.ja.md\nREADME.md\nbenchmark\ncodecov.yml\ndev-docs\ndocs\nmkdocs.yml\npyproject.toml\npytest.ini\nsample\nschemas\nscripts\nsrc\ntasks\ntests\nuv.lock\n## 2026-02-27 Review Fix Lessons\n\n- When introducing structured error wrappers (`PatchOpError`), re-check outer fallback branches (`backend=auto`) so resilience paths are not accidentally bypassed.\n- For `failed_field` inference from message text, avoid single hard-coded mapping for shared phrases like `sheet not found`; infer from contextual tokens (`category`) when available.\n\n## 2026-02-27 apply_table_style COM compatibility lessons\n\n- If helper functions are introduced to normalize API variants (property/callable), remove or relax pre-checks at call sites that can short-circuit before the helper runs.\n- For COM compatibility fixes, add at least one integration-adjacent unit test at the higher-level caller path, not only helper-level tests.\n\n## 2026-02-28 spec/implementation alignment lessons\n\n- When a feature spec changes policy (for example, mixed-op allow/deny), re-run a direct implementation-vs-spec check before reporting completion.\n- For policy flips, add one positive test and one negative boundary test in the same change so behavior drift is detected immediately.\n\n## 2026-02-28 capture_sheet_images timeout hardening lessons\n\n- For long-running COM/render paths exposed via MCP, always add an explicit tool-level timeout so client-side disconnects do not look like random transport failures.\n- In multiprocessing paths, do not use unbounded `join()`; enforce `join(timeout)` and terminate/kill fallback to avoid hung workers blocking COM cleanup.\n\n## 2026-02-28 non-finite timeout validation lessons\n\n- For any env-based timeout parsed via `float()`, always reject non-finite values (`NaN`, `inf`, `-inf`) with `math.isfinite(...)` before range checks.\n- When adding timeout hardening, include explicit regression tests for `NaN/inf/-inf`; testing only invalid strings and `<= 0` is insufficient.\n\n## 2026-03-03 subprocess wait-order regression lessons\n\n- In multi-stage timeout flows, define one primary end-to-end budget explicitly (here: join timeout) and ensure secondary timeouts are only local grace windows.\n- When changing wait order, add regression tests that exceed the secondary timeout while staying inside the primary timeout to prevent accidental global timeout shrinkage.\n\n## 2026-03-03 capture evaluation modal-dialog lessons\n\n- For unattended Excel render evaluations, do not use fixed `A1:A1` as the minimal-range case; select a known non-empty single cell per workbook.\n- Add a run-validity rule for Excel modal dialogs (invalid run + rerun), otherwise stability metrics can be overstated.\n- In render paths that open Excel for export, explicitly set `app.display_alerts = False` even if other paths already do so.\n\n## 2026-03-06 libreoffice/ooxml review lessons\n\n- When mapping OOXML connector semantics into internal arrow fields, verify `head`/`tail` against the source spec instead of inferring from names alone; add separate start/end regression tests.\n- If `__enter__` allocates temp resources before a subprocess probe, clean them up in the exception path as well; `__exit__` is not guaranteed to run on enter failure.\n\n\nCommand timed out after 120 seconds",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19855,
+        "completion_tokens": 214,
+        "cached_tokens": 16581,
+        "cost_usd": 0.00068201,
+        "extra": {
+          "cache_write_tokens": 3272,
+          "reasoning_tokens": 43,
+          "pi_total_tokens": 20069
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "c8b1d4ee",
+        "pi_parent_id": "697a4f9f",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoAu7A4uaQ5z738gzEy3",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-07T22:43:33.304Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Running uv seems to hang, probably while it tries to sync the environment. I'll try calling the .venv directly instead.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01ADSmCrdZq9krqfXbUVZNxt",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && ls -d .venv 2>/dev/null; which python; ls /testbed/.venv/bin 2>/dev/null | head -3; ls ~/.cache 2>/dev/null; timeout 60 uv run --offline python -c \"import exstruct;print(exstruct.__file__)\" 2>&1 | tail -3",
+            "timeout": 90
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01ADSmCrdZq9krqfXbUVZNxt",
+            "content": ".venv\n/opt/conda/bin/python\nactivate\nactivate.bat\nactivate.csh\nconda\npip\nuv\n      `https://files.pythonhosted.org/packages/ef/df/df1457c4df3826e908879fe3d76bc5b6e60aae45f4ee42539512438cfd5d/scipy-1.17.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl`\n  help: `scipy` (v1.17.0) was included because `exstruct` (v0.7.0) depends\n        on `scipy`",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21348,
+        "completion_tokens": 210,
+        "cached_tokens": 19853,
+        "cost_usd": 0.000490355,
+        "extra": {
+          "cache_write_tokens": 1493,
+          "reasoning_tokens": 27,
+          "pi_total_tokens": 21558
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "a224b368",
+        "pi_parent_id": "7b7fa87e",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoB4CwaXxWH7GCTQzsUq",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-07T22:43:39.657Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01YbsTHEaPg6KUDGNeHjvmpW",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && ls .venv/bin | head -30; .venv/bin/python -c \"import exstruct,sys;print(exstruct.__file__)\" 2>&1|tail -2",
+            "timeout": 90
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01YbsTHEaPg6KUDGNeHjvmpW",
+            "content": "activate\nactivate.bat\nactivate.csh\nactivate.fish\nactivate.nu\nactivate.ps1\nactivate_this.py\ndeactivate.bat\npydoc.bat\npython\npython3\npython3.11\n  File \"<string>\", line 1, in <module>\nModuleNotFoundError: No module named 'exstruct'",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21760,
+        "completion_tokens": 130,
+        "cached_tokens": 21346,
+        "cost_usd": 0.00033016,
+        "extra": {
+          "cache_write_tokens": 412,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 21890
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "00fa5938",
+        "pi_parent_id": "0be93a91",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoB4ianhXUpga7QsHrK3",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-07T22:43:41.987Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "I'm checking whether the venv has exstruct and its dependencies, looking at pip list in .venv. I want to see if pandas is installed, and whether an offline editable install is possible, perhaps with PYTHONPATH=src and some packages pulled from conda.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Jv6fectvBPvEr1L5a1aKNu",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && .venv/bin/python -c \"import pandas, openpyxl, pydantic\" 2>&1|tail -1; PYTHONPATH=src python -c \"import exstruct\" 2>&1 | tail -1; PYTHONPATH=src python -m pytest -q tests/cli/test_cli_lazy_imports.py 2>&1 | tail -3",
+            "timeout": 200
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Jv6fectvBPvEr1L5a1aKNu",
+            "content": "ModuleNotFoundError: No module named 'pandas'\n/opt/conda/bin/python: No module named pytest",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 22000,
+        "completion_tokens": 268,
+        "cached_tokens": 21758,
+        "cost_usd": 0.00038178,
+        "extra": {
+          "cache_write_tokens": 240,
+          "reasoning_tokens": 74,
+          "pi_total_tokens": 22268
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "b2d92f1a",
+        "pi_parent_id": "4645bda1",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoB4qGd73WtUqWVg7wzq",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-07T22:43:45.279Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "The environment looks like it may be missing dependencies, but running the import with `PYTHONPATH=src` under conda Python printed nothing, which suggests `exstruct` imports fine that way. Pytest isn't installed. Next I want to measure the import time and see which modules get loaded.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01GiN42ihq6zq2qG8PJh8tjg",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && export PYTHONPATH=src; for i in 1 2 3; do /usr/bin/time -f %e python -c \"import exstruct\"; done; python -X importtime -c \"import exstruct\" 2>&1 | sort -t'|' -k2 -n | tail -8; python -c \"\nimport sys\nimport exstruct\nprint(sorted(m for m in sys.modules if m.startswith(('exstruct','pandas','numpy','openpyxl','pydantic','xlwings','yaml','pypdfium2','PIL'))))\"; python -c \"import sys; from exstruct import process_excel; print(sorted(m for m in sys.modules if m.startswith(('exstruct','pandas','numpy','openpyxl','pydantic','xlwings','yaml','pypdfium2','PIL'))))\" 2>&1 | tail -2",
+            "timeout": 200
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01GiN42ihq6zq2qG8PJh8tjg",
+            "content": "/bin/bash: line 1: /usr/bin/time: No such file or directory\n/bin/bash: line 1: /usr/bin/time: No such file or directory\n/bin/bash: line 1: /usr/bin/time: No such file or directory\nimport time:      1799 |      25808 | site\nimport time:     16590 |      34805 |     urllib.parse\nimport time:     11766 |      38074 |     traceback\nimport time:      5809 |      43758 |   pathlib\nimport time:     49899 |      49899 |       enum\nimport time:      1026 |      61050 |     re\nimport time:     56312 |     166820 |   logging\nimport time:      5840 |     241526 | exstruct\n['exstruct']\n['exstruct']",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 22313,
+        "completion_tokens": 464,
+        "cached_tokens": 21998,
+        "cost_usd": 0.000491305,
+        "extra": {
+          "cache_write_tokens": 313,
+          "reasoning_tokens": 113,
+          "pi_total_tokens": 22777
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "454604a6",
+        "pi_parent_id": "710e1c7d",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoB52mvGpZoDGivgKxoH",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-07T22:43:52.441Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "The import of exstruct already looks light here, at about 240ms and mostly stdlib overhead, so the heavy modules aren't being pulled in. Importing process_excel from exstruct only loads the package itself, since that function is defined in its __init__. Next I'll check what the CLI's main entry point actually does.\n\nI'm checking how the CLI imports process_excel, but grep turns up nothing in the cli package, while mcp/extract_runner does import it. Running the tests is blocked because pytest isn't available in conda and pandas is missing from .venv, so I'm looking at whether the lazy export work is already in HEAD.\n\nI'm going through the remaining checks: the `__all__` export and the `_patch_runtime_annotations` helper both look fine, and `logging` is just stdlib. For the CLI, the earlier grep came back with nothing useful, so I'm widening the search. Since pytest isn't available, I'll run each import probe by hand, including the CLI entry point.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01RWKzPnVCtuNU3TiRVLLa5V",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && export PYTHONPATH=src; grep -rn \"exstruct import\\|from exstruct\\b\" src/exstruct/cli src/exstruct/mcp | head -20; python -c \"\nimport sys, exstruct.cli.main\nprint(sorted(m for m in sys.modules if m.startswith(('exstruct','pandas','numpy','openpyxl','pydantic','xlwings','yaml','pypdfium2','PIL','scipy'))))\" 2>&1 | tail -2; python -c \"\nimport sys, exstruct\nprint(hasattr(exstruct,'process_excel'), exstruct.__dict__.get('extract'))\nfrom exstruct import export_pdf; print(export_pdf)\" 2>&1 | tail -3; pip download pytest -q -d /tmp/x 2>&1 | tail -1",
+            "timeout": 200
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01RWKzPnVCtuNU3TiRVLLa5V",
+            "content": "src/exstruct/cli/edit.py:50:    from exstruct.edit.api import patch_workbook as patch_workbook_impl\nsrc/exstruct/cli/edit.py:56:    from exstruct.edit.api import make_workbook as make_workbook_impl\nsrc/exstruct/cli/edit.py:62:    from exstruct.edit.normalize import (\nsrc/exstruct/cli/edit.py:70:    from exstruct.mcp.validate_input import validate_input as validate_input_impl\nsrc/exstruct/cli/edit.py:76:    from exstruct.edit.types import OnConflictPolicy\nsrc/exstruct/cli/edit.py:82:    from exstruct.edit.types import PatchBackend\nsrc/exstruct/cli/edit.py:88:    from exstruct.edit.models import PatchRequest\nsrc/exstruct/cli/edit.py:94:    from exstruct.edit.models import MakeRequest\nsrc/exstruct/cli/edit.py:100:    from exstruct.edit.models import PatchOp\nsrc/exstruct/cli/edit.py:106:    from exstruct.edit.op_schema import list_patch_op_schemas\nsrc/exstruct/cli/edit.py:112:    from exstruct.edit.op_schema import get_patch_op_schema\nsrc/exstruct/cli/edit.py:118:    from exstruct.mcp.validate_input import ValidateInputRequest\nsrc/exstruct/cli/main.py:13:    from exstruct.cli.availability import ComAvailability\nsrc/exstruct/mcp/op_schema.py:3:from exstruct.edit.op_schema import (\nsrc/exstruct/mcp/tools.py:10:from exstruct import ExtractionMode\nsrc/exstruct/mcp/patch/internal.py:6:from exstruct.edit.internal import (\nsrc/exstruct/mcp/patch/internal.py:274:from exstruct.edit.output_path import PathPolicyProtocol\nsrc/exstruct/mcp/patch/specs.py:3:from exstruct.edit.specs import PATCH_OP_SPECS, PatchOpSpec, get_alias_map_for_op\nsrc/exstruct/mcp/patch/engine/xlwings_engine.py:7:from exstruct.mcp.patch.models import PatchOp\nsrc/exstruct/mcp/patch/engine/xlwings_engine.py:8:from exstruct.mcp.patch.ops.xlwings_ops import apply_xlwings_ops\n['exstruct', 'exstruct.cli', 'exstruct.cli.main']\n    from pydantic import BaseModel, Field\nModuleNotFoundError: No module named 'pydantic'\nTrue <function extract at 0x7c8b96e3cae0>",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 23018,
+        "completion_tokens": 1072,
+        "cached_tokens": 22311,
+        "cost_usd": 0.000847435,
+        "extra": {
+          "cache_write_tokens": 705,
+          "reasoning_tokens": 724,
+          "pi_total_tokens": 24090
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "8b0b2ce9",
+        "pi_parent_id": "07baa3e2",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoB5FpjnC9gGutBnv12f",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-07T22:44:12.240Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "I'm checking which parts of the lazy-export work are still left, and whether the CLI path actually calls `process_excel`. My grep in `src/exstruct/cli` found nothing, so I'm widening the search to the whole `src` tree.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01E9cBQsiVkSL9DWub1kzHzG",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -rn \"process_excel\\|ExtractionMode\" src/exstruct --include=*.py | grep -v \"^src/exstruct/__init__.py\" | head -20; git log --oneline -3 -- src/exstruct/__init__.py; grep -n \"lazy\\|import\" tasks/todo.md | head -20",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01E9cBQsiVkSL9DWub1kzHzG",
+            "content": "src/exstruct/mcp/tools.py:10:from exstruct import ExtractionMode\nsrc/exstruct/mcp/tools.py:77:    mode: ExtractionMode = \"standard\"\nsrc/exstruct/mcp/server.py:19:from exstruct import ExtractionMode\nsrc/exstruct/mcp/server.py:270:        mode: ExtractionMode = \"standard\",\nsrc/exstruct/mcp/extract_runner.py:9:from exstruct import ExtractionMode, process_excel\nsrc/exstruct/mcp/extract_runner.py:63:    mode: ExtractionMode = \"standard\"\nsrc/exstruct/mcp/extract_runner.py:127:    process_excel(\nsrc/exstruct/engine.py:30:ExtractionMode = Literal[\"light\", \"libreoffice\", \"standard\", \"verbose\"]\nsrc/exstruct/engine.py:91:    mode: ExtractionMode = \"standard\"\nsrc/exstruct/engine.py:405:        mode: ExtractionMode | None = None,\nsrc/exstruct/engine.py:415:            mode (ExtractionMode | None): Extraction mode to use; if None the engine's configured mode is used.\nsrc/exstruct/engine.py:450:        mode: ExtractionMode,\nsrc/exstruct/engine.py:634:        mode: ExtractionMode | None = None,\nsrc/exstruct/cli/main.py:23:def _load_process_excel() -> ProcessExcelFn:\nsrc/exstruct/cli/main.py:25:    return cast(ProcessExcelFn, module.process_excel)\nsrc/exstruct/cli/main.py:51:def process_excel(*args: object, **kwargs: object) -> None:\nsrc/exstruct/cli/main.py:52:    \"\"\"Compatibility wrapper that resolves `exstruct.process_excel` lazily.\"\"\"\nsrc/exstruct/cli/main.py:54:    _load_process_excel()(*args, **kwargs)\nsrc/exstruct/cli/main.py:257:        process_excel(\nsrc/exstruct/core/cells.py:48:ExtractionMode = Literal[\"light\", \"libreoffice\", \"standard\", \"verbose\"]\nffdff72 Address Codacy and review feedback for #108\n83f95aa Optimize CLI startup imports for issue #108\n4e545a2 Make backend metadata opt-in in serialized output\n122:## 2026-03-20 issue #108 CLI startup lazy import optimization\n127:- [x] Inspect current import paths in `src/exstruct/__init__.py`, `src/exstruct/edit/__init__.py`, `src/exstruct/cli/main.py`, and `src/exstruct/cli/edit.py`.\n130:- [x] Refactor `src/exstruct/__init__.py` to defer heavy imports while preserving exported symbol names.\n131:- [x] Refactor `src/exstruct/edit/__init__.py` to defer heavy imports while preserving exported symbol names.\n133:- [x] Refactor `src/exstruct/cli/edit.py` so `ops` commands avoid extraction-path imports and handler-specific dependencies load lazily.\n134:- [x] Add regression tests for startup import isolation and existing CLI behavior.\n135:- [x] Update `dev-docs/architecture/overview.md` with the lightweight-startup import rule.\n142:- `src/exstruct/__init__.py` now keeps the public export surface but resolves heavy extraction/runtime symbols lazily, so importing `exstruct` no longer front-loads extraction engine modules for CLI startup.\n143:- `src/exstruct/edit/__init__.py` now resolves editing exports lazily, which lets CLI code import edit submodules without paying the full patch-service import cost up front.\n146:- `tests/cli/test_cli_lazy_imports.py` now locks the startup boundary with subprocess `sys.modules` probes for `import exstruct`, `import exstruct.cli.main`, `import exstruct.cli.edit`, and `main([\"ops\", \"list\"])`.\n149:  - No new ADR was added. The change preserves the public contract and only changes import timing, so the durable guidance lives in `dev-docs/architecture/overview.md`.\n152:  - `uv run pytest tests/cli/test_cli.py tests/cli/test_edit_cli.py tests/cli/test_cli_lazy_imports.py tests/edit/test_architecture.py -q`\n154:  - manual `-X importtime` sanity probe for `-m exstruct.cli.main --help` and `-m exstruct.cli.main ops list`\n163:- [x] Replace the generic lazy-import helpers in `src/exstruct/__init__.py`, `src/exstruct/edit/__init__.py`, and `src/exstruct/cli/edit.py` with explicit literal loaders.\n164:- [x] Restore runtime-resolvable type hints for public helpers in `src/exstruct/__init__.py` without eagerly importing `exstruct.models`.\n165:- [x] Add a fast path in `src/exstruct/cli/main.py` so non-edit argv does not import `exstruct.cli.edit`.\n166:- [x] Remove the top-level `pydantic` import from `src/exstruct/cli/edit.py`.\n167:- [x] Add or update regression tests for startup import boundaries and runtime type hints.\n174:- Codacy's three `non-literal-import` findings were not exploitable security bugs in practice, because the module targets were fixed by code rather than user input. Even so, the finding was operationally valid for CI, so the generic loaders were replaced with explicit literal loader functions in `src/exstruct/__init__.py`, `src/exstruct/edit/__init__.py`, and `src/exstruct/cli/edit.py`.\n175:- The PR review about runtime type hints was valid. `typing.get_type_hints(exstruct.extract)` regressed with `NameError` after the lazy-import refactor, so `src/exstruct/__init__.py` now patches the affected public helper annotations to resolve exported model types through `_lazy_type(...)` only when runtime introspection asks for them.",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 25026,
+        "completion_tokens": 296,
+        "cached_tokens": 23016,
+        "cost_usd": 0.00062936,
+        "extra": {
+          "cache_write_tokens": 2008,
+          "reasoning_tokens": 115,
+          "pi_total_tokens": 25322
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "c7375252",
+        "pi_parent_id": "b5525c3f",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoB73NCDrqY3fGBTNCfg",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-07T22:44:18.033Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "I'm checking what's left from the earlier #108 work, since most of it seems done already. The CLI's `_load_process_excel` already imports lazily, so I'm looking at whether the `from exstruct import process_excel` path in main.py pulls in anything heavy, and how `process_excel` then reaches the engine.\n\nI'm weighing whether the leftover `__init__.py` setup is worth touching, since its lazy-export layout with lambdas and `_lazy_type` is clunky even though it works. The bigger step is checking the acceptance criteria: I want to time `import exstruct` against the commit from before #108 to see whether the earlier work really delivered.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_011zMAgSbKjQHANkrxgkqrnD",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && ls /tmp/x 2>/dev/null; sed -n 1,60p src/exstruct/cli/main.py; git show 83f95aa --stat | head; ",
+            "timeout": 60
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_011zMAgSbKjQHANkrxgkqrnD",
+            "content": "iniconfig-2.3.1-py3-none-any.whl\npackaging-26.4-py3-none-any.whl\npluggy-1.7.0-py3-none-any.whl\npygments-2.21.0-py3-none-any.whl\npytest-9.2.0-py3-none-any.whl\n\"\"\"Command-line interface for ExStruct extraction and editing.\"\"\"\n\nfrom __future__ import annotations\n\nimport argparse\nfrom collections.abc import Callable\nfrom importlib import import_module\nfrom pathlib import Path\nimport sys\nfrom typing import TYPE_CHECKING, cast\n\nif TYPE_CHECKING:\n    from exstruct.cli.availability import ComAvailability\n\nProcessExcelFn = Callable[..., None]\nEditPredicateFn = Callable[[list[str]], bool]\nRunEditCliFn = Callable[[list[str]], int]\nComAvailabilityFn = Callable[[], \"ComAvailability\"]\nLibreOfficeValidatorFn = Callable[..., Path]\n_EDIT_SUBCOMMAND_NAMES = frozenset({\"patch\", \"make\", \"ops\", \"validate\"})\n\n\ndef _load_process_excel() -> ProcessExcelFn:\n    module = import_module(\"exstruct\")\n    return cast(ProcessExcelFn, module.process_excel)\n\n\ndef _load_is_edit_subcommand() -> EditPredicateFn:\n    module = import_module(\"exstruct.cli.edit\")\n    return cast(EditPredicateFn, module.is_edit_subcommand)\n\n\ndef _load_run_edit_cli() -> RunEditCliFn:\n    module = import_module(\"exstruct.cli.edit\")\n    return cast(RunEditCliFn, module.run_edit_cli)\n\n\ndef _load_get_com_availability() -> ComAvailabilityFn:\n    module = import_module(\"exstruct.cli.availability\")\n    return cast(ComAvailabilityFn, module.get_com_availability)\n\n\ndef _load_libreoffice_validator() -> LibreOfficeValidatorFn:\n    module = import_module(\"exstruct.constraints\")\n    return cast(\n        LibreOfficeValidatorFn,\n        module.validate_libreoffice_process_request,\n    )\n\n\ndef process_excel(*args: object, **kwargs: object) -> None:\n    \"\"\"Compatibility wrapper that resolves `exstruct.process_excel` lazily.\"\"\"\n\n    _load_process_excel()(*args, **kwargs)\n\n\ndef is_edit_subcommand(argv: list[str]) -> bool:\n    \"\"\"Compatibility wrapper that resolves the edit router lazily.\"\"\"\n\n    if not argv:\ncommit 83f95aa9a366b9625a89b64109f99b27b8aec1c3\nAuthor: harumiWeb <harumi@DESKTOP-Q11CJ2U.localdomain>\nDate:   Fri Mar 20 22:07:58 2026 +0900\n\n    Optimize CLI startup imports for issue #108\n\n dev-docs/architecture/overview.md  |   4 +\n src/exstruct/__init__.py           | 156 ++++++++++++++++++--------\n src/exstruct/cli/edit.py           | 123 +++++++++++++++-----\n src/exstruct/cli/main.py           |  73 ++++++++++--",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 27391,
+        "completion_tokens": 563,
+        "cached_tokens": 25024,
+        "cost_usd": 0.000827565,
+        "extra": {
+          "cache_write_tokens": 2365,
+          "reasoning_tokens": 433,
+          "pi_total_tokens": 27954
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "ada565d5",
+        "pi_parent_id": "4238842a",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoB7MPfGiAjEg8btPpCM",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 12,
+      "timestamp": "2026-12-07T22:44:25.328Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Pytest wheels landed in /tmp/x, so pip has network access. I'm weighing whether to pip install the project into the conda Python instead of setting up a venv, since `uv sync` timed out fetching scipy. I'll try `pip install -e '.[dev]'` with a timeout.\n\nNext I'll measure baseline against the current version and run the tests. First I want the lazy-import tests going, with PYTHONPATH set and pytest installed through pip.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01S83bepGjicuLgqJDwHfRcb",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && timeout 600 pip install -q pytest pandas numpy openpyxl pydantic pyyaml pypdfium2 Pillow pytest-cov 2>&1 | tail -3; grep -A30 \"^dependencies\" pyproject.toml | head -30",
+            "timeout": 700
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01S83bepGjicuLgqJDwHfRcb",
+            "content": "WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable.It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.\ndependencies = [\n    \"defusedxml>=0.7.1\",\n    \"numpy>=2.3.5\",\n    \"openpyxl>=3.1.5\",\n    \"pandas>=2.3.3\",\n    \"pydantic>=2.12.5\",\n    \"scipy>=1.16.3\",\n    \"xlwings>=0.33.16\",\n]\n\n[build-system]\nrequires = [\"uv_build>=0.8.4,<0.9.0\"]\nbuild-backend = \"uv_build\"\n\n[dependency-groups]\ndev = [\n    \"codecov-cli>=11.2.6\",\n    \"mkdocs-material>=9.7.0\",\n    \"mkdocstrings-python>=2.0.1\",\n    \"mypy>=1.19.0\",\n    \"pre-commit>=4.5.0\",\n    \"pytest>=9.0.1\",\n    \"pytest-cov>=7.0.0\",\n    \"pytest-mock>=3.15.1\",\n    \"ruff>=0.14.8\",\n    \"taskipy>=1.14.1\",\n]\n\n[project.optional-dependencies]\nall = [",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 29052,
+        "completion_tokens": 365,
+        "cached_tokens": 27389,
+        "cost_usd": 0.000664215,
+        "extra": {
+          "cache_write_tokens": 1661,
+          "reasoning_tokens": 202,
+          "pi_total_tokens": 29417
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "f290bbae",
+        "pi_parent_id": "9be300bd",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoB7weBk6QoNexTxqCwV",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 13,
+      "timestamp": "2026-12-07T22:46:55.613Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_018eiT2Myzgu7enbG2iCVCKR",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && timeout 600 pip install -q defusedxml scipy xlwings pytest-mock mypy ruff 2>&1 | grep -v WARNING | tail -3; export PYTHONPATH=src; timeout 900 python -m pytest -q tests/cli tests/edit/test_architecture.py 2>&1 | tail -15",
+            "timeout": 1000
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_018eiT2Myzgu7enbG2iCVCKR",
+            "content": "..s.............................................................         [100%]\n63 passed, 1 skipped in 17.46s",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 29888,
+        "completion_tokens": 187,
+        "cached_tokens": 29050,
+        "cost_usd": 0.0004887,
+        "extra": {
+          "cache_write_tokens": 836,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 30075
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "c8854652",
+        "pi_parent_id": "26dc7d5d",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoBK9Z6Zyqknr6m2Z5hE",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 14,
+      "timestamp": "2026-12-07T22:49:47.526Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "The existing lazy-import tests already pass. Let me measure the current state against the pre-#108 commit to see what's left to gain.",
+      "reasoning_content": "All the lazy-import tests pass, so the baseline is already lightweight. The issue wants a measurable gain, so I'll compare startup import cost before #108 (commit 4e545a2) against HEAD, covering `import exstruct`, `from exstruct import process_excel`, and `import exstruct.cli.main`, using a git worktree for the old version.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_018kRzWCDpL9RU8XGwVkjAm5",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && rm -rf /tmp/base && git worktree add -q /tmp/base 4e545a2 2>&1|tail -1; bench(){ for i in 1 2 3 4 5; do python -c \"$1\" ; done >/dev/null; s=$(date +%s%N); for i in $(seq 10); do PYTHONPATH=$2 python -c \"$1\"; done; e=$(date +%s%N); echo \"$2 :: $1 :: $(( (e-s)/10000000 ))ms\"; }; for code in \"import exstruct\" \"from exstruct import process_excel\" \"import exstruct.cli.main\" \"from exstruct.cli.main import main; main(['--help'])\"; do bench \"$code\" /tmp/base/src 2>/dev/null; bench \"$code\" /testbed/src 2>/dev/null; done; PYTHONPATH=/testbed/src python -c \"\nimport sys; from exstruct import process_excel\nprint(sorted(m for m in sys.modules if m.split('.')[0] in ('pandas','numpy','openpyxl','pydantic','xlwings','scipy','exstruct')))\"",
+            "timeout": 600
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_018kRzWCDpL9RU8XGwVkjAm5",
+            "content": "/tmp/base/src :: import exstruct :: 4280ms\n/testbed/src :: import exstruct :: 65ms\n/tmp/base/src :: from exstruct import process_excel :: 5387ms\n/testbed/src :: from exstruct import process_excel :: 277ms\n/tmp/base/src :: import exstruct.cli.main :: 4116ms\n/testbed/src :: import exstruct.cli.main :: 263ms\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--alpha-col] [--include-backend-metadata]\n          input\n\nDev-only CLI stub for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--alpha-col] [--include-backend-metadata]\n          input\n\nDev-only CLI stub for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--alpha-col] [--include-backend-metadata]\n          input\n\nDev-only CLI stub for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--alpha-col] [--include-backend-metadata]\n          input\n\nDev-only CLI stub for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--alpha-col] [--include-backend-metadata]\n          input\n\nDev-only CLI stub for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--alpha-col] [--include-backend-metadata]\n          input\n\nDev-only CLI stub for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--alpha-col] [--include-backend-metadata]\n          input\n\nDev-only CLI stub for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--alpha-col] [--include-backend-metadata]\n          input\n\nDev-only CLI stub for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--alpha-col] [--include-backend-metadata]\n          input\n\nDev-only CLI stub for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--alpha-col] [--include-backend-metadata]\n          input\n\nDev-only CLI stub for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\n/tmp/base/src :: from exstruct.cli.main import main; main(['--help']) :: 4083ms\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR] [--alpha-col]\n          [--include-backend-metadata]\n          input\n\nCLI for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR\n                        Optional directory to write one file per auto page-\n                        break area (format follows --format; requires --mode\n                        standard or --mode verbose with Excel COM).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\n\nEditing commands:\n  exstruct patch --input book.xlsx --ops ops.json\n  exstruct make --output new.xlsx --ops ops.json\n  exstruct ops list\n  exstruct ops describe create_chart\n  exstruct validate --input book.xlsx\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR] [--alpha-col]\n          [--include-backend-metadata]\n          input\n\nCLI for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR\n                        Optional directory to write one file per auto page-\n                        break area (format follows --format; requires --mode\n                        standard or --mode verbose with Excel COM).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\n\nEditing commands:\n  exstruct patch --input book.xlsx --ops ops.json\n  exstruct make --output new.xlsx --ops ops.json\n  exstruct ops list\n  exstruct ops describe create_chart\n  exstruct validate --input book.xlsx\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR] [--alpha-col]\n          [--include-backend-metadata]\n          input\n\nCLI for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR\n                        Optional directory to write one file per auto page-\n                        break area (format follows --format; requires --mode\n                        standard or --mode verbose with Excel COM).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\n\nEditing commands:\n  exstruct patch --input book.xlsx --ops ops.json\n  exstruct make --output new.xlsx --ops ops.json\n  exstruct ops list\n  exstruct ops describe create_chart\n  exstruct validate --input book.xlsx\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR] [--alpha-col]\n          [--include-backend-metadata]\n          input\n\nCLI for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR\n                        Optional directory to write one file per auto page-\n                        break area (format follows --format; requires --mode\n                        standard or --mode verbose with Excel COM).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\n\nEditing commands:\n  exstruct patch --input book.xlsx --ops ops.json\n  exstruct make --output new.xlsx --ops ops.json\n  exstruct ops list\n  exstruct ops describe create_chart\n  exstruct validate --input book.xlsx\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR] [--alpha-col]\n          [--include-backend-metadata]\n          input\n\nCLI for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR\n                        Optional directory to write one file per auto page-\n                        break area (format follows --format; requires --mode\n                        standard or --mode verbose with Excel COM).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\n\nEditing commands:\n  exstruct patch --input book.xlsx --ops ops.json\n  exstruct make --output new.xlsx --ops ops.json\n  exstruct ops list\n  exstruct ops describe create_chart\n  exstruct validate --input book.xlsx\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR] [--alpha-col]\n          [--include-backend-metadata]\n          input\n\nCLI for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR\n                        Optional directory to write one file per auto page-\n                        break area (format follows --format; requires --mode\n                        standard or --mode verbose with Excel COM).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\n\nEditing commands:\n  exstruct patch --input book.xlsx --ops ops.json\n  exstruct make --output new.xlsx --ops ops.json\n  exstruct ops list\n  exstruct ops describe create_chart\n  exstruct validate --input book.xlsx\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR] [--alpha-col]\n          [--include-backend-metadata]\n          input\n\nCLI for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR\n                        Optional directory to write one file per auto page-\n                        break area (format follows --format; requires --mode\n                        standard or --mode verbose with Excel COM).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\n\nEditing commands:\n  exstruct patch --input book.xlsx --ops ops.json\n  exstruct make --output new.xlsx --ops ops.json\n  exstruct ops list\n  exstruct ops describe create_chart\n  exstruct validate --input book.xlsx\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR] [--alpha-col]\n          [--include-backend-metadata]\n          input\n\nCLI for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR\n                        Optional directory to write one file per auto page-\n                        break area (format follows --format; requires --mode\n                        standard or --mode verbose with Excel COM).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\n\nEditing commands:\n  exstruct patch --input book.xlsx --ops ops.json\n  exstruct make --output new.xlsx --ops ops.json\n  exstruct ops list\n  exstruct ops describe create_chart\n  exstruct validate --input book.xlsx\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR] [--alpha-col]\n          [--include-backend-metadata]\n          input\n\nCLI for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR\n                        Optional directory to write one file per auto page-\n                        break area (format follows --format; requires --mode\n                        standard or --mode verbose with Excel COM).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\n\nEditing commands:\n  exstruct patch --input book.xlsx --ops ops.json\n  exstruct make --output new.xlsx --ops ops.json\n  exstruct ops list\n  exstruct ops describe create_chart\n  exstruct validate --input book.xlsx\nusage: -c [-h] [-o OUTPUT] [-f {json,yaml,yml,toon}] [--image] [--pdf]\n          [--dpi DPI] [-m {light,libreoffice,standard,verbose}] [--pretty]\n          [--sheets-dir SHEETS_DIR] [--print-areas-dir PRINT_AREAS_DIR]\n          [--auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR] [--alpha-col]\n          [--include-backend-metadata]\n          input\n\nCLI for ExStruct extraction.\n\npositional arguments:\n  input                 Excel file (.xlsx/.xlsm/.xls)\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT, --output OUTPUT\n                        Output path. If omitted, writes to stdout.\n  -f {json,yaml,yml,toon}, --format {json,yaml,yml,toon}\n                        Export format\n  --image               Render per-sheet PNGs alongside structured output\n                        (Excel COM only; not supported in libreoffice mode).\n  --pdf                 Render PDF alongside structured output (Excel COM\n                        only; not supported in libreoffice mode).\n  --dpi DPI             DPI for image rendering used with --image.\n  -m {light,libreoffice,standard,verbose}, --mode {light,libreoffice,standard,verbose}\n                        Extraction detail level. libreoffice is a best-effort\n                        rich extraction mode for .xlsx/.xlsm only and cannot\n                        be combined with PDF/PNG rendering or auto page-break\n                        export.\n  --pretty              Pretty-print JSON output (indent=2). Default is\n                        compact JSON.\n  --sheets-dir SHEETS_DIR\n                        Optional directory to write one file per sheet (format\n                        follows --format).\n  --print-areas-dir PRINT_AREAS_DIR\n                        Optional directory to write one file per print area\n                        (format follows --format).\n  --auto-page-breaks-dir AUTO_PAGE_BREAKS_DIR\n                        Optional directory to write one file per auto page-\n                        break area (format follows --format; requires --mode\n                        standard or --mode verbose with Excel COM).\n  --alpha-col           Output column keys as Excel-style ABC names (A, B,\n                        ..., Z, AA, ...) instead of 0-based indices.\n  --include-backend-metadata\n                        Include shape/chart backend metadata fields\n                        (provenance, approximation_level, confidence).\n\nEditing commands:\n  exstruct patch --input book.xlsx --ops ops.json\n  exstruct make --output new.xlsx --ops ops.json\n  exstruct ops list\n  exstruct ops describe create_chart\n  exstruct validate --input book.xlsx\n/testbed/src :: from exstruct.cli.main import main; main(['--help']) :: 208ms\n['exstruct']",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 30111,
+        "completion_tokens": 594,
+        "cached_tokens": 29886,
+        "cost_usd": 0.000623935,
+        "extra": {
+          "cache_write_tokens": 223,
+          "reasoning_tokens": 107,
+          "pi_total_tokens": 30705
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "d2cf3568",
+        "pi_parent_id": "cafcb676",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoBXeN3BCYKmDYWVrmgM",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 15,
+      "timestamp": "2026-12-07T22:53:32.182Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "The lazy-export work from issue #108 is already in place. I'll clean up the temporary worktree and confirm the type-check and lint tooling still runs on the current `__init__.py`.",
+      "reasoning_content": "I'm checking the baseline timing numbers, but I've got the unit conversion tangled: the total for 10 runs versus the per-run figure isn't lining up yet, so I need to sort out the division before trusting either number.\n\nI'm working out the per-run timing from the total: the division by 10 runs and the nanosecond-to-millisecond conversion both have to come out right. The current import is about 65ms against a baseline of about 4280ms, so the numbers do show a big improvement. Going by the notes, the work the issue asks for appears to be done already, so what's left is checking the docs and confirming nothing needs changing.\n\nI'm going to skip any code changes and just report back, noting that the remaining 65ms is mostly stdlib logging overhead, which isn't worth chasing further. I'll also mention that I installed packages into the conda environment and clean up the worktree.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01KzSqyhZdv3dmFZFFWrX55d",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && git worktree remove --force /tmp/base && git worktree prune && git status --short && export PYTHONPATH=src && python -m ruff check src/exstruct/__init__.py 2>&1 | tail -1 && python -m mypy src/exstruct/__init__.py 2>&1 | tail -1 && timeout 600 python -m pytest -q tests/core/test_mode_output.py tests/export 2>&1 | tail -1",
+            "timeout": 900
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01KzSqyhZdv3dmFZFFWrX55d",
+            "content": "All checks passed!\nSuccess: no issues found in 1 source file\n20 passed, 4 skipped in 35.32s",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 48069,
+        "completion_tokens": 939,
+        "cached_tokens": 30109,
+        "cost_usd": 0.0030155399999999997,
+        "extra": {
+          "cache_write_tokens": 17958,
+          "reasoning_tokens": 660,
+          "pi_total_tokens": 49008
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "81fa1c89",
+        "pi_parent_id": "66ed671c",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoBovgFrYVA1qPyLFa5s",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 16,
+      "timestamp": "2026-12-07T22:55:34.894Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "The issue's proposal is already implemented in the current code, so I made no changes.\n\n**What's already in place (from #108 / PR #112):**\n- `src/exstruct/__init__.py` uses PEP 562 lazy exports. Heavy symbols such as `ExStructEngine`, `extract_workbook`, `serialize_workbook`, `export_pdf`, and the models are resolved on first access.\n- `extract`, `export`, and `process_excel` are thin functions that import their implementations inside the body.\n- `cli/main.py` loads `exstruct` and `exstruct.cli.edit` lazily.\n- `tests/cli/test_cli_lazy_imports.py` locks the import boundaries in place.\n\n**Measurements** (wall time per run, averaged over 10 runs; baseline is commit `4e545a2`, just before #108):\n\n| Command | Before | Now |\n|---|---|---|\n| `import exstruct` | ~4280 ms | ~65 ms |\n| `from exstruct import process_excel` | ~5390 ms | ~277 ms |\n| `import exstruct.cli.main` | ~4120 ms | ~263 ms |\n\nAfter `import exstruct`, `pandas`, `numpy`, `openpyxl`, `pydantic`, `xlwings`, and `scipy` are not loaded. `process_excel` only pulls in the engine when it is actually called.\n\n**Verification:**\n- `tests/cli` and `tests/edit/test_architecture.py`: 63 passed, 1 skipped.\n- `tests/core/test_mode_output.py` and `tests/export`: 20 passed, 4 skipped.\n- `ruff check` and `mypy` on `src/exstruct/__init__.py`: clean.\n\n**Environment note:** `.venv` had no `exstruct` or dependencies, and `uv run` timed out offline. I ran the tests with the conda Python, `PYTHONPATH=src`, and pip-installed the dependencies into it.\n\n**Possible follow-ups (not done):**\n- The remaining ~65 ms of `import exstruct` is mostly stdlib (`logging`, `pathlib`, `re`).\n- If the issue should stay open for a further reduction, it would need a specific target number.\n- It could also be closed as addressed by #108.",
+      "metrics": {
+        "prompt_tokens": 49052,
+        "completion_tokens": 757,
+        "cached_tokens": 48067,
+        "cost_usd": 0.0009822449999999999,
+        "extra": {
+          "cache_write_tokens": 983,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 49809
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "458d2f1f",
+        "pi_parent_id": "f91a8d16",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoByC1zHeftCr9yAR1h7",
+        "response_model": null,
+        "stop_reason": "stop",
+        "raw_stop_reason": "end_turn"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 392624,
+    "total_completion_tokens": 6730,
+    "total_cached_tokens": 350696,
+    "total_cost_usd": 0.01211216,
+    "total_steps": 16,
+    "extra": {
+      "cache_write_tokens": 41896,
+      "reasoning_tokens": 2770,
+      "pi_total_tokens": 399354
+    }
+  }
+}

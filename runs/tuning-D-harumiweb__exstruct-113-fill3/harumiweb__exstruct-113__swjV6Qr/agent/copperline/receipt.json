@@ -1,0 +1,43 @@
+{
+  "config": "D",
+  "task_id": "harumiweb__exstruct-113",
+  "policy_version": "1.4.0",
+  "engine": "rules",
+  "routing": "on",
+  "calls": 35,
+  "failed_calls": 2,
+  "subtasks": 0,
+  "model_switches": 4,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 20,
+      "prompt_tokens": 703920,
+      "output_tokens": 14749,
+      "cost_usd": 0.021888
+    },
+    {
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "calls": 15,
+      "prompt_tokens": 391221,
+      "output_tokens": 5241,
+      "cost_usd": 0
+    }
+  ],
+  "cost_usd": 0.021888,
+  "cost_split_usd": {
+    "cached_input": 0.006389,
+    "uncached_input": 0.008125,
+    "output": 0.007375,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.8876,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.542922,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 1725,
+  "wall_clock_s": 360
+}

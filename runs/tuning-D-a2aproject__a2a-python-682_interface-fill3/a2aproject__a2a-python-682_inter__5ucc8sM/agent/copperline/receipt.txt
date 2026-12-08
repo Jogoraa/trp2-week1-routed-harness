@@ -1,0 +1,10 @@
+Copperline router receipt - a2aproject__a2a-python-682_inter
+  routing on | engine rules | policy v1.4.0
+  5 model calls, 0 sub-tasks, 0 model switches, 0 effort changes
+  model mix:
+    anthropic/claude-sonnet-5-5           5 calls  $0.0177
+  cost: $0.0177  (cached input $0.0021, uncached input $0.0045, output $0.0112, decision engine $0.0000)
+  cache hit rate: 92.1%
+  pinned to anthropic/claude-sonnet-5-5: ~$0.0263  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 130 ms | task wall clock 27 s
+  turn routing off: /route off

@@ -1,0 +1,50 @@
+Updated 0 paths from 0cc9a54
+============================= test session starts ==============================
+collecting ... collected 8 items
+
+tests/cli/test_cli_lazy_imports.py::test_import_exstruct_stays_lightweight PASSED [ 12%]
+tests/cli/test_cli_lazy_imports.py::test_import_engine_module_stays_lightweight FAILED [ 25%]
+tests/cli/test_cli_lazy_imports.py::test_import_public_engine_export_stays_lightweight FAILED [ 37%]
+tests/cli/test_cli_lazy_imports.py::test_import_cli_main_does_not_load_edit_or_extraction_modules PASSED [ 50%]
+tests/cli/test_cli_lazy_imports.py::test_import_cli_edit_does_not_load_mcp_or_edit_execution_modules PASSED [ 62%]
+tests/cli/test_cli_lazy_imports.py::test_public_type_hints_resolve_lazy_exports_at_runtime PASSED [ 75%]
+tests/cli/test_cli_lazy_imports.py::test_help_path_keeps_lightweight_import_boundaries PASSED [ 87%]
+tests/cli/test_cli_lazy_imports.py::test_ops_list_keeps_mcp_and_extraction_lightweight PASSED [100%]
+
+=================================== FAILURES ===================================
+E   AssertionError: assert {'PIL': False...e': True, ...} == {'PIL': False...e': True, ...}
+      
+      Omitting 2 identical items, use -vv to show
+      Differing items:
+      {'io': True} != {'io': False}
+      {'core_integrate': True} != {'core_integrate': False}
+      {'render': True} != {'render': False}
+      {'core_cells': True} != {'core_cells': False}...
+      
+      ...Full output truncated (42 lines hidden), use '-vv' to show
+/testbed/tests/cli/test_cli_lazy_imports.py:70: AssertionError: assert {'PIL': False...e': True, ...} == {'PIL': False...e': True, ...}
+E   AssertionError: assert {'PIL': False...e': True, ...} == {'PIL': False...e': True, ...}
+      
+      Omitting 2 identical items, use -vv to show
+      Differing items:
+      {'io': True} != {'io': False}
+      {'core_integrate': True} != {'core_integrate': False}
+      {'render': True} != {'render': False}
+      {'core_cells': True} != {'core_cells': False}...
+      
+      ...Full output truncated (42 lines hidden), use '-vv' to show
+/testbed/tests/cli/test_cli_lazy_imports.py:105: AssertionError: assert {'PIL': False...e': True, ...} == {'PIL': False...e': True, ...}
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/cli/test_cli_lazy_imports.py::test_import_exstruct_stays_lightweight
+PASSED tests/cli/test_cli_lazy_imports.py::test_import_cli_main_does_not_load_edit_or_extraction_modules
+PASSED tests/cli/test_cli_lazy_imports.py::test_import_cli_edit_does_not_load_mcp_or_edit_execution_modules
+PASSED tests/cli/test_cli_lazy_imports.py::test_public_type_hints_resolve_lazy_exports_at_runtime
+PASSED tests/cli/test_cli_lazy_imports.py::test_help_path_keeps_lightweight_import_boundaries
+PASSED tests/cli/test_cli_lazy_imports.py::test_ops_list_keeps_mcp_and_extraction_lightweight
+FAILED tests/cli/test_cli_lazy_imports.py::test_import_engine_module_stays_lightweight
+FAILED tests/cli/test_cli_lazy_imports.py::test_import_public_engine_export_stays_lightweight
+========================= 2 failed, 6 passed in 31.53s =========================
+Updated 1 path from 0cc9a54
+SWE-rebench results:
+FAILED

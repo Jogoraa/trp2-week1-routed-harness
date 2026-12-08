@@ -1,0 +1,12 @@
+Inference credentials: 1 mappings across 2 trials
+pi / anthropic (2 trials): ANTHROPIC_API_KEY → ANTHROPIC_API_KEY; base URL=https://api.anthropic.com (best guess; not injected); API format=Agent/SDK default (unknown)
+Skipping image OS validation for hb__7aff9ba58f36b3bf8a5eadf974ea3f85: docker inspect returned 1
+Skipping image OS validation for hb__7aff9ba58f36b3bf8a5eadf974ea3f85: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Trial a2aproject__a2a-python-682_inter__XSqsHYh failed: Agent setup timed out after 360.0 seconds
+Trial a2aproject__a2a-python-682_inter__J7eX7aW failed: Agent setup timed out after 360.0 seconds
+Collecting main service artifacts
+Collecting main service artifacts
+Not retrying trial because an error is excluded by the retry policy
+Not retrying trial because an error is excluded by the retry policy

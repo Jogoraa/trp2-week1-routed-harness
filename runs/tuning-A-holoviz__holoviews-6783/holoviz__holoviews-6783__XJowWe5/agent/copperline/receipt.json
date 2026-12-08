@@ -1,0 +1,36 @@
+{
+  "config": "A",
+  "task_id": "holoviz__holoviews-6783",
+  "policy_version": "1.4.0",
+  "engine": "rules",
+  "routing": "off",
+  "calls": 5,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-sonnet-5-5",
+      "calls": 5,
+      "prompt_tokens": 52272,
+      "output_tokens": 1247,
+      "cost_usd": 0.023859
+    }
+  ],
+  "cost_usd": 0.023859,
+  "cost_split_usd": {
+    "cached_input": 0.00497,
+    "uncached_input": 0.006419,
+    "output": 0.01247,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.9508,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.045604,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 36,
+  "wall_clock_s": 31
+}

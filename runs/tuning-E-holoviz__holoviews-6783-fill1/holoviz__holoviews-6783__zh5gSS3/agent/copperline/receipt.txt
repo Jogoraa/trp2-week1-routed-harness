@@ -1,0 +1,10 @@
+Copperline router receipt - holoviz__holoviews-6783
+  routing on | engine llm | policy v1.4.1
+  8 model calls, 0 sub-tasks, 0 model switches, 0 effort changes
+  model mix:
+    anthropic/claude-haiku-5-5            8 calls  $0.0048
+  cost: $0.0056  (cached input $0.0009, uncached input $0.0021, output $0.0019, decision engine $0.0008)
+  cache hit rate: 84.6%
+  pinned to anthropic/claude-sonnet-5-5: ~$0.0873  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 5021 ms | task wall clock 253 s
+  turn routing off: /route off
