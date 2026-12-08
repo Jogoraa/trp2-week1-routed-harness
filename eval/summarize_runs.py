@@ -186,6 +186,7 @@ def trial_row(job: str, cfg: str, tdir: Path) -> dict:
     mix = ", ".join(f"{m['model'].split('/')[-1]} {m['calls']}" for m in (rec or {}).get("model_mix", []))
     return {
         "job": job, "config": cfg, "trial": tdir.name, "task": res.get("task_name", "").split("/")[-1],
+        "started_at": res.get("started_at"),
         "reward": reward, "exception": exc, "ended_on_error": ended_error, "last_call_error": last_call_error,
         "agent_ran": bool(res.get("agent_execution")),
         "cost_paid_usd": round(paid, 6),

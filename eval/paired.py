@@ -77,15 +77,24 @@ def main() -> int:
     ap.add_argument("--n-plan", type=int, default=20, help="tasks in the comparison the drop is computed for")
     ap.add_argument("--count-provider-errors", action="store_true",
                     help="also count trials whose Pi session ended on a provider error (their reward stands)")
+    ap.add_argument("--max-per-task", default="B=1",
+                    help="keep only the first N counted trials per task for these configurations, in start order "
+                         "(default B=1: B is planned once per task; reruns the batch runner started under an older "
+                         "counting rule are left out). Use '' to keep all.")
     a = ap.parse_args()
+    cap = {k: int(v) for k, v in (x.split("=") for x in a.max_per_task.split(",") if x)}
     sys.stdout.reconfigure(encoding="utf-8")
     rows = json.loads(Path(a.rows).read_text(encoding="utf-8"))
 
     per: dict[tuple[str, str], dict[str, list[float]]] = defaultdict(lambda: {"pass": [], "cost": [], "standalone": []})
-    for r in rows:
+    dropped = 0
+    for r in sorted(rows, key=lambda r: r.get("started_at") or ""):
         if not r["agent_ran"] or (r["ended_on_error"] and not a.count_provider_errors):
             continue
         g = per[(r["config"], r["task"])]
+        if r["config"] in cap and len(g["pass"]) >= cap[r["config"]]:
+            dropped += 1
+            continue
         g["pass"].append(1.0 if (r["reward"] or 0) >= 1 else 0.0)
         g["cost"].append(r["cost_paid_usd"])
         g["standalone"].append(r["cost_standalone_usd_estimate"])
@@ -95,8 +104,10 @@ def main() -> int:
     fu = lambda x: "-" if x != x else f"{x:+.4f}"
     rule = ("every trial where the agent ran, including sessions that ended on a provider error"
             if a.count_provider_errors else "trials where the agent ran and Pi's session did not end on a provider error")
+    capnote = (f" At most {', '.join(f'{n} for {c}' for c, n in cap.items())} counted trial(s) per task, the first "
+               f"started ({dropped} later counted trial(s) left out).") if cap else ""
     print(f"Paired over tasks against {base}. Counted: {rule}. Pass rate per task = share of its counted trials "
-          f"that passed; cost = mean paid per counted trial.\n")
+          f"that passed; cost = mean paid per counted trial.{capnote}\n")
     print(f"| Config | Tasks paired | Pass rate {base} | Pass rate X | Difference X - {base} (pass rate) | 95% CI (t) | 95% CI (bootstrap) | "
           f"Tasks where they disagree | Cost per trial {base} ($) | Cost per trial X ($) | Difference X - {base} ($) | 95% CI (t) | 95% CI (bootstrap) | Cost ratio X / {base} |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
