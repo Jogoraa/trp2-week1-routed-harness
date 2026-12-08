@@ -13,6 +13,32 @@ everything in `runs/` and `docs/evidence/` (F's runs included, though F came lat
 Every revision is a new dated section; older ones stay as written. The Brier score can be taken
 on any of them; we will report it for each after the deadline.
 
+## Note, 2026-12-08 13:45 UTC: the scenarios loaded in Sim Hours (no number changed)
+
+Three scenarios are now admitted in Sim Hours (interim/ADMISSION.md). Each keeps the symptom of
+a design scenario, but the simulator plants a failure mode from its own list, so the cause in
+Copperline can differ from the one our test looks for. The tests and the probabilities of
+revision 4 stand. What each loaded scenario would look like in our own runs:
+
+- **`copperline-settlement-floor` (SCN-01).**
+  - **Loaded cause:** the router decodes repo-index's paths with an old layout and reads the
+    default, so settlement code gets no floor.
+  - **In our runs:** we have no repo-index; floors match path prefixes in the task's own tool
+    calls. A call that should be floored and is not still meets the SCN-01 test, whatever the
+    cause. It happened (F-13), so 0.99 stands.
+- **`copperline-subtasks-429` (SCN-02).**
+  - **Loaded cause:** OpenRouter's per-minute limit, shared by sub-task processes that each pace
+    alone.
+  - **The SCN-02 test:** asks for the daily refusal (`free-models-per-day`), which we saw.
+  - **The per-minute case in our runs:** only on NVIDIA, under parallel jobs (REPLAY.md §3).
+    Those 429s are what set off the SCN-04 cases (F-12); they do not meet the SCN-02 test.
+  - **So:** 0.99 is about the daily refusal and stands.
+- **`copperline-haiku-undercount` (SCN-03).**
+  - **Loaded cause:** a dashboard join drops receipts that belong to no turn. Those receipts
+    exist only when Pi compacts.
+  - **In our runs:** compaction is the precondition, and the SCN-03 test (a `direct_request`
+    event) is that precondition. We have no Agent Spend tile. 0.01 stands.
+
 ## Current predictions (revision 4, 2026-12-08 08:20 UTC, final for the interim)
 
 Why a revision: the tuning batch has stopped, after 11 of its 20 tasks, to keep the remaining

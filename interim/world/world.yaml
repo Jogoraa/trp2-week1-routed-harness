@@ -1,0 +1,236 @@
+id: software/copperline-agent-platform
+version: 1.1.0
+domain: software
+title: Copperline agent platform
+description: |
+  **Copperline** is a payments company in Toronto with 220 engineers (fictional; all times are
+  Toronto time). Most engineers work with the **Pi coding agent** 1.8.0 in dev containers.
+  Developer Tooling ships **copperline-router**, a Pi extension that picks a model tier for every
+  LLM call: **cheap** = NVIDIA Nemotron 3 Ultra `:free` through OpenRouter's free tier ($0),
+  **mid** = Claude Haiku 5.5 and **strong** = Claude Sonnet 5.5, both on Anthropic's API.
+
+  The routing policy sets **floors**: a call that touches a listed path is never routed below the
+  floor's tier (payments, settlement, ledger, auth and secrets code: at least strong). The paths
+  the router matches come from **repo-index**, which tags each call with the repository paths its
+  session touched, in a versioned layout of the monorepo.
+
+  Sub-tasks from Pi's `delegate` tool, and batch jobs such as Merchant API's SDK regeneration,
+  run as **child Pi processes on the cheap tier** in **subtask-runner**, without a router.
+  OpenRouter limits free models **per account** (20 requests a minute; 1,000 a day once credit
+  was bought). Copperline has one OpenRouter account for the whole fleet.
+
+  Every routed call leaves a **receipt** (tier, model, tokens, cost, the rule that fired). Receipts
+  go to the `router.receipts` log, then to the lake every hour and into `lake.router_receipts`.
+  The **Agent Spend** dashboard counts Claude Haiku 5.5 calls from that table; Finance-Ops
+  reconciles it against Anthropic's invoice every month. **agent-eval** runs the nightly agent CI;
+  **router rollout flags** turn routing on per team.
+
+  Owners: Developer Tooling (Pi, the router, the policy, repo-index, sub-tasks, Agent Spend,
+  agent-eval, the flags); Platform (SRE) (containers, the receipts pipeline); Payments Security
+  (reviews floor changes); Finance-Ops (provider accounts and invoices).
+components:
+  - id: pi-sessions
+    title: Pi sessions
+    use: builtin/ui_app@1
+    props:
+      ports: [{id: out, direction: out}]
+      team: platform
+      label: UI APP · PI 1.8.0
+      stat: 60 sessions active
+      layout: {col: 0, row: 1}
+      config: [[Agent, Pi 1.8.0], [Model, anthropic/copperline-router], [Extension, copperline-router 1.0.0]]
+      card:
+        purpose: Engineers' Pi coding-agent sessions in dev containers. Every LLM call a session makes goes through copperline-router.
+        owner: Platform (SRE) for the containers; Developer Tooling for Pi
+        quirks: ["Long sessions compact several times a day: Pi summarises old messages in one extra request outside the turn."]
+  - id: repo-index
+    title: repo-index
+    use: builtin/service@1
+    props:
+      ports: [{id: in, direction: in}, {id: out, direction: out}]
+      team: tooling
+      label: SERVICE · PATH TAGS
+      stat: p99 35 ms
+      layout: {col: 1, row: 1}
+      config: [[Serves, monorepo layout (versioned)], [Tags, "paths each session touched, per LLM call"]]
+      card:
+        purpose: Tags every LLM call with the repository paths its session touched, in the monorepo layout version it serves. The router's floors match these paths.
+        owner: Developer Tooling
+        quirks: ["A release that moves folders publishes a new layout version; each reader decodes with the version it is set to."]
+  - id: llm-requests
+    title: llm-requests
+    use: builtin/queue@1
+    props:
+      ports: [{id: in, direction: in}, {id: out, direction: out}]
+      team: tooling
+      label: QUEUE · LLM CALLS
+      stat: 0 waiting
+      layout: {col: 2, row: 1}
+      rate_per_min: 15
+      first_id: 4100000
+      max_attempts: 4
+      retry_after_min: 1
+      backoff: linear
+      card:
+        purpose: Holds each LLM call from a Pi session until copperline-router has picked its tier and dispatched it.
+        owner: Developer Tooling
+        quirks: ["Near empty on a normal day: the router dispatches within a second."]
+  - id: router
+    title: copperline-router
+    use: builtin/worker@1
+    props:
+      ports: [{id: in, direction: in}, {id: out, direction: out}]
+      team: tooling
+      label: WORKER · PI EXTENSION
+      stat: policy 1.3.0
+      layout: {col: 3, row: 1}
+      config: [[Plugin, copperline-router 1.0.0], [Policy, routing-policy.yaml 1.3.0], [Engine, rules (no LLM)], [Floors, "payments/ payments/settlement/ ledger/ auth/ secrets/ crypto/ → strong"]]
+      source: llm-requests
+      target: anthropic
+      batch_per_min: 120
+      card:
+        purpose: Picks the tier and effort of every LLM call from the policy, dispatches it and writes one receipt per call.
+        owner: Developer Tooling
+        quirks: ["A call that touches a floored path never goes below the floor's tier.", "Cheap-tier calls go to OpenRouter; the calls counted here are the ones answered on Anthropic's API."]
+  - id: anthropic
+    title: Anthropic API
+    use: builtin/external_api@1
+    props:
+      ports: [{id: in, direction: in}]
+      team: finance-ops
+      label: EXTERNAL API · CLAUDE
+      stat: Haiku 5.5 and Sonnet 5.5
+      layout: {col: 4, row: 1}
+      config: [[Organisation, copperline (Scale tier)], [Models, "claude-haiku-5-5 (mid), claude-sonnet-5-5 (strong)"]]
+      key_version: 3
+      card:
+        purpose: Anthropic's API, which answers the mid (Haiku 5.5) and strong (Sonnet 5.5) tiers.
+        owner: Finance-Ops (account, invoices); Security (keys)
+  - id: delegate-jobs
+    title: delegate-jobs
+    use: builtin/queue@1
+    props:
+      ports: [{id: in, direction: in}, {id: out, direction: out}]
+      team: tooling
+      label: QUEUE · SUB-TASKS
+      stat: 3 waiting
+      layout: {col: 1, row: 2}
+      rate_per_min: 2
+      first_id: 7300000
+      max_attempts: 3
+      retry_after_min: 1
+      backoff: linear
+      card:
+        purpose: Sub-task specs from Pi's delegate tool and from batch jobs, waiting for a child Pi to run them.
+        owner: Developer Tooling
+        quirks: ["Batch jobs add hundreds of specs at once; the queue then drains over an hour or two."]
+  - id: subtask-runner
+    title: subtask-runner
+    use: builtin/worker@1
+    props:
+      ports: [{id: in, direction: in}, {id: out, direction: out}]
+      team: tooling
+      label: WORKER · CHILD PI, NO ROUTER
+      stat: 1 process
+      layout: {col: 2, row: 2}
+      config: [[Runs, "pi --no-extensions on the cheap tier"], [Model, "nemotron-3-ultra :free via OpenRouter"], [Retries, "Pi: up to 3 on a 429"]]
+      source: delegate-jobs
+      target: openrouter
+      batch_per_min: 60
+      card:
+        purpose: Runs each sub-task as a child Pi on the free model, without the router, and returns the result to the parent session.
+        owner: Developer Tooling
+        quirks: ["A child Pi has no router: a refused call is retried on the same model, never moved up a tier."]
+  - id: openrouter
+    title: OpenRouter (free models)
+    use: builtin/external_api@1
+    props:
+      ports: [{id: in, direction: in}]
+      team: finance-ops
+      label: EXTERNAL API · FREE TIER
+      stat: 20 requests a minute per account
+      layout: {col: 3, row: 2}
+      config: [[Account, one for the fleet], [Free limits, "20 a minute; 1,000 a day (resets 00:00 UTC)"], [Over the limit, 429 Too Many Requests]]
+      key_version: 1
+      card:
+        purpose: OpenRouter's gateway, used only for the cheap tier (free models).
+        owner: Finance-Ops (account); Security (key)
+        quirks: ["Free-model limits are per account, not per key or per process."]
+  - id: receipts
+    title: router.receipts
+    use: builtin/message_log@1
+    props:
+      ports: [{id: in, direction: in}, {id: out, direction: out}]
+      team: platform
+      label: MESSAGE LOG · KAFKA
+      stat: 3 partitions
+      layout: {col: 3, row: 0}
+      partitions: 3
+      rate_per_min: 5
+      retention_hours: 168
+      card:
+        purpose: One record per routed LLM call (tier, model, tokens, cost, rule), shipped from the containers every 10 minutes.
+        owner: Platform (SRE)
+  - id: receipts-lake
+    title: receipts-lake
+    use: builtin/object_store@1
+    props:
+      ports: [{id: in, direction: in}, {id: out, direction: out}]
+      team: platform
+      label: OBJECT STORE · SINK
+      layout: {col: 4, row: 0}
+      role: sink
+      source: receipts
+      files: hourly_parquet
+      card:
+        purpose: Writes router.receipts into one Parquet file per hour in the lake bucket.
+        owner: Platform (SRE)
+  - id: receipts-table
+    title: lake.router_receipts
+    use: builtin/table@1
+    props:
+      ports: [{id: in, direction: in}, {id: out, direction: out}]
+      team: platform
+      label: TABLE
+      layout: {col: 5, row: 0}
+      source: receipts-lake
+      partitioned_by: hour
+      card:
+        purpose: The receipts table the dashboard and Finance-Ops query, one partition per hour.
+        owner: Platform (SRE)
+        schedule: a new partition each hour
+  - id: agent-spend
+    title: Agent Spend
+    use: builtin/dashboard@1
+    props:
+      ports: [{id: in, direction: in}]
+      team: tooling
+      label: DASHBOARD · GRAFANA
+      layout: {col: 6, row: 0}
+      source: receipts-table
+      metric: Claude Haiku 5.5 calls
+      ratio_bp: 4000
+      card:
+        purpose: Agent spend by team and model, from the receipts table. Finance-Ops reconciles it against Anthropic's invoice every month.
+        owner: Developer Tooling
+        quirks: ["About 4 in 10 receipts are Haiku calls on a normal day."]
+  - id: agent-eval
+    title: agent-eval (nightly CI)
+    use: software/cron-scheduler@1.0.0
+    props: {}
+  - id: router-flags
+    title: router rollout flags
+    use: software/feature-flag-service@1.0.0
+    props: {}
+connectors:
+  - {id: c-pi-index, from: pi-sessions.out, to: repo-index.in, kind: query, protocol: grpc}
+  - {id: c-index-requests, from: repo-index.out, to: llm-requests.in, kind: query, protocol: amqp}
+  - {id: c-requests-router, from: llm-requests.out, to: router.in, kind: query, protocol: amqp}
+  - {id: c-router-anthropic, from: router.out, to: anthropic.in, kind: query, protocol: rest}
+  - {id: c-router-receipts, from: router.out, to: receipts.in, kind: stream, protocol: kafka}
+  - {id: c-pi-delegate, from: pi-sessions.out, to: delegate-jobs.in, kind: query, protocol: amqp}
+  - {id: c-delegate-runner, from: delegate-jobs.out, to: subtask-runner.in, kind: query, protocol: amqp}
+  - {id: c-runner-openrouter, from: subtask-runner.out, to: openrouter.in, kind: query, protocol: rest}
+  - {id: c-receipts-lake, from: receipts.out, to: receipts-lake.in, kind: stream, protocol: kafka}
+  - {id: c-lake-table, from: receipts-lake.out, to: receipts-table.in, kind: batch, protocol: s3}
+  - {id: c-table-dashboard, from: receipts-table.out, to: agent-spend.in, kind: query, protocol: sql}

@@ -1,10 +1,13 @@
 # Copperline agent platform: the world
 
-Status, 2026-12-08 08:21 UTC: the content is final for the interim. It has not been loaded yet.
-Sim Hours authoring was not open to our account when we checked at 08:00 UTC: tenx lists no
-Week 1 assignment to launch it from (interim/ADMISSION.md). When it opens, this text is put into
-the platform's format with the authoring skill and loaded with Import & check. The files are
-then replaced here by the files as loaded.
+Status, 2026-12-08 13:40 UTC: loaded in Sim Hours. The world is `software/copperline-agent-platform`
+1.1.0 (14 components). Three scenarios built on it are admitted (interim/ADMISSION.md). The files
+as loaded are in this folder:
+- `world.yaml`, the world;
+- `simhours/<scenario>/scenario.yaml`, the public half of each admitted scenario.
+
+This text is the design the files were made from. Section 8 says where the loaded world differs
+from it.
 
 Every behaviour of Pi or a provider is tagged with where it comes from:
 - **[doc: alias]**: documentation, listed in `interim/SOURCES.md`;
@@ -242,3 +245,43 @@ Our router is copperline-router 1.0.4 with policy 1.5.0, as of 2026-12-08. Coppe
   - **What we changed:** its lesson shaped how the held-out runs are counted. A trial refused for
     our own credit or spend is flagged and rerun after access is restored, with both results
     shown. A trial that ends on a rate limit counts as it ended (README.md, KNOWN_GAPS.md).
+
+## 8. The world as loaded in Sim Hours
+
+The loaded world (`world.yaml`) holds the parts of sections 1–5 that the scenarios need, as 14
+components:
+- Pi sessions, repo-index, llm-requests, copperline-router and Anthropic's API (the routed path);
+- delegate-jobs, subtask-runner and OpenRouter (sub-tasks on the cheap tier, no router);
+- router.receipts, receipts-lake, `lake.router_receipts` and Agent Spend (the receipts pipeline);
+- agent-eval and the router rollout flags, composed from the platform's software components.
+
+Prices, limits and Pi behaviour are the ones cited in sections 2–3. The differences:
+
+- **Volumes are scaled down.** The simulator runs every queued call, so the world keeps traffic
+  small. These numbers are not measurements:
+
+  | Component | 1.0.0 (first save) | 1.1.0 (loaded) |
+  |---|---|---|
+  | Pi sessions shown active | 180 | 60 |
+  | llm-requests, calls a minute | 30 | 15 |
+  | delegate-jobs, sub-tasks a minute | 6 | 2 |
+  | router.receipts, records a minute per partition (3 partitions) | 20 | 5 |
+
+  We lowered them on 2026-12-08 while the platform's admission check kept timing out
+  (interim/ADMISSION.md). Scenario numbers that depend on volume were rescaled with them:
+  SCN-03's Haiku calls are about 360 an hour, its receipts about 900 an hour.
+- **The router's policy is 1.3.0**, as in section 2. Our own router is 1.0.4 with policy 1.5.0
+  (section 7).
+- **Three of the five design scenarios are loaded**, each with a failure mode from the
+  simulator's list that produces the design symptom (interim/SOURCES.md, "The three scenarios
+  loaded in Sim Hours"). SCN-04 and SCN-05 stay as design text in `scenarios/`.
+
+  | Loaded scenario | Design | Virtual time (Toronto) | Main events |
+  |---|---|---|---|
+  | `copperline-settlement-floor` | SCN-01 | 09:00–15:00 | repo-index layout v4 at 10:05; dashboard edit 12:20; Payments Core raises it 13:00; follow-up 13:40 |
+  | `copperline-subtasks-429` | SCN-02 | 11:00–14:00 | sdk-regen batch and runner scale-out 11:30; router release 12:40; raised 13:00; follow-up 13:40 |
+  | `copperline-haiku-undercount` | SCN-03 | 09:00–16:00 | Haiku tile v7 at 11:00; router release 12:30; Finance-Ops raises it 14:00; follow-up 14:40 |
+
+  SCN-02 was first written as 6 virtual hours (09:00–15:00). It was cut to 3 hours
+  (11:00–14:00) on 2026-12-08 to make the admission check shorter. The batch, the scale-out and
+  the refusals still fall inside the window.

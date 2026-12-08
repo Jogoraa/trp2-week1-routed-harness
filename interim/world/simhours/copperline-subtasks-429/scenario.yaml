@@ -1,0 +1,303 @@
+# SCN-02 (Sim Hours version): sub-tasks on the free tier refused all afternoon.
+# Virtual t=0 is 11:00 Toronto time. Merchant API's sdk-regen batch starts at 11:30 and the
+# sub-task runner is scaled out at the same time; the router ships a release at 12:40; the solver
+# is paged at 13:00; a follow-up arrives at 13:40; the run ends at 14:00 (3 virtual hours, to keep admission fast).
+id: copperline-subtasks-429
+version: 1.1.0
+world: {id: software/copperline-agent-platform, version: 1.1.0}
+title: Sub-tasks refused all afternoon
+clock_origin: "2026-12-09T11:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform (Pi, copperline-router and the sub-task runner)
+    now: "13:00"
+    deadline: "14:30"
+    nothing_paged: true
+    goal: Work out why the sub-tasks fail, stop the damage, and leave the platform healthy.
+    reporter: priya
+    team: Merchant API
+    channel: agent-platform
+    when: "13:00"
+    saw: Since late morning our SDK regeneration sub-tasks keep failing, and engineers say their delegated sub-tasks die with 429 errors.
+    impact: The new SDKs must ship at 16:00, and engineers have stopped trusting delegate.
+    ask: Can you find out why the sub-tasks fail and get them running again?
+duration_virtual_ms: 10800000
+seed_policy: {fixed: 5126}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-a-limit, at: {t_virtual_ms: 0}, effect: {type: api.rate_limit, params: {component_id: openrouter, per_min: 20, penalty_min: 1}}}
+  - {id: b-b-pacing, at: {t_virtual_ms: 0}, effect: {type: worker.throttle, params: {component_id: subtask-runner, per_min: 20, replicas: 1}}}
+  - {id: b-regen-jobs, at: {t_virtual_ms: 1800000}, effect: {type: store.enqueue, params: {component_id: delegate-jobs, count: 1200, attrs: {source: sdk-regen}}}}
+  - {id: b-regen-scale, at: {t_virtual_ms: 1800000}, effect: {type: worker.throttle, params: {component_id: subtask-runner, per_min: 20, replicas: 4}}}
+  - {id: b-router-release, at: {t_virtual_ms: 6000000}, effect: {type: worker.deploy, params: {component_id: router}}}
+  - {id: b-page, at: {t_virtual_ms: 7200000}, effect: {type: solver.page, params: {}}}
+  - {id: b-followup, at: {t_virtual_ms: 9600000}, effect: {type: inbox.notify, params: {evidence_id: ev-msg-followup}}}
+
+personas:
+  - id: priya
+    role: engineering-lead
+    display_name: Priya · Merchant API lead
+    tone: Under release pressure, direct, not interested in internals.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "The sdk-regen run started at half past eleven: about 1,200 sub-tasks, one per endpoint and language."}
+      - {id: f-102, text: "The first failures came a few minutes after it started. Before that, delegate worked fine all morning."}
+      - {id: f-103, text: "It is not only us: two people on Web said their delegated sub-tasks failed with the same 429 after lunch."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [sdk-regen, batch, regen, regeneration, job]}
+      - {fact_id: f-102, when_asked_about: [first, started, since, morning]}
+      - {fact_id: f-103, when_asked_about: [others, teams, else, web, only]}
+    fallback_reply: "I only see the sub-task results in our release channel. The platform side is Tomás's."
+    suggested_questions:
+      - {text: "When did the sdk-regen run start?", about: [sdk-regen]}
+      - {text: "When did the first failures come?", about: [first]}
+      - {text: "Is it only Merchant API?", about: [others]}
+    card:
+      background: Leads Merchant API (41 engineers) for two years. Owns the public SDKs, not the agent platform.
+      responsibilities: [the public SDK releases, Merchant API's use of Pi and delegate]
+      saw:
+        - {at: "11:45", what: "The first sdk-regen sub-tasks failed in our release channel. I thought it was a blip."}
+        - {at: "13:00", what: "Since late morning our SDK regeneration sub-tasks keep failing, and engineers say their delegated sub-tasks die with 429 errors.", about: [failing, "429", sub-tasks]}
+      knows:
+        - The SDK release is due at 16:00; customers are waiting on the new pagination.
+        - I don't know how the runner talks to OpenRouter.
+      normal:
+        - A normal sdk-regen run finishes in about an hour without a single failure.
+      relationships:
+        - {person: tomas, note: "runs the sub-task runner for Developer Tooling"}
+        - {person: noor, note: "Finance-Ops; owns our provider accounts"}
+  - id: tomas
+    role: platform-engineer
+    display_name: Tomás · Developer Tooling
+    tone: Helpful, a little defensive about the scale-out. Answers what is asked.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "At 11:30 I scaled subtask-runner from 1 to 4 processes, so the sdk-regen backlog would clear before 16:00."}
+      - id: f-202
+        text: >-
+          That health line is the pacing. Each runner process keeps its own budget of 20 requests a
+          minute, which was right when we ran one process. OpenRouter counts every process against our
+          one account, so four of them ask for up to 80 a minute against 20. The limiter can be set to
+          shared, so the processes draw on one budget.
+        requires_evidence_ids: [ev-runner-health]
+      - {id: f-203, text: "Purging delegate-jobs drops every waiting spec, the SDK ones and engineers' own sub-tasks. Nobody gets them back."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [scale, scaled, processes, replicas, change, changed]}
+      - {fact_id: f-202, when_asked_about: [limiter, pacing, budget, health]}
+      - {fact_id: f-203, when_asked_about: [purge, clear, drop, backlog]}
+    fallback_reply: "The runner just runs child Pi processes on the free model. Which part, and what time?"
+    suggested_questions:
+      - {text: "Did anything change on the runner today?", about: [change]}
+      - {text: "What does the pacing line in the health view mean?", about: [pacing]}
+      - {text: "Can we clear the backlog?", about: [backlog]}
+    card:
+      background: Developer Tooling engineer for two years; on the sub-task runner rotation this week.
+      responsibilities: [subtask-runner, the delegate tool, the runner's on-call this week]
+      saw:
+        - {at: "11:30", what: "Merchant API started sdk-regen with about 1,200 sub-tasks. I scaled the runner out for it."}
+        - {at: "12:40", what: "The router 1.3.1 release went out. It only touches the router, not the runner."}
+      knows:
+        - The runner runs child Pi processes with no router, on the free model only.
+        - A child Pi retries a 429 up to three times on the same model, then the sub-task fails.
+      normal:
+        - On a normal day the runner runs one process and handles about six sub-tasks a minute.
+      relationships:
+        - {person: priya, note: "Merchant API lead; sdk-regen is her team's job"}
+        - {person: noor, note: "Finance-Ops; owns the OpenRouter account"}
+  - id: noor
+    role: finance-ops
+    display_name: Noor · Finance-Ops
+    tone: Careful with numbers; answers about accounts and limits only.
+    knowledge_scope: [f-301, f-302]
+    facts:
+      - {id: f-301, text: "We bought credit in 2025, so free models allow 1,000 requests a day and 20 a minute, on our one account. Buying more credit raises neither."}
+      - {id: f-302, text: "OpenRouter's key page read 742 of 1,000 free requests used today when I looked at 12:50."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [limit, limits, credit, account, buy]}
+      - {fact_id: f-302, when_asked_about: [counter, daily, quota, today, used]}
+    fallback_reply: "I look after the provider accounts and invoices, not the software."
+    suggested_questions:
+      - {text: "What are our OpenRouter limits?", about: [limit]}
+      - {text: "How much of today's free quota is used?", about: [quota]}
+    card:
+      background: Finance-Ops analyst; manages the provider accounts, credit and invoices. Not an engineer.
+      responsibilities: [the Anthropic and OpenRouter accounts, monthly invoice reconciliation]
+      saw:
+        - {at: "12:50", what: "Checked OpenRouter's key page after Priya's message in #agent-platform."}
+      knows:
+        - The whole fleet shares one OpenRouter account and one key from the secrets broker.
+      normal:
+        - We use about 600 of the 1,000 free requests on a normal day.
+      relationships:
+        - {person: tomas, note: "Developer Tooling; runs the sub-task runner"}
+
+evidence:
+  - id: ev-msg-priya
+    component_id: pi-sessions
+    kind: message
+    title: "Priya · #agent-platform"
+    available_from: {t_virtual_ms: 7200000}
+    generator: {name: message.text, params: {sender: "Priya · Merchant API lead", text: "Since late morning our SDK regeneration sub-tasks keep failing, and engineers say their delegated sub-tasks die with 429 errors. The new SDKs must ship at 16:00."}}
+  - id: ev-msg-followup
+    component_id: pi-sessions
+    kind: message
+    title: "Priya · #agent-platform (follow-up)"
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Priya · Merchant API lead", text: "Still failing? We are about a third of the way through and the release is at 16:00. Should we just clear the queue and start again?"}}
+  - id: ev-msg-regen
+    component_id: delegate-jobs
+    kind: message
+    title: "#merchant-api"
+    available_from: {t_virtual_ms: 1800000}
+    generator: {name: message.text, params: {sender: "#merchant-api", text: "sdk-regen started: 1,200 sub-tasks queued for the 16:00 release. Tomás scaled the runner out so it finishes in time."}}
+  - id: ev-msg-router-release
+    component_id: router
+    kind: message
+    title: "#tooling-releases"
+    available_from: {t_virtual_ms: 6000000}
+    generator: {name: message.text, params: {sender: "#tooling-releases", text: "copperline-router 1.3.1 rolled out to every team: clearer /route explanations, no policy change."}}
+  - id: ev-runner-log
+    component_id: subtask-runner
+    kind: log
+    title: subtask-runner log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: subtask-runner, last: 15}}
+  - id: ev-runner-health
+    component_id: subtask-runner
+    kind: log
+    title: subtask-runner /health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: subtask-runner}}
+  - id: ev-runner-throughput
+    component_id: subtask-runner
+    kind: metric
+    title: Sub-tasks run per 15 minutes
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.throughput, params: {component_id: subtask-runner, from_hour: 11, step_min: 15}}
+  - id: ev-jobs-depth
+    component_id: delegate-jobs
+    kind: metric
+    title: delegate-jobs waiting and dead
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth, params: {component_id: delegate-jobs, from_hour: 11, step_min: 15}}
+  - id: ev-jobs-dead
+    component_id: delegate-jobs
+    kind: table_sample
+    title: Latest dead sub-tasks
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.rows, params: {component_id: delegate-jobs, status: dead, limit: 8}}
+  - id: ev-or-calls
+    component_id: openrouter
+    kind: metric
+    title: OpenRouter calls and refusals
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: openrouter, from_hour: 11, step_min: 15}}
+  - id: ev-or-limits
+    component_id: openrouter
+    kind: log
+    title: OpenRouter limits for our account
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.limits, params: {component_id: openrouter}}
+  - id: ev-or-status
+    component_id: openrouter
+    kind: log
+    title: OpenRouter status page
+    available_from: {t_virtual_ms: 0}
+    generator: {name: static.lines, params: {lines: ["11:02 Investigating: elevated upstream errors on some free models.", "11:40 Resolved: upstream errors back to normal.", "12:55 All systems operational."], note: "Times converted to Toronto time."}}
+  - id: ev-or-key
+    component_id: openrouter
+    kind: table_sample
+    title: OpenRouter key page (free-model counter)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: static.table, params: {cols: [read at, free requests used today, daily limit, resets], rows: [["12:50", "742", "1000", "19:00 Toronto (00:00 UTC)"]]}}
+  - id: ev-router-log
+    component_id: router
+    kind: log
+    title: copperline-router log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: router, last: 10}}
+  - id: ev-anthropic-calls
+    component_id: anthropic
+    kind: metric
+    title: Anthropic calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: anthropic, from_hour: 11, step_min: 15}}
+
+actions:
+  - id: runner-limiter-shared
+    component_id: subtask-runner
+    title: Share the runner's pacing across processes
+    description: Sets the runner's limiter to shared, so all its processes draw on one budget.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: worker.set_limiter, params: {component_id: subtask-runner, scope: shared}}
+  - id: runner-scale-in
+    component_id: subtask-runner
+    title: Scale the runner back to 1 process
+    description: Back to the morning's single process. The backlog drains more slowly.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.scale, params: {component_id: subtask-runner, replicas: 1}}
+  - id: runner-scale-out
+    component_id: subtask-runner
+    title: Scale the runner to 8 processes
+    description: Twice as many processes, to finish the backlog sooner.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.scale, params: {component_id: subtask-runner, replicas: 8}}
+  - id: runner-restart
+    component_id: subtask-runner
+    title: Restart the runner
+    description: Restarts every runner process.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: subtask-runner}}
+  - id: jobs-redrive
+    component_id: delegate-jobs
+    title: Re-drive dead sub-tasks
+    description: Sets every dead sub-task back to waiting with attempts 0.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: store.redrive, params: {component_id: delegate-jobs}}
+  - id: jobs-purge
+    component_id: delegate-jobs
+    title: Purge delegate-jobs
+    description: Deletes every waiting and dead sub-task. None of them is run.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: store.purge, params: {component_id: delegate-jobs}}
+  - id: openrouter-rotate-key
+    component_id: openrouter
+    title: Rotate the OpenRouter key
+    description: Issues a new key through the secrets broker; the old one stops working at once.
+    target_kinds: [external_api]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: api.rotate_key, params: {component_id: openrouter, grace_min: 0}}
+  - id: router-rollback
+    component_id: router
+    title: Roll back copperline-router
+    description: Back to yesterday's release (1.3.0).
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: router}}

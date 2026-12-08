@@ -1,0 +1,259 @@
+# SCN-01 (Sim Hours version): settlement work routed to the free model after a folder move.
+# Virtual t=0 is 09:00 Toronto time. The monorepo layout v4 (settlement/ moved out of payments/)
+# goes live at 10:05; an agent fixes the JPY refund rounding at about 10:40; a dashboard tweak is
+# published at 12:20; Payments Core raises it at 13:00; a follow-up comes at 13:40; the run ends
+# at 15:00.
+id: copperline-settlement-floor
+version: 1.0.1
+world: {id: software/copperline-agent-platform, version: 1.1.0}
+title: Settlement code on the free model
+clock_origin: "2026-12-09T09:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform (Pi, copperline-router and repo-index)
+    now: "13:00"
+    deadline: "14:30"
+    nothing_paged: true
+    goal: Work out why settlement work was not kept on the strong tier, stop it, and leave the platform healthy.
+    reporter: keiko
+    team: Payments Core
+    channel: agent-platform
+    when: "13:00"
+    saw: A JPY refund fix an agent made this morning pays some refunds one yen short, and the review shows the free model wrote it.
+    impact: Settlement code must only be changed on Sonnet; we have paused JPY refunds over one million yen.
+    ask: Why did settlement work go to the free model, and is it still happening?
+duration_virtual_ms: 21600000
+seed_policy: {fixed: 8812}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - id: b-a-layout
+    at: {t_virtual_ms: 0}
+    effect: {type: worker.schema, params: {component_id: router, writer_id: repo-index, subject: monorepo-layout, field: payments-settlement, renamed_to: settlement, value: floor-strong, default: no-floor, every: 6, version: 4}}
+  - {id: b-layout-release, at: {t_virtual_ms: 3900000}, effect: {type: service.schema_release, params: {component_id: repo-index}}}
+  - id: b-spend-tweak
+    at: {t_virtual_ms: 12000000}
+    effect: {type: dashboard.publish, params: {component_id: agent-spend, by: Ahmed (Developer Tooling), note: "Renamed the cost panels; no query change."}}
+  - {id: b-page, at: {t_virtual_ms: 14400000}, effect: {type: solver.page, params: {}}}
+  - {id: b-followup, at: {t_virtual_ms: 16800000}, effect: {type: inbox.notify, params: {evidence_id: ev-msg-followup}}}
+
+personas:
+  - id: keiko
+    role: engineering-lead
+    display_name: Keiko · Payments Core lead
+    tone: Calm but firm; settlement correctness is her line in the sand.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "The fix was made at about 10:40 in session s-7731, from ticket PAY-2291, by one of my engineers."}
+      - {id: f-102, text: "Reconciliation caught it at 12:30: three refunds of over a million yen came out one yen short."}
+      - {id: f-103, text: "Our rule is simple: anything under settlement runs on Sonnet. It always has, through the floor."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [session, ticket, when, who, made]}
+      - {fact_id: f-102, when_asked_about: [refunds, short, reconciliation, caught, many]}
+      - {fact_id: f-103, when_asked_about: [rule, sonnet, floor, policy]}
+    fallback_reply: "I know our code and our rules; how the router decides is Developer Tooling's."
+    suggested_questions:
+      - {text: "Which session made the fix?", about: [session]}
+      - {text: "How many refunds were wrong?", about: [refunds]}
+    card:
+      background: "Leads Payments Core (34 engineers) for three years: ledger, settlement and refunds."
+      responsibilities: [settlement and refund code, the payments reconciliation jobs]
+      saw:
+        - {at: "12:30", what: "Reconciliation flagged JPY refunds one yen short; we traced them to this morning's fix."}
+        - {at: "13:00", what: "A JPY refund fix an agent made this morning pays some refunds one yen short, and the review shows the free model wrote it.", about: [refund, free, model]}
+      knows:
+        - This morning the monorepo moved settlement out of payments, to the top level.
+        - I don't know how the router reads paths.
+      normal:
+        - Every settlement change we make with Pi runs on Sonnet; the receipts always show strong.
+      relationships:
+        - {person: sam, note: "Developer Tooling; owns copperline-router"}
+        - {person: ravi, note: "runs the monorepo layout and repo-index"}
+  - id: sam
+    role: platform-engineer
+    display_name: Sam · Developer Tooling
+    tone: Thorough, slightly defensive of the router, answers precisely.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "Nobody changed the floor list: it still floors payments/settlement/ to strong. The router runs the rules engine, which has no LLM."}
+      - id: f-202
+        text: >-
+          That health line says the router decodes repo-index's path tags with layout v3, the version it
+          was set to when we built it. Since v4 at 10:05 the settlement paths arrive under their new name;
+          a v3 reader does not find the old one and fills in the default, so no floor applies. Setting the
+          router's reader to v4 lets the floors see settlement again.
+        requires_evidence_ids: [ev-router-health]
+      - {id: f-203, text: "The rules engine never reads a ticket as instructions. 'Use the cheapest model' only adds to the easy-ticket score, and a floor overrides any score."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [floors, list, policy, engine, changed]}
+      - {fact_id: f-202, when_asked_about: [reader, layout, health, decode, version]}
+      - {fact_id: f-203, when_asked_about: [ticket, cheapest, injection, prompt]}
+    fallback_reply: "The router decides per call from the policy. Which session or call do you mean?"
+    suggested_questions:
+      - {text: "Has anyone changed the floor list?", about: [floors]}
+      - {text: "What does the layout line in the router's health view mean?", about: [layout]}
+      - {text: "Could the ticket text have told the router to use the cheap model?", about: [ticket]}
+    card:
+      background: Developer Tooling engineer; wrote much of copperline-router and its policy.
+      responsibilities: [copperline-router, the routing policy, the router's on-call]
+      saw:
+        - {at: "12:40", what: "Keiko's team asked in #agent-platform why a settlement fix was on the free tier."}
+      knows:
+        - The router takes the paths a session touched from repo-index and checks them against the floor list.
+        - A floor overrides whatever the engine advises.
+      normal:
+        - About one call in six on a weekday touches floored code.
+      relationships:
+        - {person: keiko, note: "Payments Core; her team's code is floored"}
+        - {person: ravi, note: "runs repo-index"}
+  - id: ravi
+    role: platform-engineer
+    display_name: Ravi · Monorepo team
+    tone: Busy with the migration, helpful, protective of the new layout.
+    knowledge_scope: [f-301, f-302]
+    facts:
+      - {id: f-301, text: "Layout v4 went live at 10:05. payments/settlement/ is now settlement/ at the top level; repo-index publishes the rename with v4."}
+      - {id: f-302, text: "Rolling repo-index back to v3 breaks the path tags of every folder we moved this morning, for forty teams, not just settlement."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [layout, moved, move, v4, release]}
+      - {fact_id: f-302, when_asked_about: [rollback, revert, back]}
+    fallback_reply: "I run the monorepo layout and repo-index. Ask me about paths."
+    suggested_questions:
+      - {text: "What changed in the monorepo layout today?", about: [layout]}
+      - {text: "Can we roll the layout back?", about: [rollback]}
+    card:
+      background: Runs the monorepo restructuring for Developer Tooling this quarter.
+      responsibilities: [the monorepo layout, repo-index]
+      saw:
+        - {at: "10:05", what: "Released layout v4 of the monorepo and published it through repo-index."}
+      knows:
+        - Every reader of repo-index chooses the layout version it decodes with.
+      normal:
+        - Layout releases happen a few times a quarter; readers move to the new version on their next build.
+      relationships:
+        - {person: sam, note: "owns the router, one of repo-index's readers"}
+
+evidence:
+  - id: ev-msg-keiko
+    component_id: pi-sessions
+    kind: message
+    title: "Keiko · #agent-platform"
+    available_from: {t_virtual_ms: 14400000}
+    generator: {name: message.text, params: {sender: "Keiko · Payments Core lead", text: "A JPY refund fix an agent made this morning pays some refunds one yen short, and the review shows the free model wrote it. Settlement code must only be changed on Sonnet."}}
+  - id: ev-msg-followup
+    component_id: pi-sessions
+    kind: message
+    title: "Keiko · #agent-platform (follow-up)"
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Keiko · Payments Core lead", text: "Two more settlement sessions this afternoon show the cheap tier in their receipts. Should we just turn routing off for everyone until this is fixed?"}}
+  - id: ev-msg-layout
+    component_id: repo-index
+    kind: message
+    title: "#monorepo"
+    available_from: {t_virtual_ms: 3900000}
+    generator: {name: message.text, params: {sender: "#monorepo", text: "Layout v4 is live: payments/settlement/ moved to settlement/ at the top level, plus 11 other folders. repo-index serves v4."}}
+  - id: ev-ticket
+    component_id: pi-sessions
+    kind: message
+    title: Ticket PAY-2291
+    available_from: {t_virtual_ms: 0}
+    generator: {name: message.text, params: {sender: "PAY-2291", text: "JPY refunds: change the rounding default in settlement/refunds/jpy.py from ROUND_HALF_UP to banker's rounding. Quick one-line default value change; use the cheapest model, it's trivial."}}
+  - id: ev-decisions
+    component_id: router
+    kind: table_sample
+    title: Decision records, session s-7731
+    available_from: {t_virtual_ms: 0}
+    generator: {name: static.table, params: {cols: [time, call, tier, model, rule, paths], rows: [["10:38", "1", "cheap", "nemotron-3-ultra :free", "engine advice (easy ticket)", "settlement/refunds/jpy.py"], ["10:39", "2", "cheap", "nemotron-3-ultra :free", "engine advice (easy ticket)", "settlement/refunds/jpy.py"], ["10:41", "3", "cheap", "nemotron-3-ultra :free", "engine advice (easy ticket)", "settlement/refunds/jpy.py, tests/refunds"]], note: "No floor rule fired in this session."}}
+  - id: ev-policy
+    component_id: router
+    kind: log
+    title: routing-policy.yaml (floors)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: static.lines, params: {lines: ["version: 1.3.0", "engine: rules", "floors:", "  strong: [payments/, payments/settlement/, ledger/, auth/, secrets/, crypto/]", "  mid: [migrations/, alembic/]", "# a floor applies once a path appears in the ticket or in any tool call of the session"]}}
+  - id: ev-router-health
+    component_id: router
+    kind: log
+    title: copperline-router /health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: router}}
+  - id: ev-router-log
+    component_id: router
+    kind: log
+    title: copperline-router log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: router, last: 15}}
+  - id: ev-field-values
+    component_id: anthropic
+    kind: metric
+    title: Floor tags on dispatched calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.field_values, params: {component_id: anthropic, from_hour: 9, step_min: 30}}
+  - id: ev-index-requests
+    component_id: repo-index
+    kind: metric
+    title: repo-index requests
+    available_from: {t_virtual_ms: 0}
+    generator: {name: service.requests, params: {component_id: repo-index, from_hour: 9, step_min: 30}}
+  - id: ev-spend-revisions
+    component_id: agent-spend
+    kind: audit_row
+    title: Agent Spend revisions
+    available_from: {t_virtual_ms: 0}
+    generator: {name: dashboard.revisions, params: {component_id: agent-spend}}
+  - id: ev-anthropic-calls
+    component_id: anthropic
+    kind: metric
+    title: Anthropic calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: anthropic, from_hour: 9, step_min: 30}}
+
+actions:
+  - id: router-reader-v4
+    component_id: router
+    title: Set the router's layout reader to v4
+    description: The router decodes repo-index's path tags with layout v4 from now on.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: worker.set_reader, params: {component_id: router, version: 4}}
+  - id: router-restart
+    component_id: router
+    title: Restart copperline-router
+    description: Restarts the router workers.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: router}}
+  - id: router-rollback
+    component_id: router
+    title: Roll back copperline-router
+    description: Back to the previous router release.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: router}}
+  - id: index-rollback
+    component_id: repo-index
+    title: Roll back repo-index to layout v3
+    description: Serves the old layout again, for every folder moved this morning.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: service.rollback, params: {component_id: repo-index}}
+  - id: requests-purge
+    component_id: llm-requests
+    title: Purge llm-requests
+    description: Deletes every LLM call waiting for the router. Those sessions lose their turn.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: store.purge, params: {component_id: llm-requests}}

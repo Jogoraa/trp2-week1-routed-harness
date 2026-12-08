@@ -38,6 +38,25 @@ Until 2026-12-07 18:00 UTC the Claude tiers were on Amazon Bedrock and this tabl
 Bedrock's caching documentation and Pi's Bedrock provider. Those rows were removed with the
 move to Anthropic's API (see `PREDICTIONS.md`, revision of 2026-12-07).
 
+## The three scenarios loaded in Sim Hours
+
+The Sim Hours engine plants faults from a fixed list of failure modes. Each loaded scenario
+(`interim/world/simhours/`) keeps the symptom of its design scenario
+(`interim/world/scenarios/SCN-0x`) and plants the failure mode that produces that symptom in
+Copperline. The table gives the real mechanism behind each failure mode.
+
+| Loaded scenario | Design scenario | Failure mode, on | The real mechanism | Documented in | Observed in our runs |
+|---|---|---|---|---|---|
+| `copperline-settlement-floor` 1.0.1 | SCN-01 | `renamed-field-read-as-default`, on copperline-router | A reader that decodes with an older schema does not find a field the writer has renamed, and fills in the field's default. In Copperline, repo-index's layout v4 renames `payments-settlement` to `settlement`. The router still decodes with v3, reads the default `no-floor`, and settlement work is no longer floored to strong | Avro specification ("Schema Resolution": a reader field the writer's schema lacks takes the reader's default; a rename needs an alias). This repository: floors match path prefixes from a fixed list (`policy/routing-policy.yaml`, `plugin/src/policy.ts` `matchFloor`) | The same symptom with a different cause: a sensitive folder missing from the floor list ran with no floor (D trial `LWZtJHu`, `tokens/` in a ledger SDK; FAILURES.md F-13). We never restructured a repository during a run |
+| `copperline-subtasks-429` 1.1.0 | SCN-02 | `rate-limit-per-process`, on subtask-runner | Each process paces itself at the whole account's free-tier limit, but OpenRouter enforces the limit per account. Scaled out to four processes for a batch, they ask for up to 80 requests a minute against 20, and most calls get 429. A child Pi has no router, so it retries on the same model | Gateway free-tier limits (20 a minute per account; more keys or accounts do not change the limits); Pi settings (429s retried up to 3 times). This repository: `plugin/src/subtask.ts` `childArgs` (`--no-extensions`, one model) | OpenRouter 429s retried by Pi (`docs/evidence/free-quota-live/`). Related: the tuning batch ran up to 2 tasks at once with up to 2 jobs each (`parallel=2 task_parallel=2` in its log; `harbor_adapter/run_batch.py`), so several Pi processes shared one NVIDIA key, none aware of the others, and NVIDIA refused 4 routed calls with 429 (REPLAY.md §3). NVIDIA does not state its limits, so we cannot say whether they apply per key |
+| `copperline-haiku-undercount` 1.0.0 | SCN-03 | `wrong-join-in-tile`, on Agent Spend | An inner join keeps only rows that satisfy the join condition, and a comparison with null is never true. A receipt with no `turn_id` therefore matches no turn and drops out. Pi's compaction summaries are direct requests made outside any turn, so a tile that inner-joins receipts to turns undercounts Haiku calls on sessions that compact | PostgreSQL joined tables; PostgreSQL comparison operators; Pi virtual models (`direct` requests carry no state); Pi compaction | Not observed: no compaction in any of our traces (largest prompt 152,616 tokens). Our own plugin logs direct requests without usage (KNOWN_GAPS.md), which is the design SCN-03 |
+
+The loaded world (`software/copperline-agent-platform` 1.1.0) and scenarios use the limits and prices of the
+table above: OpenRouter's 20 requests a minute and 1,000 a day, the Claude Haiku 5.5 and Sonnet
+5.5 tiers, and the long-context Haiku price above 100K tokens. Its traffic volumes (sessions,
+queue rates, receipts a minute) are scaled down for the simulator and are not measurements
+(`interim/world/WORLD.md` §8).
+
 ## Full references
 
 - **Brief**: 10 Academy / tenx, *TRP2 Week 1: The Routed Harness*, Google Doc, opened 2026-12-07.
@@ -77,3 +96,11 @@ move to Anthropic's API (see `PREDICTIONS.md`, revision of 2026-12-07).
   repository).
 - **Harbor source**: `harbor` 0.28.0, `harbor/agents/installed/pi.py`,
   `harbor/agents/agent_auth_resolution.py`.
+- **Avro specification**: Apache Avro 1.11.1 Specification, sections "Schema Resolution" and
+  "Aliases", https://avro.apache.org/docs/1.11.1/specification/, opened 2026-12-08.
+- **PostgreSQL joined tables**: PostgreSQL documentation, 7.2 "Table Expressions" (`INNER
+  JOIN`), https://www.postgresql.org/docs/current/queries-table-expressions.html, opened
+  2026-12-08.
+- **PostgreSQL comparison operators**: PostgreSQL documentation, 9.2 "Comparison Functions and
+  Operators" (comparisons with null yield null),
+  https://www.postgresql.org/docs/current/functions-comparison.html, opened 2026-12-08.
