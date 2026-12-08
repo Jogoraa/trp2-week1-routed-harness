@@ -257,8 +257,7 @@ components:
 
 Prices, limits and Pi behaviour are the ones cited in sections 2–3. The differences:
 
-- **Volumes are scaled down.** The simulator runs every queued call, so the world keeps traffic
-  small. These numbers are not measurements:
+- **Volumes are scaled down.** They are chosen for the simulator and are not measurements:
 
   | Component | 1.0.0 (first save) | 1.1.0 (loaded) |
   |---|---|---|
@@ -267,8 +266,8 @@ Prices, limits and Pi behaviour are the ones cited in sections 2–3. The differ
   | delegate-jobs, sub-tasks a minute | 6 | 2 |
   | router.receipts, records a minute per partition (3 partitions) | 20 | 5 |
 
-  We lowered them on 2026-12-08 while the platform's admission check kept timing out
-  (interim/ADMISSION.md). Scenario numbers that depend on volume were rescaled with them:
+  We lowered them on 2026-12-08, to make each simulated run lighter while the platform's
+  admission check kept timing out (interim/ADMISSION.md). Scenario numbers that depend on volume were rescaled with them:
   SCN-03's Haiku calls are about 360 an hour, its receipts about 900 an hour.
 - **The router's policy is 1.3.0**, as in section 2. Our own router is 1.0.4 with policy 1.5.0
   (section 7).

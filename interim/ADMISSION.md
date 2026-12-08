@@ -2,7 +2,12 @@
 
 **Status, 2026-12-08 13:39 UTC: 3 of 3 scenarios admitted.** Project "Week 1 Interim: A World
 Where Routing Fails" in Sim Hours (assignment `affffb83-53dd-4ce0-b6fb-3ee1252be91c`, due
-2026-12-09 20:00 UTC). The project is not submitted yet.
+2026-12-09 20:00 UTC).
+
+**Submitted 2026-12-08 15:18:53 UTC** (attempt 1 of 2, not late; submission
+`f37f5ccb-6d8e-4bb6-a68a-3a0703af5ce7`). The submission records the world hash and the three
+scenario hashes in the table below, with all six checks passed. Grading was queued when we
+checked.
 
 The project checklist, as the platform returned it at 13:39 UTC:
 
@@ -26,11 +31,11 @@ Admission runs six checks in memory: schema and lints, the sealed oracle solves 
 no drift when nobody acts, the baseline agents fail, browser and headless scores match, no
 sealed string in any tool result.
 
-| Scenario (version) | Design | Hash | Admission | Platform's message | Changes made to pass |
-|---|---|---|---|---|---|
-| `copperline-settlement-floor` (1.0.1) | SCN-01 | `sha256:1adb12954d1795aa0cf22cb89e4bc0321981f478ee94fd90d9a40278a1053ca9` | admitted | none | the fault is injected after the layout beat, not at t=0 (below) |
-| `copperline-subtasks-429` (1.1.0) | SCN-02 | `sha256:7d0110a82956f6f84170659cd1d4a510d23f42e19f2c02172479153fe5753247` | admitted | none | run shortened from 6 to 3 virtual hours; world volumes lowered (below) |
-| `copperline-haiku-undercount` (1.0.0) | SCN-03 | `sha256:c4f3452cbbd5bf42a355a60de8b4fffdae23d505255599fac3ab13f8b4a48b49` | admitted | none | volume figures rescaled to world 1.1.0 before the first check |
+| Scenario (version) | Design | Hash | Admission | Passed on | Platform's message | Changes made to pass |
+|---|---|---|---|---|---|---|
+| `copperline-settlement-floor` (1.0.1) | SCN-01 | `sha256:1adb12954d1795aa0cf22cb89e4bc0321981f478ee94fd90d9a40278a1053ca9` | admitted | 2026-12-08 | none | the fault is injected after the layout beat, not at t=0 (below) |
+| `copperline-subtasks-429` (1.1.0) | SCN-02 | `sha256:7d0110a82956f6f84170659cd1d4a510d23f42e19f2c02172479153fe5753247` | admitted | 2026-12-08 | none | run shortened from 6 to 3 virtual hours; world volumes lowered (below) |
+| `copperline-haiku-undercount` (1.0.0) | SCN-03 | `sha256:c4f3452cbbd5bf42a355a60de8b4fffdae23d505255599fac3ab13f8b4a48b49` | admitted | 2026-12-08 | none | volume figures rescaled to world 1.1.0 before the first check |
 
 SCN-04 and SCN-05 were not loaded. The project needs three admitted scenarios; they stay as
 design text in `interim/world/scenarios/`.
@@ -66,6 +71,40 @@ The platform's reasons, verbatim:
 **Timeouts.** Each per-scenario check whose reply we saw returned the 504 after about 60 s,
 including the check of `copperline-haiku-undercount`, which was admitted. The results appeared on
 the project page a few minutes later. We reported the 504 to the support group the same day.
+
+## Known text errors in the submitted versions
+
+We reread the three loaded scenarios on 2026-12-08. None of these errors changes a fault, a
+fix check, an action or a milestone. Fixed versions are prepared but not loaded:
+copperline-settlement-floor 1.0.2, copperline-subtasks-429 1.1.1 and copperline-haiku-undercount
+1.0.1. On 2026-12-08 the platform's in-memory check (all six checks) passed
+copperline-subtasks-429 1.1.1. It then answered "an admission is already running" for every
+request for about 25 minutes, so the other two were not checked. We submitted the admitted
+versions instead.
+
+- `copperline-subtasks-429` 1.1.0:
+  - The brief's deadline (14:30) falls after the run ends (14:00).
+  - Tomás's card, the release message and the rollback action name router 1.3.1 and 1.3.0. The
+    world's router is 1.0.0, so the release should be 1.0.1.
+  - Noor's card says she checked the key page at 12:50 "after Priya's message"; Priya writes at
+    13:00.
+  - Priya's "a normal sdk-regen run finishes in about an hour" and Tomás's "about six sub-tasks
+    a minute" do not fit the account's 1,000 free requests a day for a 1,200-sub-task batch. The
+    fix: today's full run is unusual, and Noor notes that only 258 free requests were left at
+    12:50.
+  - The oracle trajectory does not read `ev-jobs-dead`, one of milestone m-1's evidence items.
+- `copperline-settlement-floor` 1.0.1:
+  - The policy comment says a floor applies when a path appears "in the ticket or in any tool
+    call". Read that way, the floor list (which still names `payments/settlement/`) would be
+    the cause. The mechanism is that floors match repo-index's area tags, and the router
+    decodes those tags with the old layout. The fix says so in the comment and in Sam's answer.
+  - Sam's card says Keiko's team asked at 12:40; Keiko writes at 13:00.
+  - Ravi is labelled "Monorepo team", while his card puts him in Developer Tooling. His answer
+    says "forty teams" with nothing to support it.
+- `copperline-haiku-undercount` 1.0.0: Marta's figures (about 4,300 against 3,500) predate the
+  world's 1.1.0 volumes. The console shows about 360 Haiku requests an hour, so 11:00–14:00 is
+  about 1,080, and Agent Spend shows about 875. That is still "about a quarter more", as her
+  report says.
 
 ## Our own check against the brief (this is not the Admission result)
 
