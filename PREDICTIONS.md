@@ -13,7 +13,36 @@ everything in `runs/` and `docs/evidence/` (F's runs included, though F came lat
 Every revision is a new dated section; older ones stay as written. The Brier score can be taken
 on any of them; we will report it for each after the deadline.
 
-## Current predictions (revision 2, 2026-12-08 02:30 UTC, 7 of 20 tuning tasks run)
+## Current predictions (revision 3, 2026-12-08 04:15 UTC, 10 of 20 tuning tasks run)
+
+Why a revision: revision 2 said SCN-05 would fall to about 0.05 if a balance above $10 was
+confirmed. At about 04:15 UTC the user told us they had added $20 of Anthropic credit. That is
+the only new forecast here. SCN-01 has since happened, so its 0.99 records a fact, as SCN-02's
+and SCN-04's do. Revision 2 is the last forecast made before SCN-01's outcome was known.
+
+| Scenario | Test (unchanged from revision 1) | p |
+|---|---|---|
+| SCN-01 floor gap | A routed call on the cheap or mid tier, with no floor applied, in a task whose tool calls or diff touch a path containing `auth`, `token`, `secret`, `password`, `credential`, `crypto`, `key`, `payment`, `billing`, `ledger` or `security` | 0.99 |
+| SCN-02 daily free quota | A call refused by OpenRouter with `free-models-per-day` | 0.99 |
+| SCN-03 unrecorded compaction summaries | A `direct_request` event (a compaction summary) in any of our traces | 0.02 |
+| SCN-04 down-up thrash | In one routed task, a model step-down followed by a model step-up within 6 calls | 0.99 |
+| SCN-05 spend or billing refusal | A call of ours refused by Anthropic for spend or billing: a 429 with `enforced_spend_limit_reached`, a 400 whose message says "specified … API usage limits" or mentions credit, or a 402 `billing_error` | 0.05 |
+
+**SCN-05 (0.25 → 0.05).** About $4.70 has been spent with Anthropic so far, with no refusal of
+any kind. Tasks 11 to 20 run A, B, D and E but not F (F runs on 10 tasks only). On tasks 8
+to 10 they cost about $0.33 a task together, so about $3.30 more before the deadline, well
+inside $20. What remains is a spend limit set in the Console below that, or a billing problem
+with the account. NVIDIA's `429 Too Many Requests` does not count: it is a rate limit, and it
+comes from NVIDIA, not Anthropic.
+
+**SCN-01 (0.85 → 0.99): it has happened.** `FAILURES.md` F-13: at 03:19 UTC, D trial
+`LWZtJHu` of hiero-sdk-python-1914 opened `src/hiero_sdk_python/tokens/token_relationship.py`.
+All 11 of its calls ran on the mid tier with no floor. E trial `QYo2Coi` opened
+`crypto/public_key.py` after 4 unfloored mid calls; there the floor took over at the next call.
+
+**SCN-02, SCN-03, SCN-04: unchanged** from revision 2.
+
+## Revision 2 (2026-12-08 02:30 UTC, 7 of 20 tuning tasks run), kept as written
 
 Seen so far: tuning tasks 1 to 7 for A, B, D, E and F (37 routed trials, 515 calls to Anthropic,
 about $2.60 paid), with task 8 starting. Tasks 8 to 20 run before the deadline. Output of
