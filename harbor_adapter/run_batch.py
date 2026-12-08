@@ -44,7 +44,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-TASK_CACHE = Path.home() / ".cache" / "harbor" / "tasks" / "packages" / "swe-rebench"
+# Harbor's task cache: packages/<dataset org>/<task>/<digest>/environment/Dockerfile. Tuning tasks are
+# under swe-rebench/, held-out tasks under ibragim-badertdinov/ (filled by Harbor on first use, or ahead
+# of time by `harbor dataset download <dataset> --cache`).
+TASK_CACHE = Path.home() / ".cache" / "harbor" / "tasks" / "packages"
 KEY_NAMES = ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "NVIDIA_API_KEY", "NVIDIA_NIM_API_KEY",
              "MINIMAX_API_KEY", "OPENAI_API_KEY", "AWS_BEARER_TOKEN_BEDROCK", "AWS_SECRET_ACCESS_KEY")
 MAX_FILLS = 2
@@ -96,7 +99,7 @@ def scan(folder: Path, vals: dict[str, str]) -> list[str]:
 
 
 def base_image(task: str) -> str | None:
-    for d in sorted(TASK_CACHE.glob(f"{task}/*/environment/Dockerfile")):
+    for d in sorted(TASK_CACHE.glob(f"*/{task}/*/environment/Dockerfile")):
         for line in d.read_text(encoding="utf-8").splitlines():
             if line.startswith("FROM "):
                 return line.split()[1]
