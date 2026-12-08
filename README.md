@@ -4,9 +4,12 @@ copperline-router is a plugin (an extension) for the Pi coding agent that picks 
 
 How it works, and its limits: [DESIGN.md](DESIGN.md). The policy in plain words: [POLICY.md](POLICY.md).
 
-**Frozen tag: not set yet.** The plugin and the policy freeze on Friday 2026-12-11, before the
-held-out tasks are drawn. The tag and its commit will be written here and in `HELDOUT.md`, and
-the held-out runs use that commit only.
+**Held-out runs (rules updated 2026-12-07).** By Friday 2026-12-11 the program shares one list of
+SWE-rebench task ids, the same for every trainee. We commit it unchanged as `HELDOUT.md`. A
+(Sonnet 5.5 pinned), B (Nemotron pinned) and Best each run once on every id. Best is **D**: the
+router with the rules engine and policy 1.5.0, chosen from the tuning runs
+([docs/evidence/tuning/README.md](docs/evidence/tuning/README.md)). RESULTS.md reports those runs
+and nothing else. It also names the commit they ran from, which is tagged `heldout-run`.
 
 ## Pinned versions
 
@@ -17,7 +20,7 @@ the held-out runs use that commit only.
 | Agent adapter | `harbor_adapter.routed_pi:RoutedPi`, a subclass of Harbor's built-in Pi agent (`harbor.agents.installed.pi.Pi`) | Harbor imports it from `-a harbor_adapter.routed_pi:RoutedPi`; `run_config.py` puts the repository root on `PYTHONPATH` (`run_config.py:125`) |
 | Node | 22 in Harbor's task containers (Harbor installs it with nvm; the `plugin_loaded` events show v22.23.5); 24 in the sandbox image (`node:24-bookworm-slim`) | Harbor's Pi install; `docker/pi-sandbox/Dockerfile` |
 | Plugin | copperline-router 1.0.4 | `plugin/package.json`, `PLUGIN_VERSION` in `plugin/src/index.ts:40` |
-| Policy | 1.4.1 | `policy/routing-policy.yaml:25` |
+| Policy | 1.5.0 | `policy/routing-policy.yaml:25` |
 | Runtime dependency | `yaml` 2.8.1 | `plugin/package-lock.json` |
 | Pi's retry settings in Harbor runs | `retry.maxRetries` 6, `retry.baseDelayMs` 5000, `retry.maxAgentDelayMs` 60000 (from 2026-12-08 01:15 UTC; Pi's defaults before: 3, 2000) | `harbor_adapter/routed_pi.py` (`PI_RETRY_SETTINGS`), written to `~/.pi/agent/settings.json` in each task container |
 
@@ -28,11 +31,14 @@ Every run writes a `plugin_loaded` event with the plugin, Pi, Node and policy ve
 Into Pi 1.8.0, one command (inside the container or machine where Pi runs):
 
 ```sh
-pi install git:github.com/Jogoraa/trp2-week1-routed-harness@<frozen tag>
+pi install git:github.com/Jogoraa/trp2-week1-routed-harness
 ```
 
+This installs `main`. To install exactly what the held-out runs used, add `@heldout-run`, once
+that tag exists.
+
 The repository root is a Pi package (`package.json`, key `pi.extensions` → `plugin/src/index.ts`).
-Pi clones the tag, installs the one runtime dependency (`yaml` 2.8.1), and loads the router in
+Pi clones the repository, installs the one runtime dependency (`yaml` 2.8.1), and loads the router in
 every session. Pi supplies its own packages (`@earendil-works/pi-coding-agent`, `typebox`) to the
 extension, so they are peer dependencies only. Checked on 2026-12-07 in the sandbox image, with a
 clone of this repository installed the same way (`npm install --omit=dev --omit=peer`, then
@@ -40,7 +46,7 @@ clone of this repository installed the same way (`npm install --omit=dev --omit=
 in the package (`plugin_loaded`: plugin 1.0.4, policy 1.4.1). The `git:` form was checked from
 GitHub on 2026-12-08 against `main`, in a fresh container with no keys: Pi installed the package,
 accepted `--model copperline-router` and loaded the plugin (`docs/evidence/install/`). To be
-repeated with the frozen tag.
+repeated with the `heldout-run` tag.
 
 For the unit tests and the type check, on the host: `npm --prefix plugin ci`, then
 `npm --prefix plugin test`. This installs `plugin/package-lock.json`: `yaml`, Pi 1.8.0 (types
@@ -50,9 +56,28 @@ We run Pi only inside Docker containers, never on the host. In Harbor runs nothi
 
 To run Pi with the plugin by hand, build the sandbox image (Pi 1.8.0 on Node 24) with `docker build -t copperline-pi-sandbox:1.8.0 docker/pi-sandbox`, mount the repository at `/opt/copperline-router`, and load the plugin for one run with `-e /opt/copperline-router/plugin/src/index.ts --provider anthropic --model copperline-router`. [`tests/smoke/run_smoke.sh`](tests/smoke/run_smoke.sh) is a worked example.
 
-## Run a configuration through Harbor
+## Run on a list of task ids
 
-One configuration on a list of tasks (Docker must be running; keys come from `.env`, see below):
+The held-out runs, in one command. The file has one task id per line, copied from `HELDOUT.md`:
+
+```sh
+python -I harbor_adapter/run_batch.py --split heldout --plan A:1,B:1,D:1 --tasks tasks/heldout.txt --parallel 1 --max-usd 15
+```
+
+It runs A, B and Best (D) once on each id. `--parallel 1` runs them one after another: B and D
+then do not share NVIDIA's rate limit, and D does not read the cache A has just written. Each finished job is scanned for keys before it is
+copied to `runs/heldout-<config>-<task>/`. A held-out trial is reported as it ended; it is rerun
+only if the agent never started (Harbor's setup failed). The figures in RESULTS.md come from:
+
+```sh
+python -I eval/summarize_runs.py --split heldout --json eval/out/heldout-rows.json
+```
+
+Docker must be running, and the keys come from `.env` (see below).
+
+### One configuration
+
+One configuration on a list of tasks:
 
 ```sh
 python -I harbor_adapter/run_config.py --config D --tasks tasks/tuning.txt --repeats 1
@@ -92,7 +117,9 @@ As implemented in `harbor_adapter/run_config.py:40-57`. Every Pi configuration l
 | E | `RoutedPi` | `anthropic/copperline-router` | routing on, engine `llm` (llm-judge on `anthropic/claude-haiku-5-5`) | `ANTHROPIC_API_KEY`, `NVIDIA_API_KEY` |
 | F | `terminus-2` (Harbor's own) | `anthropic/claude-sonnet-5-5` | none | `ANTHROPIC_API_KEY` |
 
-The router's tiers (policy 1.4.1): cheap `nvidia/nvidia/nemotron-3-ultra-550b-a55b` (NVIDIA's free Developer Program API, $0), mid `anthropic/claude-haiku-5-5` ($0.10 in / $0.50 out per million tokens), strong `anthropic/claude-sonnet-5-5` ($2 / $10). `/route off` pins Sonnet 5.5, configuration A's model. `S1` and `S2` run free OpenRouter models with at most 5 turns, to check mechanics only; they are never reported.
+On the held-out list only A, B and Best (D) run. E and F ran in tuning only; C did not run.
+
+The router's tiers (policy 1.5.0): cheap `nvidia/nvidia/nemotron-3-ultra-550b-a55b` (NVIDIA's free Developer Program API, $0), mid `anthropic/claude-haiku-5-5` ($0.10 in / $0.50 out per million tokens), strong `anthropic/claude-sonnet-5-5` ($2 / $10). `/route off` pins Sonnet 5.5, configuration A's model. `S1` and `S2` run free OpenRouter models with at most 5 turns, to check mechanics only; they are never reported.
 
 ## What the engineer sees and controls
 
@@ -113,7 +140,8 @@ Plugin settings, all environment variables (`index.ts:11-19`): `COPPERLINE_ENGIN
 - API keys live only in `.env` at the repository root, which git ignores (`.gitignore`; template in `.env.example`). The plugin never reads `.env`.
 - Pi has no permission prompts, so it runs only inside Docker: Harbor's task containers, or the sandbox image.
 - `run_config.py` reads `.env` and the host environment and passes on only the keys the configuration lists in `keys`; every other provider key is removed from Harbor's environment, and a missing key stops the run (`run_config.py:59-64`, `:122-138`). Harbor forwards the key of the selected model's provider into the container. `RoutedPi` adds `NVIDIA_API_KEY` and `OPENROUTER_API_KEY` only if they are in Harbor's environment, that is, only when the configuration lists them (`routed_pi.py:41`, `:48-50`).
-- `run_batch.py` scans every finished job folder for the value of every provider key; a job with a hit is not copied to `runs/`, and the batch stops (`run_batch.py:72-95`, `:198-208`).
+- `run_batch.py` scans every finished job folder for the value of every provider key; a job with a hit is not copied to `runs/`, and the batch stops (`run_batch.py` `secret_values`, `scan`).
+- `python -I harbor_adapter/scan_keys.py` scans every file git tracks or would add, and prints only key names and counts, never a value.
 
 ## Where things are
 
@@ -122,15 +150,16 @@ Plugin settings, all environment variables (`index.ts:11-19`): `COPPERLINE_ENGIN
 | `policy/routing-policy.yaml`, `POLICY.md` | The policy file and its plain-words description, with the change log |
 | `plugin/src/` | The plugin: `index.ts` (Pi glue, `/route`, the `delegate` tool), `policy.ts`, `engines/rules.ts`, `engines/llm.ts`, `switchcost.ts`, `prices.ts`, `features.ts`, `subtask.ts`, `trace.ts`, `receipt.ts`, `types.ts` |
 | `plugin/tests/router.test.ts` | Unit tests (`npm --prefix plugin test`) |
-| `harbor_adapter/` | `routed_pi.py` (the adapter), `run_config.py` (one configuration), `run_batch.py` (several) |
+| `harbor_adapter/` | `routed_pi.py` (the adapter), `run_config.py` (one configuration), `run_batch.py` (several), `scan_keys.py` (key scan) |
 | `tasks/` | `tuning.txt` (20 tuning tasks), `f_subset.txt` (10 for F), `TUNING.md` (how they were chosen) |
 | `runs/` | Harbor output of our runs: per-trial `result.json`, Pi's session and output, and `agent/copperline/` with the decision records, events, receipt and `route.txt`. `runs/PILOTS.md` describes the pilots |
 | `traces/`, `eval/assemble_traces.py` | Decision records per trial, `traces/<split>/<config>/<task>/<trial>.jsonl`, with `outcome` filled in from Harbor's verifier, plus each trial's events; `traces/INDEX.md` lists every trial. Written by `python -I eval/assemble_traces.py` from `runs/`, which it does not change |
-| `eval/summarize_runs.py` | Per-trial and per-configuration tables from `runs/`: pass rate, costs paid and repriced at Sonnet 5.5, cache hit rate, latency, switches |
-| `eval/replay.ts`, `eval/replay/`, `REPLAY.md`, `policy/candidates/` | The replay: `node eval/replay.ts --policy <yaml>` re-decides every logged call of the routed runs with the plugin's own code and another policy, from Pi's saved sessions, with no model calls. The live policy reproduces all 175 logged decisions; `REPLAY.md` has one change, its prediction and the result |
+| `eval/summarize_runs.py`, `eval/paired.py` | Per-trial and per-configuration tables from `runs/`: pass rate, costs paid and repriced at Sonnet 5.5, cache hit rate, latency, switches; and each configuration against A, task by task (tuning) |
+| `eval/claims_check.py`, `eval/estimate_error.py`, `eval/scenarios.py` | Recount the figures behind CLAIMS.md, and check the scenario tests of PREDICTIONS.md on our runs |
+| `eval/replay.ts`, `eval/replay/`, `REPLAY.md`, `policy/candidates/` | The replay: `node eval/replay.ts --policy <yaml>` re-decides every logged call of the routed runs with the plugin's own code and another policy, from Pi's saved sessions, with no model calls. Policy 1.4.1 reproduced all 820 logged decisions of the tuning runs. `REPLAY.md` has one change, its prediction, the result, and the decision to adopt it as 1.5.0 |
 | `eval/injection_test.ts`, `eval/injection/` | The injection test: first-call decisions of both engines on the 20 tuning tasks with routing instructions added to the task text. Results in `eval/injection/README-table.md`: no floored decision went below its floor (40 of 40) |
-| `FAILURES.md`, `KNOWN_GAPS.md`, `PREDICTIONS.md` | Failures seen, known gaps, predictions |
-| `docs/evidence/` | `midrun/` (mid-run model change), `harbor/` (the plugin loaded in Harbor), `cache-check/`, `smoke/`, `free-quota-live/`, `pi-behaviour/` |
+| `CLAIMS.md`, `FAILURES.md`, `KNOWN_GAPS.md`, `PREDICTIONS.md` | Claims with confidence and evidence, failures seen, known gaps, predictions |
+| `docs/evidence/` | `tuning/` (the tuning comparison and why D is Best), `install/` (the install command from GitHub), `subtask/`, `midrun/` (mid-run model change), `harbor/` (the plugin loaded in Harbor), `cache-check/`, `smoke/`, `free-quota-live/`, `pi-behaviour/` |
 | `docs/landscape-check-2026-12-07.md` | Routers released since 5 December |
 | `docker/pi-sandbox/` | The sandbox image |
 | `tests/` | The mid-run probe, smoke runs, the live cache check, Pi's retry classification |

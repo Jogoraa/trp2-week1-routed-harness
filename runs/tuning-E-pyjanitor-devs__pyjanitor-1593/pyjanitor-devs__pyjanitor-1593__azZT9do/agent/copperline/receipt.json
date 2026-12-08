@@ -1,0 +1,43 @@
+{
+  "config": "E",
+  "task_id": "pyjanitor-devs__pyjanitor-1593",
+  "policy_version": "1.4.1",
+  "engine": "llm",
+  "routing": "on",
+  "calls": 14,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 1,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 10,
+      "prompt_tokens": 236031,
+      "output_tokens": 7325,
+      "cost_usd": 0.009143
+    },
+    {
+      "model": "anthropic/claude-sonnet-5-5",
+      "calls": 4,
+      "prompt_tokens": 146609,
+      "output_tokens": 4954,
+      "cost_usd": 0.157286
+    }
+  ],
+  "cost_usd": 0.166807,
+  "cost_split_usd": {
+    "cached_input": 0.012871,
+    "uncached_input": 0.100355,
+    "output": 0.053203,
+    "engine": 0.000378
+  },
+  "cache_hit_rate": 0.8277,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.259862,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 7703,
+  "wall_clock_s": 297
+}

@@ -1,0 +1,36 @@
+{
+  "config": "A",
+  "task_id": "omni-us__jsonargparse-827",
+  "policy_version": "1.4.1",
+  "engine": "rules",
+  "routing": "off",
+  "calls": 10,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-sonnet-5-5",
+      "calls": 10,
+      "prompt_tokens": 61643,
+      "output_tokens": 2161,
+      "cost_usd": 0.050741
+    }
+  ],
+  "cost_usd": 0.050741,
+  "cost_split_usd": {
+    "cached_input": 0.005207,
+    "uncached_input": 0.023924,
+    "output": 0.02161,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.8447,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.050704,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 123,
+  "wall_clock_s": 65
+}

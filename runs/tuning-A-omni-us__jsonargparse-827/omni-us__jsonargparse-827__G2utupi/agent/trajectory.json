@@ -1,0 +1,525 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a2543a-7ad1-704d-8c84-d626eada6bb3",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "anthropic/claude-sonnet-5-5"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-08T05:57:34.949Z",
+      "source": "user",
+      "message": "The `choices` parameter of `add_argument()` is not functioning correctly.\n<!-- If you like this project, please \u2b50 star it https://github.com/omni-us/jsonargparse/ -->\n\n## \ud83d\udc1b Bug report\n\n<!-- A clear and concise description of the bug. -->\n\n### To reproduce\n\n```python\nfrom jsonargparse import ArgumentParser\n\nparser = ArgumentParser()\nparser.add_argument(\"--mode\", type=int, default=1, choices=[0, 1])\ncfg = parser.parse_args()\n\nprint(cfg.mode)\n```\nOutput:\n```shell\n> python argparse_test.py --mode 1\nusage: argparse_test.py [-h] [--mode {0,1}]\nargparse_test.py: error: argument --mode: invalid choice: '1' (choose from 0, 1)\n```\n\n### Expected behavior\n\nAligned with `argparse`.\n```python\nimport argparse\n\nparser = argparse.ArgumentParser()\nparser.add_argument(\"--mode\", type=int, default=1, choices=[0, 1])\ncfg = parser.parse_args()\n\nprint(cfg.mode)\n```\nOutput:\n```shell\n> python argparse_test.py --mode 1\n1\n```\n\n### Environment\n\n<!-- Fill in the list below. -->\n\n- jsonargparse version (e.g., 4.8.0): 4.27.1\n- Python version (e.g., 3.9): 3.8.17\n- How jsonargparse was installed (e.g. `pip install jsonargparse[all]`): pip install jsonargparse[signatures,omegaconf,urls]>=4.25.0\n- OS (e.g., Linux): Ubuntu 20.04.5 LTS",
+      "extra": {
+        "pi_event_id": "afc8e668",
+        "pi_parent_id": "8c569139"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-08T05:57:38.923Z",
+      "source": "agent",
+      "model_name": "anthropic/claude-sonnet-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_012eHvmouHgLJJikwMtscLzR",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd / && P=$(python -c \"import jsonargparse,os;print(os.path.dirname(jsonargparse.__file__))\" 2>/dev/null); echo $P; grep -n \"choices\" $P/*.py | head -40",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_012eHvmouHgLJJikwMtscLzR",
+            "content": "grep: /*.py: No such file or directory",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 2896,
+        "completion_tokens": 144,
+        "cached_tokens": 0,
+        "cost_usd": 0.008678,
+        "extra": {
+          "cache_write_tokens": 2892,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 3040
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "1f41342a",
+        "pi_parent_id": "afc8e668",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChokA2TYrvYEbY8rthFWu",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-08T05:57:40.882Z",
+      "source": "agent",
+      "model_name": "anthropic/claude-sonnet-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01MbgDsqgsRf6fRMe59TNhYv",
+          "function_name": "bash",
+          "arguments": {
+            "command": "find / -name \"jsonargparse*\" -maxdepth 5 -not -path \"/proc/*\" 2>/dev/null | head",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01MbgDsqgsRf6fRMe59TNhYv",
+            "content": "/testbed/jsonargparse\n/testbed/jsonargparse.egg-info\n/testbed/jsonargparse_tests",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 3061,
+        "completion_tokens": 111,
+        "cached_tokens": 2892,
+        "cost_usd": 0.0018207000000000002,
+        "extra": {
+          "cache_write_tokens": 167,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 3172
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "1e8e48a1",
+        "pi_parent_id": "9dfce756",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChokAJi74q3M6AdZoKBZ2",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-08T05:57:46.448Z",
+      "source": "agent",
+      "model_name": "anthropic/claude-sonnet-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_016nxs3Kz2jitCQCDBWZwANR",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed/jsonargparse && grep -n \"choices\" *.py | head -40",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_016nxs3Kz2jitCQCDBWZwANR",
+            "content": "_actions.py:673:        self._choices_actions.append(choice_action)\n_actions.py:727:        subcommand_keys = [k for k in action.choices if isinstance(cfg.get(prefix + k), Namespace)]\n_completions.py:94:            choices=shtab.SUPPORTED_SHELLS,\n_completions.py:147:    if action.choices or hasattr(action, \"complete\"):\n_completions.py:172:    choices = None\n_completions.py:176:        choices = get_typehint_choices(action._typehint, prefix, parser, skip)\n_completions.py:181:            add_bash_typehint_completion(parser, action, message, choices)\n_completions.py:182:            choices = None\n_completions.py:184:        choices = get_help_class_choices(action._typehint)\n_completions.py:185:    if choices:\n_completions.py:186:        action.choices = choices\n_completions.py:191:_jsonargparse_%%s_matched_choices() {\n_completions.py:195:    printf \"; $MATCH/$TOTAL matched choices\"\n_completions.py:202:      MATCHED=$(_jsonargparse_%%s_matched_choices \"$1\" \"${MATCH[*]}\")\n_completions.py:209:      MATCHED=$(_jsonargparse_%%s_matched_choices \"$1\" \"${MATCH[*]}\")\n_completions.py:221:def add_bash_typehint_completion(parser, action, message, choices) -> None:\n_completions.py:225:    fn = '{fn_name}(){{ {fn_typehint} \"{choices}\" \"$1\" \"{message}\"; }}'.format(\n_completions.py:228:        choices=\" \".join(choices),\n_completions.py:235:def get_typehint_choices(typehint, prefix, parser, skip, choices=None, added_subclasses=None) -> list[str]:\n_completions.py:236:    if choices is None:\n_completions.py:237:        choices = []\n_completions.py:241:        choices.extend([\"true\", \"false\"])\n_completions.py:243:        choices.append(\"null\")\n_completions.py:245:        choices.extend(list(typehint.__members__))\n_completions.py:249:            choices.extend([str(a) for a in typehint.__args__ if isinstance(a, (str, int, float))])\n_completions.py:254:                get_typehint_choices(subtype, prefix, parser, skip, choices, added_subclasses)\n_completions.py:257:            choices.extend(add_subactions_and_get_subclass_choices(typehint, prefix, parser, skip, added_subclasses))\n_completions.py:263:                choices.extend(\n_completions.py:264:                    add_subactions_and_get_subclass_choices(return_type, prefix, parser, skip, added_subclasses)\n_completions.py:267:    return [] if choices == [\"null\"] else choices\n_completions.py:270:def add_subactions_and_get_subclass_choices(typehint, prefix, parser, skip, added_subclasses) -> list[str]:\n_completions.py:271:    choices = []\n_completions.py:276:        choices.append(path)\n_completions.py:297:                    subchoices = get_typehint_choices(subtype, option_string, parser, skip, None, added_subclasses)\n_completions.py:301:                        add_bash_typehint_completion(parser, action, message, subchoices)\n_completions.py:302:                    elif subchoices:\n_completions.py:303:                        action.choices = subchoices\n_completions.py:305:    return choices\n_completions.py:308:def get_help_class_choices(typehint) -> list[str]:\n_completions.py:309:    choices = []",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 3221,
+        "completion_tokens": 97,
+        "cached_tokens": 3059,
+        "cost_usd": 0.0016799,
+        "extra": {
+          "cache_write_tokens": 160,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 3318
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "44610575",
+        "pi_parent_id": "a7b93be0",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChokAisAKU1tzdarMVPpf",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-08T05:57:48.403Z",
+      "source": "agent",
+      "model_name": "anthropic/claude-sonnet-5-5",
+      "message": "Need to see how the action handles type/choices.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_0156xfXFh5662bGPUJ3hs9qb",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed/jsonargparse && grep -n \"_check_value_key\\|def _check_value\\|_get_values\\|class ActionTypeHint\" _typehints.py | head -20; grep -n \"def _get_values\\|def _check_value\" *.py",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_0156xfXFh5662bGPUJ3hs9qb",
+            "content": "220:class ActionTypeHint(Action):\n1440:                        parser._check_value_key(action, val, key, Namespace())\n_core.py:1421:    def _check_value_key(",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 4533,
+        "completion_tokens": 165,
+        "cached_tokens": 3219,
+        "cost_usd": 0.0052559,
+        "extra": {
+          "cache_write_tokens": 1312,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 4698
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "abc26d54",
+        "pi_parent_id": "60e188a4",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChokAp8AtfCP1tu774MxE",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-08T05:57:49.657Z",
+      "source": "agent",
+      "model_name": "anthropic/claude-sonnet-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01EXPWjzCqhjcaVQ5Pfud2ma",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed/jsonargparse && sed -n 220,330p _typehints.py",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01EXPWjzCqhjcaVQ5Pfud2ma",
+            "content": "class ActionTypeHint(Action):\n    \"\"\"Action to parse a type hint.\"\"\"\n\n    def __init__(self, typehint: Optional[type] = None, enable_path: bool = False, **kwargs):\n        \"\"\"Initializer for ActionTypeHint instance.\n\n        Args:\n            typehint: The type hint to use for parsing.\n            enable_path: Whether to try to load parsed value from path.\n\n        Raises:\n            ValueError: If a parameter is invalid.\n        \"\"\"\n        if typehint is not None:\n            if not self.is_supported_typehint(typehint, full=True):\n                raise ValueError(f\"Unsupported type hint {typehint}.\")\n            if get_typehint_origin(typehint) == Union:\n                assert hasattr(typehint, \"__args__\")\n                subtype_supported = [\n                    subtype is NoneType or self.is_supported_typehint(subtype, full=True)\n                    for subtype in typehint.__args__\n                ]\n                if sum(subtype_supported) < len(subtype_supported):\n                    discard = {typehint.__args__[n] for n, s in enumerate(subtype_supported) if not s}\n                    kwargs[\"logger\"].debug(f\"Discarding unsupported subtypes {discard} from {typehint}\")\n                    subtypes = tuple(t for t, s in zip(typehint.__args__, subtype_supported) if s)\n                    typehint = Union[subtypes]  # type: ignore[assignment]\n            self._typehint = typehint\n            self._enable_path = False if is_pathlike(typehint) else enable_path\n        elif \"_typehint\" not in kwargs:\n            raise ValueError(\"Expected typehint keyword argument.\")\n        else:\n            self._typehint = kwargs.pop(\"_typehint\")\n            self._enable_path = kwargs.pop(\"_enable_path\")\n            self.sub_add_kwargs: dict = {}\n            if \"metavar\" not in kwargs:\n                kwargs[\"metavar\"] = typehint_metavar(self._typehint)\n            super().__init__(**kwargs)\n            self._supports_append = self.supports_append(self._typehint)\n            self.default = self.normalize_default(self.default)\n\n    def normalize_default(self, default):\n        from ._signatures import convert_to_dict, is_convertible_to_dict\n\n        is_subclass_type = self.is_subclass_typehint(self._typehint, all_subtypes=False)\n        if isinstance(default, LazyInitBaseClass):\n            default = default.lazy_get_init_data().as_dict()\n        elif is_convertible_to_dict(default.__class__):\n            default = convert_to_dict(default)\n        elif is_subclass_type and isinstance(default, dict) and \"class_path\" in default:\n            default = subclass_spec_as_namespace(default)\n            default.class_path = normalize_import_path(default.class_path, self._typehint)\n        elif is_enum_type(self._typehint) and isinstance(default, Enum):\n            default = default.name\n        elif is_callable_type(self._typehint) and callable(default) and not inspect.isclass(default):\n            default = get_import_path(default)\n        elif ActionTypeHint.is_return_subclass_typehint(self._typehint) and inspect.isclass(default):\n            default = {\"class_path\": get_import_path(default)}\n        elif is_subclass_type and not allow_default_instance.get():\n            from ._parameter_resolvers import UnknownDefault\n\n            default_type = type(default)\n            if not is_subclass(default_type, UnknownDefault) and self.is_subclass_typehint(default_type):\n                raise ValueError(\"Subclass types require as default either a dict with class_path or a lazy instance.\")\n        return default\n\n    @staticmethod\n    def prepare_add_argument(args, kwargs, enable_path, container, logger, sub_add_kwargs=None):\n        if kwargs.get(\"action\") is not None:\n            raise ValueError(\"Providing both type and action not allowed.\")\n        typehint = kwargs.pop(\"type\")\n        if args[0].startswith(\"--\") and ActionTypeHint.supports_append(typehint):\n            args = tuple(list(args) + [args[0] + \"+\"])\n        if _ActionHelpClassPath.get_help_types(typehint):\n            help_option = f\"--{args[0]}.help\" if args[0][0] != \"-\" else f\"{args[0]}.help\"\n            help_action = container.add_argument(help_option, action=_ActionHelpClassPath(typehint=typehint))\n            if sub_add_kwargs:\n                help_action.sub_add_kwargs = sub_add_kwargs\n        kwargs[\"action\"] = ActionTypeHint(typehint=typehint, enable_path=enable_path, logger=logger)\n        return args\n\n    @staticmethod\n    def is_supported_typehint(typehint, full=False):\n        \"\"\"Whether the given type hint is supported.\"\"\"\n        typehint = get_unaliased_type(typehint)\n\n        if is_subclass(typehint, Namespace):\n            raise ValueError(\"jsonargparse.Namespace is only intended for parsing results and not supported as a type.\")\n\n        supported = (\n            typehint in root_types\n            or get_typehint_origin(typehint) in root_types\n            or get_registered_type(typehint) is not None\n            or is_subclass(typehint, Enum)\n            or is_not_subclass_type(typehint)\n            or ActionTypeHint.is_subclass_typehint(typehint)\n        )\n        if full and supported:\n            typehint_origin = get_typehint_origin(typehint) or typehint\n            if typehint not in root_types and typehint_origin in root_types and typehint_origin not in literal_types:\n                num_supported_args = 0\n                subtypes = getattr(typehint, \"__args__\", [])\n                subtypes = [s for s in subtypes if s is not NoneType]\n                for subtype in subtypes:\n                    if (\n                        subtype == Ellipsis\n                        or (typehint_origin == type and isinstance(subtype, TypeVar))\n                        or subtype in leaf_types\n                        or ActionTypeHint.is_supported_typehint(subtype, full=True)\n                    ):\n                        num_supported_args += 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 4763,
+        "completion_tokens": 97,
+        "cached_tokens": 4531,
+        "cost_usd": 0.0020021,
+        "extra": {
+          "cache_write_tokens": 230,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 4860
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "5fb82657",
+        "pi_parent_id": "a5310df1",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChokAxFL1avgPayHhW6Qu",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-08T05:57:53.592Z",
+      "source": "agent",
+      "model_name": "anthropic/claude-sonnet-5-5",
+      "message": "",
+      "reasoning_content": "I'm trying to pin down where the choices error actually gets raised, and my guess is argparse's _check_value, reached through _get_values. The value reaching the check is still the raw string '1', since no type conversion happens for this custom action with nargs None, and that string is being compared against integer choices. The simplest fix looks like converting the value inside the custom action itself.\n\nI'm weighing whether to special-case the choices check inside ActionTypeHint, either by popping choices from kwargs and validating myself, or by overriding `_check_value` on the parser. I still need to look at how choices gets passed through to see which of those is cleaner.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01WfkoEeqBJADQZFfxNfu55T",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed/jsonargparse && grep -n \"_check_value\\b\\|def _get_value\\|prepare_add_argument\" *.py; grep -n \"def parse_argv_item\\|def _check_type\" -A25 _typehints.py | sed -n 1,80p",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01WfkoEeqBJADQZFfxNfu55T",
+            "content": "_core.py:133:                args = ActionTypeHint.prepare_add_argument(\n_signatures.py:427:                args = ActionTypeHint.prepare_add_argument(\n_typehints.py:287:    def prepare_add_argument(args, kwargs, enable_path, container, logger, sub_add_kwargs=None):\n396:    def parse_argv_item(arg_string):\n397-        parser = subclass_arg_parser.get()\n398-        action = None\n399-        sep = None\n400-        if arg_string.startswith(\"--\"):\n401-            arg_base, explicit_arg = (arg_string, None)\n402-            if \"=\" in arg_string:\n403-                arg_base, sep, explicit_arg = arg_string.partition(\"=\")\n404-            if \".\" in arg_base and arg_base not in parser._option_string_actions:\n405-                action = _find_parent_action(parser, arg_base[2:])\n406-\n407-        typehint = typehint_from_action(action)\n408-        if typehint or isinstance(action, ActionFail):\n409-            if parse_optional_num_return == 4:\n410-                return action, arg_base, sep, explicit_arg\n411-            elif parse_optional_num_return == 1:\n412-                return [(action, arg_base, sep, explicit_arg)]\n413-            return action, arg_base, explicit_arg\n414-        return None\n415-\n416-    @staticmethod\n417-    def discard_init_args_on_class_path_change(parser_or_action, prev_cfg, cfg):\n418-        if isinstance(prev_cfg, dict):\n419-            return\n420-        keys = list(prev_cfg.keys(branches=True))\n421-        num = 0\n--\n547:    def _check_type(self, value, append=False, cfg=None, mode=None):\n548-        islist = _is_action_value_list(self)\n549-        if not islist:\n550-            value = [value]\n551-        for num, val in enumerate(value):\n552-            try:\n553-                orig_val = val\n554-                enable_path = self._enable_path and not isinstance(val, NestedArg)\n555-                try:\n556-                    val, config_path = parse_value_or_config(val, enable_path=enable_path)\n557-                except get_loader_exceptions():\n558-                    config_path = None\n559-                path_meta = val.pop(\"__path__\", None) if isinstance(val, dict) else None\n560-\n561-                prev_val = cfg.get(self.dest) if cfg else None\n562-                if prev_val is None and not sub_defaults.get() and is_subclass_spec(self.default):\n563-                    prev_val = Namespace(class_path=self.default[\"class_path\"])\n564-\n565-                kwargs = {\n566-                    \"sub_add_kwargs\": getattr(self, \"sub_add_kwargs\", {}),\n567-                    \"prev_val\": prev_val,\n568-                    \"orig_val\": orig_val,\n569-                    \"append\": append,\n570-                    \"enable_path\": enable_path,\n571-                    \"logger\": self.logger,\n572-                }",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 6920,
+        "completion_tokens": 388,
+        "cached_tokens": 4761,
+        "cost_usd": 0.0097526,
+        "extra": {
+          "cache_write_tokens": 2157,
+          "reasoning_tokens": 231,
+          "pi_total_tokens": 7308
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "a56e069e",
+        "pi_parent_id": "75ce0f2e",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChokB3HgvoC2PCZuVYN5h",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-08T05:57:56.014Z",
+      "source": "agent",
+      "model_name": "anthropic/claude-sonnet-5-5",
+      "message": "",
+      "reasoning_content": "I'm weighing whether to override _check_value on the parser, but it's a parser method and skipping it for ActionTypeHint would mean choices never get checked. A better route seems to be skipping the check for ActionTypeHint during parsing and validating choices afterward, inside _check_type, so I'm looking at the end of that function.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01FmnE6kA6FUiqz39Lgayr4D",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed/jsonargparse && sed -n 572,625p _typehints.py; grep -n \"^class ArgumentParser\" -A3 _core.py; grep -n \"    def _parse_optional\\|    def error\" _core.py",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01FmnE6kA6FUiqz39Lgayr4D",
+            "content": "}\n                try:\n                    with change_to_path_dir(config_path):\n                        val = adapt_typehints(val, self._typehint, **kwargs)\n                except ValueError as ex:\n                    assert ex  # needed due to ruff bug that removes \" as ex\"\n                    if orig_val == \"-\" and isinstance(getattr(ex, \"parent\", None), PathError):\n                        raise ex\n                    try:\n                        if isinstance(orig_val, str):\n                            with change_to_path_dir(config_path):\n                                val = adapt_typehints(orig_val, self._typehint, default=self.default, **kwargs)\n                            ex = None\n                    except ValueError:\n                        if (\n                            lenient_check.get()\n                            and mode == \"omegaconf+\"\n                            and isinstance(orig_val, str)\n                            and \"${\" in orig_val\n                        ):\n                            ex = None\n                        elif self._enable_path and config_path is None and isinstance(orig_val, str):\n                            msg = f\"\\n- Expected a path but {orig_val} either not accessible or invalid\\n- \"\n                            raise type(ex)(msg + str(ex)) from ex\n                    if ex:\n                        raise ex\n\n                if path_meta is not None:\n                    val[\"__path__\"] = path_meta\n                if isinstance(val, (Namespace, dict)) and config_path is not None:\n                    val[\"__path__\"] = config_path\n                value[num] = val\n            except (TypeError, ValueError) as ex:\n                if self._is_valid_string(val):\n                    value[num] = val\n                else:\n                    elem = \"\" if not islist else f\" element {num+1}\"\n                    error = indent_text(str(ex))\n                    raise TypeError(f'Parser key \"{self.dest}\"{elem}:\\n{error}') from ex\n        return value if islist else value[0]\n\n    def _is_valid_string(self, value):\n        typehint = self._typehint\n        return isinstance(value, str) and (\n            typehint is str or (get_typehint_origin(typehint) == Union and str in typehint.__args__)\n        )\n\n    def instantiate_classes(self, value):\n        islist = _is_action_value_list(self)\n        if not islist:\n            value = [value]\n        sub_add_kwargs = getattr(self, \"sub_add_kwargs\", {})\n        for num, val in enumerate(value):\n            value[num] = adapt_typehints(\n222:class ArgumentParser(ParserDeprecations, ActionsContainer, ArgumentLinking, LoggerProperty, argparse.ArgumentParser):\n223-    \"\"\"Parser for command line, configuration files and environment variables.\"\"\"\n224-\n225-    formatter_class: type[DefaultHelpFormatter]\n326:    def _parse_optional(self, arg_string):\n1047:    def error(self, message: str, ex: Optional[Exception] = None) -> NoReturn:",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 8315,
+        "completion_tokens": 279,
+        "cached_tokens": 6918,
+        "cost_usd": 0.0069733,
+        "extra": {
+          "cache_write_tokens": 1395,
+          "reasoning_tokens": 133,
+          "pi_total_tokens": 8594
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "fd901a6e",
+        "pi_parent_id": "3aebc2e1",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChokBLDAk5zYT45CR4WCy",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-08T05:58:00.345Z",
+      "source": "agent",
+      "model_name": "anthropic/claude-sonnet-5-5",
+      "message": "",
+      "reasoning_content": "I'm tracing where the failure happens: argparse's _get_values calls _check_value on the raw string, since jsonargparse strips the type. I suspect the action's __call__ does the parsing afterward, so I'm planning to override _check_value in ArgumentParser to parse ActionTypeHint values first via _check_type.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Bi3rqLwadtqpAwHCGJxMye",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed/jsonargparse && python - <<'E'\ns=open('_core.py').read()\ns=s.replace('''    def _parse_optional(self, arg_string):''','''    def _check_value(self, action, value):\n        if isinstance(action, ActionTypeHint) and action.choices is not None and isinstance(value, str):\n            try:\n                value = action._check_type(value)\n            except (TypeError, ValueError):\n                return\n            if isinstance(value, str) and value in action.choices:\n                return\n        super()._check_value(action, value)\n\n    def _parse_optional(self, arg_string):''',1)\nopen('_core.py','w').write(s)\nE\ncd /tmp && cat > t.py <<'E'\nfrom jsonargparse import ArgumentParser\np = ArgumentParser()\np.add_argument(\"--mode\", type=int, default=1, choices=[0, 1])\nprint(p.parse_args([\"--mode\",\"1\"]))\nprint(p.parse_args([\"--mode\",\"2\"]))\nE\nPYTHONPATH=/testbed python t.py",
+            "timeout": 60
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Bi3rqLwadtqpAwHCGJxMye",
+            "content": "usage: t.py [--mode {0,1}]\ntip: For details of accepted options run: t.py --help\nerror: argument --mode: invalid choice: 2 (choose from 0, 1)\nNamespace(mode=1)\n\n\nCommand exited with code 2",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 9548,
+        "completion_tokens": 530,
+        "cached_tokens": 8313,
+        "cost_usd": 0.0092178,
+        "extra": {
+          "cache_write_tokens": 1233,
+          "reasoning_tokens": 111,
+          "pi_total_tokens": 10078
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "14896891",
+        "pi_parent_id": "6d7fac94",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChokBXhjP5ioHaZmqLiwN",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-08T05:58:08.768Z",
+      "source": "agent",
+      "model_name": "anthropic/claude-sonnet-5-5",
+      "message": "",
+      "reasoning_content": "The first print checks out, and the invalid-parse case returns silently so the regular parse error can surface. That all looks fine, so I'll run the tests quickly.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01N1ghNWYE3SE8LjzX3u4S3Q",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python -m pytest -q -x jsonargparse_tests 2>&1 | tail -4",
+            "timeout": 600
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01N1ghNWYE3SE8LjzX3u4S3Q",
+            "content": "/opt/conda/bin/python: No module named pytest",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 10171,
+        "completion_tokens": 148,
+        "cached_tokens": 9546,
+        "cost_usd": 0.0039961,
+        "extra": {
+          "cache_write_tokens": 623,
+          "reasoning_tokens": 42,
+          "pi_total_tokens": 10319
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "596ab69d",
+        "pi_parent_id": "32dbed66",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChokCKgwpMNv8YaEFEVfD",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-08T05:58:12.232Z",
+      "source": "agent",
+      "model_name": "anthropic/claude-sonnet-5-5",
+      "message": "I fixed the `choices` check. With your example, `--mode 1` now parses to `mode=1`, and `--mode 2` is still rejected with `invalid choice: 2 (choose from 0, 1)`.\n\nThe cause was that argparse compared the raw string `'1'` against the integer choices `[0, 1]`, so it never matched. I added a `_check_value` override to `ArgumentParser` in `/testbed/jsonargparse/_core.py`. For typed arguments that have `choices`, it converts the value to the declared type first and then checks it against the choices.\n\nI only ran your reproduction. I couldn't run the test suite because `pytest` isn't installed in this environment. I also didn't add a regression test.\n\nIf a value can't be converted to the declared type, the override skips the choices check. The normal type-parsing error then reports it.",
+      "metrics": {
+        "prompt_tokens": 10343,
+        "completion_tokens": 272,
+        "cached_tokens": 10169,
+        "cost_usd": 0.0041709,
+        "extra": {
+          "cache_write_tokens": 172,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 10615
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "5bee9a46",
+        "pi_parent_id": "836bad82",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChokCXHww5B3khxjE5nkA",
+        "response_model": null,
+        "stop_reason": "stop",
+        "raw_stop_reason": "end_turn"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 63771,
+    "total_completion_tokens": 2231,
+    "total_cached_tokens": 53408,
+    "total_cost_usd": 0.0535473,
+    "total_steps": 11,
+    "extra": {
+      "cache_write_tokens": 10341,
+      "reasoning_tokens": 517,
+      "pi_total_tokens": 66002
+    }
+  }
+}

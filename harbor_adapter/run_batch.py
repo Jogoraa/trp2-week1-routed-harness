@@ -15,8 +15,10 @@ its trials failed before the agent ran (EnvironmentStartTimeoutError).
 
 When a job ends, its folder is scanned for the values of every provider key (from .env and the host
 environment). A clean job is copied to runs/<job>; a job with a hit is NOT copied and the batch
-stops. A trial counts when Harbor ran the agent and Pi's session did not end on a provider or
-network error. If fewer trials count than the plan asks for, the missing ones are run again as
+stops. A tuning trial counts when Harbor ran the agent and Pi's session did not end on a provider or
+network error. A held-out trial counts when Harbor ran the agent: it is reported as it ended, so a
+session that ended on a provider error is not rerun. If fewer trials count than the plan asks for,
+the missing ones are run again as
 runs/<job>-fill<k> (at most two fills per job per batch). Trials that did not count stay in runs/
 and are reported apart by eval/summarize_runs.py.
 
@@ -140,6 +142,8 @@ def not_counted(tdir: Path) -> str | None:
     if not r.get("agent_execution"):
         exc = (r.get("exception_info") or {}).get("exception_type") or "agent never ran"
         return f"agent never ran ({exc})"
+    if tdir.parent.name.startswith("heldout-"):
+        return None  # held-out runs are reported as they ended; only "agent never ran" is rerun
     err = ended_on_error(tdir)
     if err is not None and (r.get("exception_info") or {}).get("exception_type") == "AgentTimeoutError":
         return None  # stopped by Harbor's time limit during a retry: it ran its full time and counts (N-12)

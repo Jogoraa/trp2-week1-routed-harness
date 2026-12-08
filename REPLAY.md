@@ -208,9 +208,12 @@ The three other changed trials are the pattern the change was made for:
 | D scrapy `2xDeP4R` | call 17, step-down to cheap | 17 to 22 | call 22 | 3 → 1 | $0.0083 → $0.0094 |
 | E moto `FhnDKrR` | call 11, engine lowers to cheap/low | 11 to 12 (replayed at mid/medium) | call 12 | 3 → 1 | $0.0037 → $0.0043 |
 
-These three trials are the three SCN-04 cases that `eval/scenarios.py` finds: a switch down
-followed within 6 calls by a switch back up (FAILURES.md F-12). The flagged pairs are calls 29 and
-33, 17 and 22, and 11 and 12. Under 1.5.0 none of those three round trips happens.
+`eval/scenarios.py` finds four SCN-04 cases in the tuning runs: a switch down followed within 6
+calls by a switch back up (FAILURES.md F-12). Three of them are these trials, with the flagged
+pairs at calls 29 and 33, 17 and 22, and 11 and 12. Under 1.5.0 none of those three round trips
+happens. The fourth case, D sql-metadata `oVDER8G`, is unchanged. Its step-down at call 13 was the
+trial's first move to cheap, and the refusal at call 16 was its first refusal. A rule that acts
+after a refusal cannot prevent a first refusal.
 
 ## 6. Decision (2026-12-08 08:01 UTC)
 

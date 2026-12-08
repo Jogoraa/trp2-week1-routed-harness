@@ -132,6 +132,10 @@ def trial_row(job: str, cfg: str, tdir: Path) -> dict:
     last_call_error = ended_error
     if exc == "AgentTimeoutError":
         ended_error = None
+    # Held-out runs are reported as they ended: a session that ended on a provider error counts,
+    # with its reward (usually 0). Only a trial whose agent never ran is rerun (README.md, held-out).
+    if job.startswith("heldout-"):
+        ended_error = None
     cross_tokens, cross_extra = cross_trial_reads(records)
 
     prompt_tokens = cached_tokens = 0
@@ -233,7 +237,8 @@ def main() -> int:
         flags = "; ".join(x for x in ["NOT COUNTED: agent never ran" if not r["agent_ran"] else "",
                                        f"exception {r['exception']}" if r["exception"] else "",
                                        f"ended on error: {r['ended_on_error']}" if r["ended_on_error"] else
-                                       ("stopped by the time limit during a retry (counted)" if r["last_call_error"] else "")] if x)
+                                       ("ended on a provider error (held-out: counted as it ended)" if r["last_call_error"] and r["job"].startswith("heldout-")
+                                        else "stopped by the time limit during a retry (counted)" if r["last_call_error"] else "")] if x)
         print(f"| {r['config']} | {r['task']} | {r['trial'][-7:]} | {r['reward']} | {r['cost_paid_usd']:.4f} | "
               f"{r['cost_standalone_usd_estimate']:.4f} | {r['cost_at_sonnet_usd_estimate']:.4f} | "
               f"{r['cross_trial_cache_read_tokens']:,} | {r['calls']} ({r['failed_calls']}) | {r['model_switches']} | "

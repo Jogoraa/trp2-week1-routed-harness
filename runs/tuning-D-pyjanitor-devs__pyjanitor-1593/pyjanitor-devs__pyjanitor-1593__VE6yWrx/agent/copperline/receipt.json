@@ -1,0 +1,43 @@
+{
+  "config": "D",
+  "task_id": "pyjanitor-devs__pyjanitor-1593",
+  "policy_version": "1.4.1",
+  "engine": "rules",
+  "routing": "on",
+  "calls": 18,
+  "failed_calls": 1,
+  "subtasks": 0,
+  "model_switches": 2,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 17,
+      "prompt_tokens": 570424,
+      "output_tokens": 15469,
+      "cost_usd": 0.023694
+    },
+    {
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "calls": 1,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": 0
+    }
+  ],
+  "cost_usd": 0.023694,
+  "cost_split_usd": {
+    "cached_input": 0.004812,
+    "uncached_input": 0.011147,
+    "output": 0.007735,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.8437,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.4459,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 607,
+  "wall_clock_s": 1625
+}

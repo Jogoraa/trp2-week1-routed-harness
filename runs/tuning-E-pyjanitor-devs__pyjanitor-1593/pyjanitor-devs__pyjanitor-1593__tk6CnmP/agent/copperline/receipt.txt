@@ -1,0 +1,11 @@
+Copperline router receipt - pyjanitor-devs__pyjanitor-1593
+  routing on | engine llm | policy v1.4.1
+  15 model calls, 0 sub-tasks, 1 model switches, 0 effort changes
+  model mix:
+    anthropic/claude-haiku-5-5           10 calls  $0.0105
+    anthropic/claude-sonnet-5-5           5 calls  $0.1822
+  cost: $0.1930  (cached input $0.0214, uncached input $0.1281, output $0.0432, decision engine $0.0004)
+  cache hit rate: 82.7%
+  pinned to anthropic/claude-sonnet-5-5: ~$0.2614  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 12794 ms | task wall clock 249 s
+  turn routing off: /route off
