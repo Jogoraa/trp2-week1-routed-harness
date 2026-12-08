@@ -75,13 +75,15 @@ def main() -> int:
     ap.add_argument("--baseline", default="A")
     ap.add_argument("--configs", default="B,D,E,F")
     ap.add_argument("--n-plan", type=int, default=20, help="tasks in the comparison the drop is computed for")
+    ap.add_argument("--count-provider-errors", action="store_true",
+                    help="also count trials whose Pi session ended on a provider error (their reward stands)")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     rows = json.loads(Path(a.rows).read_text(encoding="utf-8"))
 
     per: dict[tuple[str, str], dict[str, list[float]]] = defaultdict(lambda: {"pass": [], "cost": [], "standalone": []})
     for r in rows:
-        if not r["agent_ran"] or r["ended_on_error"]:
+        if not r["agent_ran"] or (r["ended_on_error"] and not a.count_provider_errors):
             continue
         g = per[(r["config"], r["task"])]
         g["pass"].append(1.0 if (r["reward"] or 0) >= 1 else 0.0)
@@ -91,8 +93,10 @@ def main() -> int:
     base = a.baseline
     f = lambda x: "-" if x != x else f"{x:+.3f}"
     fu = lambda x: "-" if x != x else f"{x:+.4f}"
-    print(f"Paired over tasks against {base}. Pass rate per task = share of its counted trials that passed; "
-          f"cost = mean paid per counted trial.\n")
+    rule = ("every trial where the agent ran, including sessions that ended on a provider error"
+            if a.count_provider_errors else "trials where the agent ran and Pi's session did not end on a provider error")
+    print(f"Paired over tasks against {base}. Counted: {rule}. Pass rate per task = share of its counted trials "
+          f"that passed; cost = mean paid per counted trial.\n")
     print(f"| Config | Tasks paired | Pass rate {base} | Pass rate X | Difference X - {base} (pass rate) | 95% CI (t) | 95% CI (bootstrap) | "
           f"Tasks where they disagree | Cost per trial {base} ($) | Cost per trial X ($) | Difference X - {base} ($) | 95% CI (t) | 95% CI (bootstrap) | Cost ratio X / {base} |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
