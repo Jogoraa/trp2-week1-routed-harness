@@ -122,9 +122,16 @@ main organisation (Scale tier).
   runners, and the failing trials end on a provider error, not a harness error.
 
 **As a test case for our own runs.** Our runs use one Anthropic organisation with prepaid credit
-(see `PREDICTIONS.md`). Any call refused for spend or credit goes into `FAILURES.md` with the
-verbatim text: a 429 with `enforced_spend_limit_reached`, a 400 "specified … API usage limits",
-a 402 `billing_error`, or an out-of-credit message. The text for an empty prepaid balance is not
-on the pages we read. The affected trials are marked invalid and rerun after access is restored,
-never scored as silent zeros. `tests/pi-behaviour/retry_classification.mjs` shows how Pi treats
-each documented text.
+(see `PREDICTIONS.md`). Up to 2026-12-08, 972 calls went to Anthropic and none was refused for
+spend or credit. The only errors were 2 request timeouts.
+
+Any such refusal goes into `FAILURES.md` with its verbatim text:
+- a 429 with `enforced_spend_limit_reached`;
+- a 400 "specified … API usage limits";
+- a 402 `billing_error`;
+- an out-of-credit message (its text for an empty prepaid balance is not on the pages we read).
+
+On the held-out list, the batch runner flags such a trial and reruns it after access is
+restored. Both results are shown, and the trial is never scored as a silent zero
+(`harbor_adapter/run_batch.py` `not_counted`). A trial that ends on a rate limit counts as it
+ended. `tests/pi-behaviour/retry_classification.mjs` shows how Pi treats each documented text.

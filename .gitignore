@@ -58,3 +58,6 @@ jobs/
 .harbor/
 /harbor/
 eval/out/
+
+# Personal notes (interview prep), not part of the submission
+/private/

@@ -1,10 +1,15 @@
-# Copperline agent platform: the world (draft for Sim Hours import)
+# Copperline agent platform: the world
 
-Status: DRAFT, written 2026-12-07 before the Sim Hours authoring skill was available. The content
-below is the source for the worldlet; it is converted to the platform's format with the authoring
-skill and loaded with Import & check. Every behaviour of Pi or a provider is tagged with where it
-comes from: **[doc: alias]** (documentation, see `interim/SOURCES.md`) or **[observed: path]**
-(seen in our own runs this week, evidence in this repository).
+Status, 2026-12-08 08:21 UTC: the content is final for the interim. It has not been loaded yet.
+Sim Hours authoring was not open to our account when we checked at 08:00 UTC: tenx lists no
+Week 1 assignment to launch it from (interim/ADMISSION.md). When it opens, this text is put into
+the platform's format with the authoring skill and loaded with Import & check. The files are
+then replaced here by the files as loaded.
+
+Every behaviour of Pi or a provider is tagged with where it comes from:
+- **[doc: alias]**: documentation, listed in `interim/SOURCES.md`;
+- **[observed: path]**: seen in our own runs this week, with the evidence in this repository;
+- **[code: path]**: this repository's code.
 
 ## 1. The company and the work
 
@@ -46,8 +51,9 @@ docs/evidence/midrun/]**.
   at least strong; `migrations/ alembic/ schema.sql` → at least mid. A floor applies once a path
   appears in the ticket text or in any tool call of the session. Cost ceiling $2.50 per task.
   Step up after 3 failed commands in a row, 2 failing test runs in a row, 5 edits to one file, or
-  10 calls without progress (raise effort before model). Step down 2 calls after tests pass
-  (lower effort before model). No-switch rules: at least 4 calls between model switches, at most
+  10 calls without progress (raise effort before model). Step down 2 calls after tests pass, or
+  after 12 quiet calls with progress (lower effort before model). Latency target: 60 s per call.
+  When the last 3 calls averaged more than that, the router lowers effort and keeps the model. No-switch rules: at least 4 calls between model switches, at most
   3 switches per task, and a down-switch on a warm cache only if it pays back within 8 calls.
   Provider refusals (section 9 of the policy): when Pi retries a call the provider refused
   (rate limit, quota, no credit, overloaded), the router moves the retry one tier up; if the
@@ -198,3 +204,41 @@ Per million tokens. Behaviours the responders rely on:
 - Token counts differ between providers' tokenizers; the dashboard uses each provider's own counts.
 - The `reserveTokens: 800000` setting is a Copperline choice made for this world, not a Pi default
   (the default is 16384, which with 1M-token windows almost never compacts).
+
+## 7. What the scenarios mean for the router we finish this week
+
+Our router is copperline-router 1.0.4 with policy 1.5.0, as of 2026-12-08. Copperline runs
+1.0.0 with policy 1.3.0. For each scenario: what our runs showed, and what we changed or left.
+
+- **SCN-01 (floor gap).** Floors are a list of path prefixes and cannot see what a folder holds.
+  - **Seen in our runs:** in a ledger SDK, the agent opened `tokens/` with no floor in force
+    (FAILURES.md F-13).
+  - **What we left:** the list is unchanged. Adding `tokens/` would also floor tokenizer code
+    and auth-token code in unrelated repositories.
+  - **What it means:** a floor protects only paths someone listed. The list needs an owner and a
+    review whenever a repository is restructured. It is a known gap, not a solved one.
+- **SCN-02 (free daily quota).** It happened to us: our OpenRouter account allows 50 free
+  requests a day.
+  - **What we changed:**
+    - from policy 1.4.0, our runs reach the cheap tier through NVIDIA's free API;
+    - section 9 moves a refused call up and avoids a tier whose refusal lasts;
+    - 1.5.0 also treats NVIDIA's "Too Many Requests" as lasting.
+  - **What is still open:** a delegated sub-task still has no fallback of its own. No tuning
+    task delegated, so our runs did not test it.
+- **SCN-03 (unrecorded compaction summaries).** Still a gap in 1.0.4: direct requests are logged
+  without usage (KNOWN_GAPS.md).
+  - **Why our runs never showed it:** no task came near the compaction threshold. The largest
+    prompt was about 153K tokens, against about 984K.
+  - **What it means:** our receipts are complete only for sessions that never compact.
+    Copperline's long sessions do compact.
+- **SCN-04 (down-up thrash).**
+  - **Seen in our runs:** the shape happened 4 times (F-12). Each time a refusal on the cheap
+    tier forced the step back up, not failing tests, so each cycle cost cents.
+  - **What we changed:** 1.5.0 removes 3 of the 4 cases in the replay (REPLAY.md).
+  - **What is still open:** the case this scenario describes, a quality step-up after a priced
+    step-down on a 180K prefix. The payback check still does not price a return.
+- **SCN-05 (spend cap in CI).** It did not happen to us: 972 Anthropic calls, no spend or
+  credit refusal.
+  - **What we changed:** its lesson shaped how the held-out runs are counted. A trial refused for
+    our own credit or spend is flagged and rerun after access is restored, with both results
+    shown. A trial that ends on a rate limit counts as it ended (README.md, KNOWN_GAPS.md).

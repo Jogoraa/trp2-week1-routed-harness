@@ -66,8 +66,13 @@ python -I harbor_adapter/run_batch.py --split heldout --plan A:1,B:1,D:1 --tasks
 
 It runs A, B and Best (D) once on each id. `--parallel 1` runs them one after another: B and D
 then do not share NVIDIA's rate limit, and D does not read the cache A has just written. Each finished job is scanned for keys before it is
-copied to `runs/heldout-<config>-<task>/`. A held-out trial is reported as it ended; it is rerun
-only if the agent never started (Harbor's setup failed). The figures in RESULTS.md come from:
+copied to `runs/heldout-<config>-<task>/`. A held-out trial is reported as it ended. Two cases are
+rerun, and the first try stays listed and flagged:
+- the agent never started (Harbor's setup failed);
+- Anthropic refused a call for our own account's credit or spend (scenario SCN-05). That would
+  say nothing about the configuration.
+
+A rate limit, a timeout or a network error counts as it ended. The figures in RESULTS.md come from:
 
 ```sh
 python -I eval/summarize_runs.py --split heldout --json eval/out/heldout-rows.json

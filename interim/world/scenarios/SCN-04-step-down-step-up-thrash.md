@@ -9,6 +9,17 @@ Caused by: **the plugin** (step-down rule and the switch-cost check). Mechanisms
   limited to one switch per 4 calls and 3 per task **[code: plugin/src/policy.ts `decide`;
   policy sections 4–6]**. "Tests pass" is any test run that passes after a failing one
   **[code: plugin/src/features.ts `parseTestRun`]**.
+- We saw the same down-then-up shape in our own runs, 4 times (F-12):
+  - D `swjV6Qr`, calls 29 and 33;
+  - D `2xDeP4R`, calls 17 and 22;
+  - D `oVDER8G`, calls 13 and 16;
+  - E `FhnDKrR`, calls 11 and 12.
+
+  Two things differed from this scenario. The step back up was forced by NVIDIA refusing the
+  cheap tier, not by failing tests. And prompts were at most about 65K tokens, so each cycle cost
+  cents. The cost of a cycle grows with the prefix, which is why this scenario is set on
+  Risk & Fraud's 180K-token sessions.
+  **[observed: FAILURES.md F-12; `python -I eval/scenarios.py`]**
 
 ## Public half
 

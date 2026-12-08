@@ -2,8 +2,8 @@
 
 Scored by Brier against `FAILURES.md` as committed at the interim deadline (Wednesday 20:00
 UTC). "This week" means our runs up to that moment: smoke runs, the cache check, and Harbor runs
-of A, B, D and E on the 20 tuning tasks (`tasks/TUNING.md`). The held-out runs come later and do
-not count.
+of A, B, D and E on the tuning tasks (`tasks/TUNING.md`; 11 of the 20 ran before the batch was
+stopped on 2026-12-08). The held-out runs come later and do not count.
 
 A scenario **happens** when `FAILURES.md` holds an entry matched to it that meets the test
 below. Each test is checked from decision records, events or provider error text, not from
@@ -13,7 +13,65 @@ everything in `runs/` and `docs/evidence/` (F's runs included, though F came lat
 Every revision is a new dated section; older ones stay as written. The Brier score can be taken
 on any of them; we will report it for each after the deadline.
 
-## Current predictions (revision 3, 2026-12-08 04:15 UTC, 10 of 20 tuning tasks run)
+## Current predictions (revision 4, 2026-12-08 08:20 UTC, final for the interim)
+
+Why a revision: the tuning batch has stopped, after 11 of its 20 tasks, to keep the remaining
+credit for the held-out runs (KNOWN_GAPS.md). No model run is planned before the deadline. The
+held-out list arrives on Friday, after it. So the two scenarios that have not happened can now
+happen only through a run we do not plan.
+
+Output of `python -I eval/scenarios.py` at 08:20 UTC, over 146 tuning trials, the smoke runs and
+`docs/evidence/`:
+
+- SCN-01 happened, in 2 trials (FAILURES.md F-13).
+- SCN-02 happened, in 3 places (F-01, `docs/evidence/free-quota-live/`).
+- SCN-03 did not happen.
+- SCN-04 happened, in 4 trials (F-12).
+- SCN-05 did not happen.
+
+| Scenario | Test (unchanged from revision 1) | p |
+|---|---|---|
+| SCN-01 floor gap | A routed call on the cheap or mid tier, with no floor applied, in a task whose tool calls or diff touch a path containing `auth`, `token`, `secret`, `password`, `credential`, `crypto`, `key`, `payment`, `billing`, `ledger` or `security` | 0.99 |
+| SCN-02 daily free quota | A call refused by OpenRouter with `free-models-per-day` | 0.99 |
+| SCN-03 unrecorded compaction summaries | A `direct_request` event (a compaction summary) in any of our traces | 0.01 |
+| SCN-04 down-up thrash | In one routed task, a model step-down followed by a model step-up within 6 calls | 0.99 |
+| SCN-05 spend or billing refusal | A call of ours refused by Anthropic for spend or billing: a 429 with `enforced_spend_limit_reached`, a 400 whose message says "specified … API usage limits" or mentions credit, or a 402 `billing_error` | 0.01 |
+
+**Why 0.99 and not 1 for the three that happened.** Each has a matching FAILURES.md entry. Each
+also has one point a reader could take differently:
+
+- **SCN-02** happened in smoke runs, not in a Harbor batch.
+- **SCN-04**: the step back up was made by the refusal rule after NVIDIA's 429, not by a
+  `step_up` rule. The test names no rule.
+- **SCN-01**: the clear case, `LWZtJHu`, matched on `token` in a `tokens/` folder of a ledger SDK.
+
+**SCN-03 (0.02 → 0.01).**
+- It needs a compaction. Pi compacts at `contextWindow − reserveTokens`: about 984K tokens for
+  Sonnet 5.5 and Haiku 5.5, which have 1M windows and the default reserve of 16,384.
+- The largest prompt in any of our 146 tuning trials was 152,616 tokens, a B trial on Nemotron.
+  B is pinned, so its requests do not pass through the router's `route()`.
+- No trace in `runs/` or `docs/evidence/` holds a `direct_request` event.
+- What is left is a check run we do not plan.
+
+**SCN-05 (0.05 → 0.01).**
+- Across all runs so far, 972 calls went to Anthropic, about $5.64 in the tuning runs. None was
+  refused for spend or billing. The only errors were 2 request timeouts.
+- The $20 of credit added on 2026-12-08 covers what we have spent, and no run is planned before the deadline.
+- What is left: a run we do not plan, or a problem with the account itself.
+
+**What these numbers rest on.** The three that happened come from features of our own plugin
+and setup:
+
+- **SCN-01:** the floor is a fixed path list (`policy.ts` `matchFloor`).
+- **SCN-02:** our OpenRouter account allows 50 free requests a day.
+- **SCN-04:** the cheap tier is a free API that rate-limits, and policy section 9 moves up after a
+  refusal and later steps back down.
+
+Policy 1.5.0, adopted at 08:01 UTC today, removes three of the four SCN-04 cases from the replay
+(REPLAY.md). The two that did not happen need conditions our runs never reached: a ~1M-token
+context, and an empty or capped Anthropic account.
+
+## Revision 3 (2026-12-08 04:15 UTC, 10 of 20 tuning tasks run), kept as written
 
 Why a revision: revision 2 said SCN-05 would fall to about 0.05 if a balance above $10 was
 confirmed. At about 04:15 UTC the user told us they had added $20 of Anthropic credit. That is

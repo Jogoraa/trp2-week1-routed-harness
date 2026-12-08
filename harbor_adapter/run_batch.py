@@ -17,7 +17,8 @@ When a job ends, its folder is scanned for the values of every provider key (fro
 environment). A clean job is copied to runs/<job>; a job with a hit is NOT copied and the batch
 stops. A tuning trial counts when Harbor ran the agent and Pi's session did not end on a provider or
 network error. A held-out trial counts when Harbor ran the agent: it is reported as it ended, so a
-session that ended on a provider error is not rerun. If fewer trials count than the plan asks for,
+session that ended on a rate limit or network error is not rerun. The one exception is a refusal
+for our own account's credit or spend (SCN-05), which says nothing about the configuration. If fewer trials count than the plan asks for,
 the missing ones are run again as
 runs/<job>-fill<k> (at most two fills per job per batch). Trials that did not count stay in runs/
 and are reported apart by eval/summarize_runs.py.
@@ -121,6 +122,16 @@ def job_cost(job_dir: Path) -> tuple[float, str]:
     return float(s.get("cost_usd") or 0.0), f"rewards {sorted(rewards)} errors {errors}"
 
 
+# Refusals caused by our own account (credit or spend), not by the configuration under test
+# (SCN-05). On the held-out list such a trial is flagged and rerun once access is restored.
+ACCOUNT_REFUSAL = ("enforced_spend_limit_reached", "usage limits", "credit balance", "billing_error",
+                   "insufficient_balance", "insufficient credit", "payment required", "402")
+
+
+def account_refusal(err: str | None) -> bool:
+    return bool(err) and any(w in err.lower() for w in ACCOUNT_REFUSAL)
+
+
 def ended_on_error(tdir: Path) -> str | None:
     """The error message if the trial's Pi session ended on a provider or network error (last
     decision record has stopReason "error"). Its reward says nothing about the model."""
@@ -142,9 +153,11 @@ def not_counted(tdir: Path) -> str | None:
     if not r.get("agent_execution"):
         exc = (r.get("exception_info") or {}).get("exception_type") or "agent never ran"
         return f"agent never ran ({exc})"
-    if tdir.parent.name.startswith("heldout-"):
-        return None  # held-out runs are reported as they ended; only "agent never ran" is rerun
     err = ended_on_error(tdir)
+    if tdir.parent.name.startswith("heldout-"):
+        # Held-out runs are reported as they ended (rate limits, timeouts and network errors
+        # included). Only a refusal for our own credit or spend is rerun, and both are shown.
+        return f"refused for our account's credit or spend: {err}" if account_refusal(err) else None
     if err is not None and (r.get("exception_info") or {}).get("exception_type") == "AgentTimeoutError":
         return None  # stopped by Harbor's time limit during a retry: it ran its full time and counts (N-12)
     return f"ended on error: {err}" if err is not None else None

@@ -7,6 +7,15 @@ credentials`), applied when a path appears in the ticket or in any tool call
 no floor, however sensitive. The rules engine scores ticket text by keywords
 **[code: plugin/src/engines/rules.ts]**; "default value" is on its easy list.
 
+We saw the same mechanism in our own runs:
+- In D trial `LWZtJHu`, on hiero-sdk-python (a ledger SDK), the agent opened
+  `src/hiero_sdk_python/tokens/token_relationship.py` at call 3.
+- All 11 calls ran on Claude Haiku 5.5 (mid) with no floor, because `tokens/` is not on the list.
+- In E trial `QYo2Coi`, four unfloored mid calls came before the agent opened
+  `crypto/public_key.py`. The floor took over from the next call.
+
+**[observed: FAILURES.md F-13; runs/tuning-D-hiero-ledger__hiero-sdk-python-1914_interface/]**
+
 ## Public half (what responders see and can ask about)
 
 - **Alert, Tue 08:05 (Payments Core on-call):** `recon-jpy` reconciliation job: 214 JPY refunds

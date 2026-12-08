@@ -45,6 +45,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 JOB = re.compile(r"^(tuning|heldout)-([A-Z][0-9]?)-(.+)$")
+# Same list as harbor_adapter/run_batch.py ACCOUNT_REFUSAL.
+ACCOUNT_REFUSAL = re.compile(r"enforced_spend_limit_reached|usage limits|credit balance|billing_error|"
+                             r"insufficient_balance|insufficient credit|payment required|402", re.I)
 # USD per million tokens: Pi 1.8.0's catalog, the same figures as plugin/src/prices.ts. Only the
 # models with a paid cache matter here; NVIDIA's free endpoint costs 0 either way.
 PRICES = {
@@ -133,8 +136,9 @@ def trial_row(job: str, cfg: str, tdir: Path) -> dict:
     if exc == "AgentTimeoutError":
         ended_error = None
     # Held-out runs are reported as they ended: a session that ended on a provider error counts,
-    # with its reward (usually 0). Only a trial whose agent never ran is rerun (README.md, held-out).
-    if job.startswith("heldout-"):
+    # with its reward (usually 0). Only a trial whose agent never ran, or one refused for our own
+    # account's credit or spend (SCN-05), is rerun; it is still listed, flagged (README.md).
+    if job.startswith("heldout-") and not ACCOUNT_REFUSAL.search(ended_error or ""):
         ended_error = None
     cross_tokens, cross_extra = cross_trial_reads(records)
 
