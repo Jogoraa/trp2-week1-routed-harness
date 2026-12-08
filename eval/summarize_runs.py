@@ -126,6 +126,12 @@ def trial_row(job: str, cfg: str, tdir: Path) -> dict:
             a = records[-1].get("actual") or {}
             if a.get("stopReason") == "error":
                 ended_error = (a.get("errorMessage") or "")[:100]
+    # Harbor's time limit stops the agent wherever it is, including inside Pi's retry wait. Such
+    # a trial ran its full time; its reward stands, and it counts (rule from 2026-12-08 04:30 UTC,
+    # FAILURES.md N-12). Only a session that Pi itself ended on an error, before the limit, is left out.
+    last_call_error = ended_error
+    if exc == "AgentTimeoutError":
+        ended_error = None
     cross_tokens, cross_extra = cross_trial_reads(records)
 
     prompt_tokens = cached_tokens = 0
@@ -142,6 +148,32 @@ def trial_row(job: str, cfg: str, tdir: Path) -> dict:
             cached_tokens += a.get("cacheRead") or 0
             if a.get("stopReason") != "error" and a.get("durationMs") is not None:
                 latencies_ms.append(float(a["durationMs"]))
+    elif records:
+        # The plugin ran but wrote no receipt: Harbor's time limit stopped Pi before its session
+        # ended (the receipt is written at the end). Rebuild the receipt's figures from the records.
+        # An llm-judge's own calls are not in the records, so for E this misses the engine's cost.
+        paid = sum(((r.get("actual") or {}).get("costUsd") or 0.0) for r in records)
+        sonnet = 0.0
+        split = {"cached_input": 0.0, "uncached_input": 0.0, "output": 0.0, "engine": 0.0}
+        for r in records:
+            a = r.get("actual") or {}
+            if not a:
+                continue
+            prompt_tokens += (a.get("input") or 0) + (a.get("cacheRead") or 0) + (a.get("cacheWrite") or 0)
+            cached_tokens += a.get("cacheRead") or 0
+            sonnet += ((a.get("input") or 0) * SONNET["input"] + (a.get("cacheRead") or 0) * SONNET["cacheRead"]
+                       + (a.get("cacheWrite") or 0) * SONNET["cacheWrite"] + (a.get("output") or 0) * SONNET["output"]) / 1e6
+            if a.get("stopReason") != "error" and a.get("durationMs") is not None:
+                latencies_ms.append(float(a["durationMs"]))
+        acts = [r for r in records if r.get("actual")]
+        mixc: dict[str, int] = defaultdict(int)
+        for r in acts:
+            mixc[(r.get("chosen") or {}).get("model", "?")] += 1
+        rec = {"calls": len(acts), "failed_calls": sum(1 for r in acts if r["actual"].get("stopReason") == "error"),
+               "model_switches": sum(1 for r in records if r.get("switched_model")),
+               "effort_changes": sum(1 for r in records if r.get("changed_effort")),
+               "decide_ms_total": round(sum(r.get("decide_ms") or 0 for r in records), 1),
+               "model_mix": [{"model": m, "calls": c} for m, c in mixc.items()], "rebuilt_from_records": True}
     else:  # F: terminus-2 has no plugin; Harbor's counts at Sonnet 5.5's prices
         paid = sonnet = harbor_cost
         prompt_tokens = ar.get("n_input_tokens") or 0
@@ -154,7 +186,7 @@ def trial_row(job: str, cfg: str, tdir: Path) -> dict:
     mix = ", ".join(f"{m['model'].split('/')[-1]} {m['calls']}" for m in (rec or {}).get("model_mix", []))
     return {
         "job": job, "config": cfg, "trial": tdir.name, "task": res.get("task_name", "").split("/")[-1],
-        "reward": reward, "exception": exc, "ended_on_error": ended_error,
+        "reward": reward, "exception": exc, "ended_on_error": ended_error, "last_call_error": last_call_error,
         "agent_ran": bool(res.get("agent_execution")),
         "cost_paid_usd": round(paid, 6),
         "cost_standalone_usd_estimate": round(paid + cross_extra, 6),
@@ -199,7 +231,8 @@ def main() -> int:
     for r in rows:
         flags = "; ".join(x for x in ["NOT COUNTED: agent never ran" if not r["agent_ran"] else "",
                                        f"exception {r['exception']}" if r["exception"] else "",
-                                       f"ended on error: {r['ended_on_error']}" if r["ended_on_error"] else ""] if x)
+                                       f"ended on error: {r['ended_on_error']}" if r["ended_on_error"] else
+                                       ("stopped by the time limit during a retry (counted)" if r["last_call_error"] else "")] if x)
         print(f"| {r['config']} | {r['task']} | {r['trial'][-7:]} | {r['reward']} | {r['cost_paid_usd']:.4f} | "
               f"{r['cost_standalone_usd_estimate']:.4f} | {r['cost_at_sonnet_usd_estimate']:.4f} | "
               f"{r['cross_trial_cache_read_tokens']:,} | {r['calls']} ({r['failed_calls']}) | {r['model_switches']} | "

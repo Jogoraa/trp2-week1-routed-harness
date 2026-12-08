@@ -141,6 +141,8 @@ def not_counted(tdir: Path) -> str | None:
         exc = (r.get("exception_info") or {}).get("exception_type") or "agent never ran"
         return f"agent never ran ({exc})"
     err = ended_on_error(tdir)
+    if err is not None and (r.get("exception_info") or {}).get("exception_type") == "AgentTimeoutError":
+        return None  # stopped by Harbor's time limit during a retry: it ran its full time and counts (N-12)
     return f"ended on error: {err}" if err is not None else None
 
 
