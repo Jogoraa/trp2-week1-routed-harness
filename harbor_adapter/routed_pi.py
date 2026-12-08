@@ -40,6 +40,12 @@ EXTENSION = REMOTE / "plugin" / "src" / "index.ts"
 # the smoke configurations S1/S2 still use OpenRouter's free models.
 FORWARD_FROM_HOST = ("NVIDIA_API_KEY", "OPENROUTER_API_KEY")
 INSTALL_ATTEMPTS = 3
+# Pi's agent-level retry settings (~/.pi/agent/settings.json; Pi docs/settings.md, "Network and
+# retries"). Pi's default is 3 retries from 2 s (about 14 s in all). NVIDIA's free API limits
+# requests per minute, so B trials ended on `429 Too Many Requests` before the limit reset
+# (FAILURES.md N-12). 6 retries from 5 s, capped at 60 s, wait out a minute. Same for every Pi
+# configuration; a routed run moves up a tier on the first retry anyway (policy section 9).
+PI_RETRY_SETTINGS = '{"retry": {"maxRetries": 6, "baseDelayMs": 5000, "maxAgentDelayMs": 60000}}'
 
 
 class RoutedPi(Pi):
@@ -94,6 +100,14 @@ class RoutedPi(Pi):
         await self.exec_as_agent(
             environment,
             command=f"test -f {shlex.quote(EXTENSION.as_posix())}",
+        )
+        await self.exec_as_agent(
+            environment,
+            command=(
+                "mkdir -p ~/.pi/agent && if [ -f ~/.pi/agent/settings.json ]; then "
+                "echo 'copperline: ~/.pi/agent/settings.json exists, retry settings not written' >&2; "
+                f"else printf '%s\\n' {shlex.quote(PI_RETRY_SETTINGS)} > ~/.pi/agent/settings.json; fi"
+            ),
         )
 
     def build_cli_flags(self) -> str:
