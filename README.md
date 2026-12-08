@@ -19,6 +19,7 @@ the held-out runs use that commit only.
 | Plugin | copperline-router 1.0.4 | `plugin/package.json`, `PLUGIN_VERSION` in `plugin/src/index.ts:40` |
 | Policy | 1.4.1 | `policy/routing-policy.yaml:25` |
 | Runtime dependency | `yaml` 2.8.1 | `plugin/package-lock.json` |
+| Pi's retry settings in Harbor runs | `retry.maxRetries` 6, `retry.baseDelayMs` 5000, `retry.maxAgentDelayMs` 60000 (from 2026-12-08 01:15 UTC; Pi's defaults before: 3, 2000) | `harbor_adapter/routed_pi.py` (`PI_RETRY_SETTINGS`), written to `~/.pi/agent/settings.json` in each task container |
 
 Every run writes a `plugin_loaded` event with the plugin, Pi, Node and policy versions, the policy file's hash, the engine (and the name asked for, `engine_requested`) and the Harbor adapter (`plugin/src/index.ts:373-378`). Examples from Harbor runs: `docs/evidence/harbor/` and every `runs/<job>/<trial>/agent/copperline/events.jsonl`.
 
