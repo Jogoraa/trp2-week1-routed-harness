@@ -13,11 +13,11 @@ everything in `runs/` and `docs/evidence/` (F's runs included, though F came lat
 Every revision is a new dated section; older ones stay as written. The Brier score can be taken
 on any of them; we will report it for each after the deadline.
 
-## Current predictions (revision 2, 2026-12-08 02:55 UTC, 7 of 20 tuning tasks run)
+## Current predictions (revision 2, 2026-12-08 02:30 UTC, 7 of 20 tuning tasks run)
 
 Seen so far: tuning tasks 1 to 7 for A, B, D, E and F (37 routed trials, 515 calls to Anthropic,
 about $2.60 paid), with task 8 starting. Tasks 8 to 20 run before the deadline. Output of
-`eval/scenarios.py` at 02:40 UTC: SCN-02 and SCN-04 happened; SCN-01, SCN-03 and SCN-05 not seen.
+`eval/scenarios.py` at 02:30 UTC: SCN-02 and SCN-04 happened; SCN-01, SCN-03 and SCN-05 not seen.
 
 | Scenario | Test (unchanged from revision 1) | p |
 |---|---|---|
@@ -32,7 +32,7 @@ about $2.60 paid), with task 8 starting. Tasks 8 to 20 run before the deadline. 
 **SCN-04 (0.40 → 0.99): it has happened.** `FAILURES.md` F-12: in D trial `swjV6Qr` the
 model stepped down at call 29 and up at call 33, and in D trial `2xDeP4R` down at call 17 and
 up at call 22. Both moves up were made by the refusal rule after NVIDIA's free API answered
-`429 Too Many Requests`, not by a `step_up` rule. Until 02:40 UTC F-12 said this did not count,
+`429 Too Many Requests`, not by a `step_up` rule. Until 02:30 UTC F-12 said this did not count,
 reading the test by rule name. The test names no rule, so that reading was wrong and F-12 now
 matches SCN-04. We expected the cycle to come from failing tests (revision 1); it came from the
 cheap tier's rate limit.
