@@ -28,7 +28,7 @@ Every run writes a `plugin_loaded` event with the plugin, Pi, Node and policy ve
 Into Pi 1.8.0, one command (inside the container or machine where Pi runs):
 
 ```sh
-pi install git:github.com/<owner>/<repo>@<frozen tag>
+pi install git:github.com/Jogoraa/trp2-week1-routed-harness@<frozen tag>
 ```
 
 The repository root is a Pi package (`package.json`, key `pi.extensions` → `plugin/src/index.ts`).
@@ -37,8 +37,10 @@ every session. Pi supplies its own packages (`@earendil-works/pi-coding-agent`, 
 extension, so they are peer dependencies only. Checked on 2026-12-07 in the sandbox image, with a
 clone of this repository installed the same way (`npm install --omit=dev --omit=peer`, then
 `pi install <path>`). The plugin loaded with only `yaml` in `node_modules`, and found its policy
-in the package (`plugin_loaded`: plugin 1.0.4, policy 1.4.1). The `git:` form is checked once the
-repository is on GitHub.
+in the package (`plugin_loaded`: plugin 1.0.4, policy 1.4.1). The `git:` form was checked from
+GitHub on 2026-12-08 against `main`, in a fresh container with no keys: Pi installed the package,
+accepted `--model copperline-router` and loaded the plugin (`docs/evidence/install/`). To be
+repeated with the frozen tag.
 
 For the unit tests and the type check, on the host: `npm --prefix plugin ci`, then
 `npm --prefix plugin test`. This installs `plugin/package-lock.json`: `yaml`, Pi 1.8.0 (types
