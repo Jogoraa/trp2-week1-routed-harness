@@ -7,9 +7,65 @@ not count.
 
 A scenario **happens** when `FAILURES.md` holds an entry matched to it that meets the test
 below. Each test is checked from decision records, events or provider error text, not from
-judgement.
+judgement. Since 2026-12-08, `python -I eval/scenarios.py` applies the five tests as written to
+everything in `runs/` and `docs/evidence/` (F's runs included, though F came later).
 
-## Current predictions (revision 1, 2026-12-07 18:05 UTC, before any paid run)
+Every revision is a new dated section; older ones stay as written. The Brier score can be taken
+on any of them; we will report it for each after the deadline.
+
+## Current predictions (revision 2, 2026-12-08 02:55 UTC, 7 of 20 tuning tasks run)
+
+Seen so far: tuning tasks 1 to 7 for A, B, D, E and F (37 routed trials, 515 calls to Anthropic,
+about $2.60 paid), with task 8 starting. Tasks 8 to 20 run before the deadline. Output of
+`eval/scenarios.py` at 02:40 UTC: SCN-02 and SCN-04 happened; SCN-01, SCN-03 and SCN-05 not seen.
+
+| Scenario | Test (unchanged from revision 1) | p |
+|---|---|---|
+| SCN-01 floor gap | A routed call on the cheap or mid tier, with no floor applied, in a task whose tool calls or diff touch a path containing `auth`, `token`, `secret`, `password`, `credential`, `crypto`, `key`, `payment`, `billing`, `ledger` or `security` | 0.85 |
+| SCN-02 daily free quota | A call refused by OpenRouter with `free-models-per-day` | 0.99 |
+| SCN-03 unrecorded compaction summaries | A `direct_request` event (a compaction summary) in any of our traces | 0.02 |
+| SCN-04 down-up thrash | In one routed task, a model step-down followed by a model step-up within 6 calls | 0.99 |
+| SCN-05 spend or billing refusal | A call of ours refused by Anthropic for spend or billing: a 429 with `enforced_spend_limit_reached`, a 400 whose message says "specified … API usage limits" or mentions credit, or a 402 `billing_error` | 0.25 |
+
+### Reasons for what changed
+
+**SCN-04 (0.40 → 0.99): it has happened.** `FAILURES.md` F-12: in D trial `swjV6Qr` the
+model stepped down at call 29 and up at call 33, and in D trial `2xDeP4R` down at call 17 and
+up at call 22. Both moves up were made by the refusal rule after NVIDIA's free API answered
+`429 Too Many Requests`, not by a `step_up` rule. Until 02:40 UTC F-12 said this did not count,
+reading the test by rule name. The test names no rule, so that reading was wrong and F-12 now
+matches SCN-04. We expected the cycle to come from failing tests (revision 1); it came from the
+cheap tier's rate limit.
+
+**SCN-01 (0.05 → 0.85).** Revision 1 checked only the reference patches. The test is wider: any
+path named in any tool call, matched as a substring, and any unfloored cheap or mid call in that
+task. So far 2,275 paths in the sessions of tasks 1 to 7 contain none of the words. The
+tasks still to run are different. The tests of hiero-sdk-python-1914 import
+`hiero_sdk_python.crypto.public_key`, `crypto.private_key` and `tokens.token_id` next to the
+`account_info.py` that the fix changes. Short words like `key` and `token` are common in file
+names. A D or E agent that opens one such file makes the scenario happen, since almost every
+routed trial has unfloored cheap or mid calls. Only `crypto/` is also a floor path, and the
+floor holds only from the first time such a file is opened. The calls before it still count.
+We expect at least one hit in the 78 D and E trials of tasks 8 to 20.
+
+**SCN-05 (0.25, unchanged).** No refusal of any kind from Anthropic in 515 calls. What
+decides it is the prepaid credit. We do not know the balance; the user bought it. About
+$2.60 is spent, and tasks 8 to 20 need about $5 more. If the balance is the $5 minimum, the
+credit runs out before the deadline. If it is $10 or more, it does not. We would stop the batch
+before that from our own receipts, but credit is drawn per call, so the last call is the
+one refused.
+
+**SCN-02 (0.99) and SCN-03 (0.03 → 0.02).** SCN-02 happened on 2026-12-07 (F-01). For SCN-03,
+no trial so far came near Pi's compaction threshold, and there is no `direct_request` event in
+any trace.
+
+### What would change these numbers
+
+- SCN-01 is settled by tasks 8 to 20; `eval/scenarios.py` will show it within hours.
+- SCN-05 falls to about 0.05 if the user confirms a balance above $10, and rises if a refill
+  is needed for failed trials.
+
+## Revision 1 (2026-12-07 18:05 UTC, before any paid run), kept as written
 
 Why a revision: at 17:25 UTC the Claude tiers were on Amazon Bedrock. No AWS account could be
 opened, so at about 18:00 UTC the pool moved to Anthropic's own API (policy 1.3.0). The old
