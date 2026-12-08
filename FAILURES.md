@@ -2,7 +2,7 @@
 
 Every failure of the plugin seen so far, plus failures of the provider or the harness that
 stopped or changed a run. Each is matched to a scenario in `PREDICTIONS.md` where one fits.
-Times are UTC. Last updated 2026-12-08 07:20 UTC (tuning batch; injection test; design review; replay; scenario check).
+Times are UTC. Last updated 2026-12-08 07:18 UTC (tuning batch; injection test; design review; replay; scenario check).
 
 ## Plugin and routing
 
