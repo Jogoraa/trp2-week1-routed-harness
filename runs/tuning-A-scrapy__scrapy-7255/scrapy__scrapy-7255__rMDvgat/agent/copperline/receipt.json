@@ -1,0 +1,36 @@
+{
+  "config": "A",
+  "task_id": "scrapy__scrapy-7255",
+  "policy_version": "1.4.1",
+  "engine": "rules",
+  "routing": "off",
+  "calls": 9,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-sonnet-5-5",
+      "calls": 9,
+      "prompt_tokens": 66195,
+      "output_tokens": 3010,
+      "cost_usd": 0.056008
+    }
+  ],
+  "cost_usd": 0.056008,
+  "cost_split_usd": {
+    "cached_input": 0.005815,
+    "uncached_input": 0.020093,
+    "output": 0.0301,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.8785,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.061408,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 307,
+  "wall_clock_s": 256
+}

@@ -1,0 +1,29 @@
+============================= test session starts ==============================
+collected 9 items
+
+tests/test_tool_aware_stream_translator.py ...F.F.F.                     [100%]
+
+=================================== FAILURES ===================================
+E   assert False is True
+     +  where False = <mtplx.server.openai._ToolAwareContentStreamTranslator object at 0x7acb91b23230>.has_tool_calls
+/testbed/tests/test_tool_aware_stream_translator.py:69: assert False is True
+E   assert not True
+     +  where True = any(<generator object test_partial_marker_held_across_chunks_in_content_mode.<locals>.<genexpr> at 0x7acb91b25490>)
+/testbed/tests/test_tool_aware_stream_translator.py:98: assert not True
+E   assert False is True
+     +  where False = <mtplx.server.openai._ToolAwareContentStreamTranslator object at 0x7acb91a909e0>.has_tool_calls
+/testbed/tests/test_tool_aware_stream_translator.py:139: assert False is True
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_tool_aware_stream_translator.py::test_no_tools_passthrough
+PASSED tests/test_tool_aware_stream_translator.py::test_pure_text_response
+PASSED tests/test_tool_aware_stream_translator.py::test_pure_tool_call_response_streamed_in_pieces
+PASSED tests/test_tool_aware_stream_translator.py::test_mixed_text_then_tool_call_streamed_in_pieces
+PASSED tests/test_tool_aware_stream_translator.py::test_lookalike_marker_prefix_in_content_does_not_block_emission
+PASSED tests/test_tool_aware_stream_translator.py::test_leading_whitespace_before_marker_still_dropped
+FAILED tests/test_tool_aware_stream_translator.py::test_mixed_text_then_tool_call_in_one_chunk
+FAILED tests/test_tool_aware_stream_translator.py::test_partial_marker_held_across_chunks_in_content_mode
+FAILED tests/test_tool_aware_stream_translator.py::test_marker_split_across_three_chunks_after_text
+========================= 3 failed, 6 passed in 5.51s ==========================
+SWE-rebench results:
+FAILED

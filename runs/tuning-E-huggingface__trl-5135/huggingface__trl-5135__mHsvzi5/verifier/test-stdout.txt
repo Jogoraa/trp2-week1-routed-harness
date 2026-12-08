@@ -1,0 +1,268 @@
+Updated 0 paths from b7a713b3
+============================= test session starts ==============================
+collecting ... collected 15 items
+
+tests/test_cli.py::test_help_no_type_error[dpo] PASSED                   [  6%]
+tests/test_cli.py::test_help_no_type_error[grpo] PASSED                  [ 13%]
+tests/test_cli.py::test_help_no_type_error[kto] PASSED                   [ 20%]
+tests/test_cli.py::test_help_no_type_error[reward] PASSED                [ 26%]
+tests/test_cli.py::test_help_no_type_error[rloo] PASSED                  [ 33%]
+tests/test_cli.py::test_help_no_type_error[sft] PASSED                   [ 40%]
+tests/test_cli.py::TestCLI::test_dpo FAILED                              [ 46%]
+tests/test_cli.py::TestCLI::test_dpo_multiple_loss_types FAILED          [ 53%]
+tests/test_cli.py::TestCLI::test_env PASSED                              [ 60%]
+tests/test_cli.py::TestCLI::test_grpo FAILED                             [ 66%]
+tests/test_cli.py::TestCLI::test_kto FAILED                              [ 73%]
+tests/test_cli.py::TestCLI::test_reward FAILED                           [ 80%]
+tests/test_cli.py::TestCLI::test_rloo FAILED                             [ 86%]
+tests/test_cli.py::TestCLI::test_sft FAILED                              [ 93%]
+tests/test_cli.py::TestCLI::test_sft_config_file FAILED                  [100%]
+
+=================================== FAILURES ===================================
+E   subprocess.CalledProcessError: Command '['/opt/conda/envs/testbed/bin/python3.12', '/testbed/trl/scripts/dpo.py', '--output_dir', '/tmp/pytest-of-root/pytest-0/test_dpo0', '--model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForCausalLM-2.5', '--dataset_name', 'trl-internal-testing/zen', '--dataset_config', 'standard_preference', '--report_to', 'none']' returned non-zero exit status 1.
+----------------------------- Captured stderr call -----------------------------
+Traceback (most recent call last):
+  File "/testbed/trl/scripts/dpo.py", line 174, in <module>
+    script_args, training_args, model_args, dataset_args, _ = parser.parse_args_and_config(
+                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/testbed/trl/scripts/utils.py", line 347, in parse_args_and_config
+    output = self.parse_args_into_dataclasses(args=args, return_remaining_strings=return_remaining_strings)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/hf_argparser.py", line 345, in parse_args_into_dataclasses
+    obj = dtype(**inputs)
+          ^^^^^^^^^^^^^^^
+  File "<string>", line 138, in __init__
+  File "/testbed/trl/trainer/dpo_config.py", line 344, in __post_init__
+    super().__post_init__()
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/training_args.py", line 1576, in __post_init__
+    self._validate_args()
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/training_args.py", line 1738, in _validate_args
+    raise ValueError(error_message)
+ValueError: Your setup doesn't support bf16/gpu. You need to assign use_cpu if you want to train the model on CPU.
+------------------------------ Captured log call -------------------------------
+WARNING  accelerate.commands.launch:launch.py:1378 The following values were not passed to `accelerate launch` and had defaults used instead:
+	`--num_processes` was set to a value of `0`
+	`--num_machines` was set to a value of `1`
+	`--mixed_precision` was set to a value of `'no'`
+	`--dynamo_backend` was set to a value of `'no'`
+To avoid this warning pass in values for each of the problematic parameters or run `accelerate config`.
+/opt/conda/envs/testbed/lib/python3.12/site-packages/accelerate/commands/launch.py:993: subprocess.CalledProcessError: Command '['/opt/conda/envs/testbed/bin/python3.12', '/testbed/trl/scripts/dpo.py', '--output_dir', '/tmp/pytest-of-root/pytest-0/test_dpo0', '--model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForCausalLM-2.5', '--dataset_name', 'trl-internal-testing/zen', '--dataset_config', 'standard_preference', '--report_to', 'none']' returned non-zero exit status 1.
+E   subprocess.CalledProcessError: Command '['/opt/conda/envs/testbed/bin/python3.12', '/testbed/trl/scripts/dpo.py', '--output_dir', '/tmp/pytest-of-root/pytest-0/test_dpo_multiple_loss_types0', '--model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForCausalLM-2.5', '--dataset_name', 'trl-internal-testing/zen', '--dataset_config', 'standard_preference', '--report_to', 'none', '--loss_type', 'sigmoid', 'bco_pair', '--loss_weights', '1.0', '0.5']' returned non-zero exit status 1.
+----------------------------- Captured stderr call -----------------------------
+Traceback (most recent call last):
+  File "/testbed/trl/scripts/dpo.py", line 174, in <module>
+    script_args, training_args, model_args, dataset_args, _ = parser.parse_args_and_config(
+                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/testbed/trl/scripts/utils.py", line 347, in parse_args_and_config
+    output = self.parse_args_into_dataclasses(args=args, return_remaining_strings=return_remaining_strings)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/hf_argparser.py", line 345, in parse_args_into_dataclasses
+    obj = dtype(**inputs)
+          ^^^^^^^^^^^^^^^
+  File "<string>", line 138, in __init__
+  File "/testbed/trl/trainer/dpo_config.py", line 344, in __post_init__
+    super().__post_init__()
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/training_args.py", line 1576, in __post_init__
+    self._validate_args()
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/training_args.py", line 1738, in _validate_args
+    raise ValueError(error_message)
+ValueError: Your setup doesn't support bf16/gpu. You need to assign use_cpu if you want to train the model on CPU.
+------------------------------ Captured log call -------------------------------
+WARNING  accelerate.commands.launch:launch.py:1378 The following values were not passed to `accelerate launch` and had defaults used instead:
+	`--num_processes` was set to a value of `0`
+	`--num_machines` was set to a value of `1`
+	`--mixed_precision` was set to a value of `'no'`
+	`--dynamo_backend` was set to a value of `'no'`
+To avoid this warning pass in values for each of the problematic parameters or run `accelerate config`.
+/opt/conda/envs/testbed/lib/python3.12/site-packages/accelerate/commands/launch.py:993: subprocess.CalledProcessError: Command '['/opt/conda/envs/testbed/bin/python3.12', '/testbed/trl/scripts/dpo.py', '--output_dir', '/tmp/pytest-of-root/pytest-0/test_dpo_multiple_loss_types0', '--model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForCausalLM-2.5', '--dataset_name', 'trl-internal-testing/zen', '--dataset_config', 'standard_preference', '--report_to', 'none', '--loss_type', 'sigmoid', 'bco_pair', '--loss_weights', '1.0', '0.5']' returned non-zero exit status 1.
+E   subprocess.CalledProcessError: Command '['/opt/conda/envs/testbed/bin/python3.12', '/testbed/trl/scripts/grpo.py', '--output_dir', '/tmp/pytest-of-root/pytest-0/test_grpo0', '--model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForCausalLM-2.5', '--reward_model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForSequenceClassification-2.5', '--dataset_name', 'trl-internal-testing/zen', '--dataset_config', 'standard_prompt_only', '--num_generations', '4', '--max_completion_length', '32', '--report_to', 'none']' returned non-zero exit status 1.
+----------------------------- Captured stderr call -----------------------------
+Traceback (most recent call last):
+  File "/testbed/trl/scripts/grpo.py", line 190, in <module>
+    script_args, training_args, model_args, dataset_args, _ = parser.parse_args_and_config(
+                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/testbed/trl/scripts/utils.py", line 347, in parse_args_and_config
+    output = self.parse_args_into_dataclasses(args=args, return_remaining_strings=return_remaining_strings)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/hf_argparser.py", line 345, in parse_args_into_dataclasses
+    obj = dtype(**inputs)
+          ^^^^^^^^^^^^^^^
+  File "<string>", line 174, in __init__
+  File "/testbed/trl/trainer/grpo_config.py", line 841, in __post_init__
+    super().__post_init__()
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/training_args.py", line 1576, in __post_init__
+    self._validate_args()
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/training_args.py", line 1738, in _validate_args
+    raise ValueError(error_message)
+ValueError: Your setup doesn't support bf16/gpu. You need to assign use_cpu if you want to train the model on CPU.
+------------------------------ Captured log call -------------------------------
+WARNING  accelerate.commands.launch:launch.py:1378 The following values were not passed to `accelerate launch` and had defaults used instead:
+	`--num_processes` was set to a value of `0`
+	`--num_machines` was set to a value of `1`
+	`--mixed_precision` was set to a value of `'no'`
+	`--dynamo_backend` was set to a value of `'no'`
+To avoid this warning pass in values for each of the problematic parameters or run `accelerate config`.
+/opt/conda/envs/testbed/lib/python3.12/site-packages/accelerate/commands/launch.py:993: subprocess.CalledProcessError: Command '['/opt/conda/envs/testbed/bin/python3.12', '/testbed/trl/scripts/grpo.py', '--output_dir', '/tmp/pytest-of-root/pytest-0/test_grpo0', '--model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForCausalLM-2.5', '--reward_model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForSequenceClassification-2.5', '--dataset_name', 'trl-internal-testing/zen', '--dataset_config', 'standard_prompt_only', '--num_generations', '4', '--max_completion_length', '32', '--report_to', 'none']' returned non-zero exit status 1.
+E   subprocess.CalledProcessError: Command '['/opt/conda/envs/testbed/bin/python3.12', '/testbed/trl/scripts/kto.py', '--output_dir', '/tmp/pytest-of-root/pytest-0/test_kto0', '--model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForCausalLM-2.5', '--dataset_name', 'trl-internal-testing/zen', '--dataset_config', 'standard_unpaired_preference', '--report_to', 'none']' returned non-zero exit status 1.
+----------------------------- Captured stderr call -----------------------------
+/testbed/trl/scripts/kto.py:82: TRLExperimentalWarning: You are importing from 'trl.experimental'. APIs here are unstable and may change or be removed without notice. Silence this warning by setting environment variable TRL_EXPERIMENTAL_SILENCE=1.
+  from trl.experimental.kto import KTOConfig, KTOTrainer
+Traceback (most recent call last):
+  File "/testbed/trl/scripts/kto.py", line 162, in <module>
+    script_args, training_args, model_args, dataset_args, _ = parser.parse_args_and_config(
+                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/testbed/trl/scripts/utils.py", line 347, in parse_args_and_config
+    output = self.parse_args_into_dataclasses(args=args, return_remaining_strings=return_remaining_strings)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/hf_argparser.py", line 345, in parse_args_into_dataclasses
+    obj = dtype(**inputs)
+          ^^^^^^^^^^^^^^^
+  File "<string>", line 125, in __init__
+  File "/testbed/trl/experimental/kto/kto_config.py", line 171, in __post_init__
+    super().__post_init__()
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/training_args.py", line 1576, in __post_init__
+    self._validate_args()
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/training_args.py", line 1738, in _validate_args
+    raise ValueError(error_message)
+ValueError: Your setup doesn't support bf16/gpu. You need to assign use_cpu if you want to train the model on CPU.
+------------------------------ Captured log call -------------------------------
+WARNING  accelerate.commands.launch:launch.py:1378 The following values were not passed to `accelerate launch` and had defaults used instead:
+	`--num_processes` was set to a value of `0`
+	`--num_machines` was set to a value of `1`
+	`--mixed_precision` was set to a value of `'no'`
+	`--dynamo_backend` was set to a value of `'no'`
+To avoid this warning pass in values for each of the problematic parameters or run `accelerate config`.
+/opt/conda/envs/testbed/lib/python3.12/site-packages/accelerate/commands/launch.py:993: subprocess.CalledProcessError: Command '['/opt/conda/envs/testbed/bin/python3.12', '/testbed/trl/scripts/kto.py', '--output_dir', '/tmp/pytest-of-root/pytest-0/test_kto0', '--model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForCausalLM-2.5', '--dataset_name', 'trl-internal-testing/zen', '--dataset_config', 'standard_unpaired_preference', '--report_to', 'none']' returned non-zero exit status 1.
+E   subprocess.CalledProcessError: Command '['/opt/conda/envs/testbed/bin/python3.12', '/testbed/trl/scripts/reward.py', '--output_dir', '/tmp/pytest-of-root/pytest-0/test_reward0', '--model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForCausalLM-2.5', '--dataset_name', 'trl-internal-testing/zen', '--dataset_config', 'standard_implicit_prompt_preference', '--report_to', 'none']' returned non-zero exit status 1.
+----------------------------- Captured stderr call -----------------------------
+Traceback (most recent call last):
+  File "/testbed/trl/scripts/reward.py", line 105, in <module>
+    script_args, training_args, model_args, dataset_args, _ = parser.parse_args_and_config(
+                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/testbed/trl/scripts/utils.py", line 347, in parse_args_and_config
+    output = self.parse_args_into_dataclasses(args=args, return_remaining_strings=return_remaining_strings)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/hf_argparser.py", line 345, in parse_args_into_dataclasses
+    obj = dtype(**inputs)
+          ^^^^^^^^^^^^^^^
+  File "<string>", line 125, in __init__
+  File "/testbed/trl/trainer/reward_config.py", line 184, in __post_init__
+    super().__post_init__()
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/training_args.py", line 1576, in __post_init__
+    self._validate_args()
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/training_args.py", line 1738, in _validate_args
+    raise ValueError(error_message)
+ValueError: Your setup doesn't support bf16/gpu. You need to assign use_cpu if you want to train the model on CPU.
+------------------------------ Captured log call -------------------------------
+WARNING  accelerate.commands.launch:launch.py:1378 The following values were not passed to `accelerate launch` and had defaults used instead:
+	`--num_processes` was set to a value of `0`
+	`--num_machines` was set to a value of `1`
+	`--mixed_precision` was set to a value of `'no'`
+	`--dynamo_backend` was set to a value of `'no'`
+To avoid this warning pass in values for each of the problematic parameters or run `accelerate config`.
+/opt/conda/envs/testbed/lib/python3.12/site-packages/accelerate/commands/launch.py:993: subprocess.CalledProcessError: Command '['/opt/conda/envs/testbed/bin/python3.12', '/testbed/trl/scripts/reward.py', '--output_dir', '/tmp/pytest-of-root/pytest-0/test_reward0', '--model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForCausalLM-2.5', '--dataset_name', 'trl-internal-testing/zen', '--dataset_config', 'standard_implicit_prompt_preference', '--report_to', 'none']' returned non-zero exit status 1.
+E   subprocess.CalledProcessError: Command '['/opt/conda/envs/testbed/bin/python3.12', '/testbed/trl/scripts/rloo.py', '--output_dir', '/tmp/pytest-of-root/pytest-0/test_rloo0', '--model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForCausalLM-2.5', '--reward_model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForSequenceClassification-2.5', '--dataset_name', 'trl-internal-testing/zen', '--dataset_config', 'standard_prompt_only', '--num_generations', '2', '--max_completion_length', '32', '--report_to', 'none']' returned non-zero exit status 1.
+----------------------------- Captured stderr call -----------------------------
+Traceback (most recent call last):
+  File "/testbed/trl/scripts/rloo.py", line 172, in <module>
+    script_args, training_args, model_args, dataset_args, _ = parser.parse_args_and_config(
+                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/testbed/trl/scripts/utils.py", line 347, in parse_args_and_config
+    output = self.parse_args_into_dataclasses(args=args, return_remaining_strings=return_remaining_strings)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/hf_argparser.py", line 345, in parse_args_into_dataclasses
+    obj = dtype(**inputs)
+          ^^^^^^^^^^^^^^^
+  File "<string>", line 160, in __init__
+  File "/testbed/trl/trainer/rloo_config.py", line 566, in __post_init__
+    super().__post_init__()
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/training_args.py", line 1576, in __post_init__
+    self._validate_args()
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/training_args.py", line 1738, in _validate_args
+    raise ValueError(error_message)
+ValueError: Your setup doesn't support bf16/gpu. You need to assign use_cpu if you want to train the model on CPU.
+------------------------------ Captured log call -------------------------------
+WARNING  accelerate.commands.launch:launch.py:1378 The following values were not passed to `accelerate launch` and had defaults used instead:
+	`--num_processes` was set to a value of `0`
+	`--num_machines` was set to a value of `1`
+	`--mixed_precision` was set to a value of `'no'`
+	`--dynamo_backend` was set to a value of `'no'`
+To avoid this warning pass in values for each of the problematic parameters or run `accelerate config`.
+/opt/conda/envs/testbed/lib/python3.12/site-packages/accelerate/commands/launch.py:993: subprocess.CalledProcessError: Command '['/opt/conda/envs/testbed/bin/python3.12', '/testbed/trl/scripts/rloo.py', '--output_dir', '/tmp/pytest-of-root/pytest-0/test_rloo0', '--model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForCausalLM-2.5', '--reward_model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForSequenceClassification-2.5', '--dataset_name', 'trl-internal-testing/zen', '--dataset_config', 'standard_prompt_only', '--num_generations', '2', '--max_completion_length', '32', '--report_to', 'none']' returned non-zero exit status 1.
+E   subprocess.CalledProcessError: Command '['/opt/conda/envs/testbed/bin/python3.12', '/testbed/trl/scripts/sft.py', '--output_dir', '/tmp/pytest-of-root/pytest-0/test_sft0', '--model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForCausalLM-2.5', '--dataset_name', 'trl-internal-testing/zen', '--dataset_config', 'standard_language_modeling', '--report_to', 'none']' returned non-zero exit status 1.
+----------------------------- Captured stderr call -----------------------------
+Traceback (most recent call last):
+  File "/testbed/trl/scripts/sft.py", line 172, in <module>
+    script_args, training_args, model_args, dataset_args, _ = parser.parse_args_and_config(
+                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/testbed/trl/scripts/utils.py", line 347, in parse_args_and_config
+    output = self.parse_args_into_dataclasses(args=args, return_remaining_strings=return_remaining_strings)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/hf_argparser.py", line 345, in parse_args_into_dataclasses
+    obj = dtype(**inputs)
+          ^^^^^^^^^^^^^^^
+  File "<string>", line 133, in __init__
+  File "/testbed/trl/trainer/sft_config.py", line 282, in __post_init__
+    super().__post_init__()
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/training_args.py", line 1576, in __post_init__
+    self._validate_args()
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/training_args.py", line 1738, in _validate_args
+    raise ValueError(error_message)
+ValueError: Your setup doesn't support bf16/gpu. You need to assign use_cpu if you want to train the model on CPU.
+------------------------------ Captured log call -------------------------------
+WARNING  accelerate.commands.launch:launch.py:1378 The following values were not passed to `accelerate launch` and had defaults used instead:
+	`--num_processes` was set to a value of `0`
+	`--num_machines` was set to a value of `1`
+	`--mixed_precision` was set to a value of `'no'`
+	`--dynamo_backend` was set to a value of `'no'`
+To avoid this warning pass in values for each of the problematic parameters or run `accelerate config`.
+/opt/conda/envs/testbed/lib/python3.12/site-packages/accelerate/commands/launch.py:993: subprocess.CalledProcessError: Command '['/opt/conda/envs/testbed/bin/python3.12', '/testbed/trl/scripts/sft.py', '--output_dir', '/tmp/pytest-of-root/pytest-0/test_sft0', '--model_name_or_path', 'trl-internal-testing/tiny-Qwen2ForCausalLM-2.5', '--dataset_name', 'trl-internal-testing/zen', '--dataset_config', 'standard_language_modeling', '--report_to', 'none']' returned non-zero exit status 1.
+E   subprocess.CalledProcessError: Command '['/opt/conda/envs/testbed/bin/python3.12', '/testbed/trl/scripts/sft.py', '--config', '/tmp/pytest-of-root/pytest-0/test_sft_config_file0/config.yaml']' returned non-zero exit status 1.
+----------------------------- Captured stderr call -----------------------------
+Traceback (most recent call last):
+  File "/testbed/trl/scripts/sft.py", line 172, in <module>
+    script_args, training_args, model_args, dataset_args, _ = parser.parse_args_and_config(
+                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/testbed/trl/scripts/utils.py", line 347, in parse_args_and_config
+    output = self.parse_args_into_dataclasses(args=args, return_remaining_strings=return_remaining_strings)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/hf_argparser.py", line 345, in parse_args_into_dataclasses
+    obj = dtype(**inputs)
+          ^^^^^^^^^^^^^^^
+  File "<string>", line 133, in __init__
+  File "/testbed/trl/trainer/sft_config.py", line 282, in __post_init__
+    super().__post_init__()
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/training_args.py", line 1576, in __post_init__
+    self._validate_args()
+  File "/opt/conda/envs/testbed/lib/python3.12/site-packages/transformers/training_args.py", line 1738, in _validate_args
+    raise ValueError(error_message)
+ValueError: Your setup doesn't support bf16/gpu. You need to assign use_cpu if you want to train the model on CPU.
+------------------------------ Captured log call -------------------------------
+WARNING  accelerate.commands.launch:launch.py:1378 The following values were not passed to `accelerate launch` and had defaults used instead:
+	`--num_processes` was set to a value of `0`
+	`--num_machines` was set to a value of `1`
+	`--mixed_precision` was set to a value of `'no'`
+	`--dynamo_backend` was set to a value of `'no'`
+To avoid this warning pass in values for each of the problematic parameters or run `accelerate config`.
+/opt/conda/envs/testbed/lib/python3.12/site-packages/accelerate/commands/launch.py:993: subprocess.CalledProcessError: Command '['/opt/conda/envs/testbed/bin/python3.12', '/testbed/trl/scripts/sft.py', '--config', '/tmp/pytest-of-root/pytest-0/test_sft_config_file0/config.yaml']' returned non-zero exit status 1.
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_cli.py::test_help_no_type_error[dpo]
+PASSED tests/test_cli.py::test_help_no_type_error[grpo]
+PASSED tests/test_cli.py::test_help_no_type_error[kto]
+PASSED tests/test_cli.py::test_help_no_type_error[reward]
+PASSED tests/test_cli.py::test_help_no_type_error[rloo]
+PASSED tests/test_cli.py::test_help_no_type_error[sft]
+PASSED tests/test_cli.py::TestCLI::test_env
+FAILED tests/test_cli.py::TestCLI::test_dpo - subprocess.CalledProcessError: ...
+FAILED tests/test_cli.py::TestCLI::test_dpo_multiple_loss_types - subprocess....
+FAILED tests/test_cli.py::TestCLI::test_grpo - subprocess.CalledProcessError:...
+FAILED tests/test_cli.py::TestCLI::test_kto - subprocess.CalledProcessError: ...
+FAILED tests/test_cli.py::TestCLI::test_reward - subprocess.CalledProcessErro...
+FAILED tests/test_cli.py::TestCLI::test_rloo - subprocess.CalledProcessError:...
+FAILED tests/test_cli.py::TestCLI::test_sft - subprocess.CalledProcessError: ...
+FAILED tests/test_cli.py::TestCLI::test_sft_config_file - subprocess.CalledPr...
+=================== 8 failed, 7 passed in 220.09s (0:03:40) ====================
+Updated 1 path from b7a713b3
+SWE-rebench results:
+PASSED

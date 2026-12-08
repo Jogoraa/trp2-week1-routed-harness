@@ -1,0 +1,34 @@
+============================= test session starts ==============================
+collected 9 items
+
+tests/test_tool_aware_stream_translator.py ..FFFF.FF                     [100%]
+
+=================================== FAILURES ===================================
+E   AttributeError: '_ToolAwareContentStreamTranslator' object has no attribute '_tool_deltas_if_complete'
+/testbed/mtplx/server/openai.py:1343: AttributeError: '_ToolAwareContentStreamTranslator' object has no attribute '_tool_deltas_if_complete'
+E   AttributeError: '_ToolAwareContentStreamTranslator' object has no attribute '_tool_deltas_if_complete'
+/testbed/mtplx/server/openai.py:1400: AttributeError: '_ToolAwareContentStreamTranslator' object has no attribute '_tool_deltas_if_complete'
+E   AttributeError: '_ToolAwareContentStreamTranslator' object has no attribute '_tool_deltas_if_complete'
+/testbed/mtplx/server/openai.py:1400: AttributeError: '_ToolAwareContentStreamTranslator' object has no attribute '_tool_deltas_if_complete'
+E   assert not True
+     +  where True = any(<generator object test_partial_marker_held_across_chunks_in_content_mode.<locals>.<genexpr> at 0x70e596020860>)
+/testbed/tests/test_tool_aware_stream_translator.py:98: assert not True
+E   assert False is True
+     +  where False = <mtplx.server.openai._ToolAwareContentStreamTranslator object at 0x70e59601f100>.has_tool_calls
+/testbed/tests/test_tool_aware_stream_translator.py:139: assert False is True
+E   AttributeError: '_ToolAwareContentStreamTranslator' object has no attribute '_tool_deltas_if_complete'
+/testbed/mtplx/server/openai.py:1343: AttributeError: '_ToolAwareContentStreamTranslator' object has no attribute '_tool_deltas_if_complete'
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_tool_aware_stream_translator.py::test_no_tools_passthrough
+PASSED tests/test_tool_aware_stream_translator.py::test_pure_text_response
+PASSED tests/test_tool_aware_stream_translator.py::test_lookalike_marker_prefix_in_content_does_not_block_emission
+FAILED tests/test_tool_aware_stream_translator.py::test_pure_tool_call_response_streamed_in_pieces
+FAILED tests/test_tool_aware_stream_translator.py::test_mixed_text_then_tool_call_in_one_chunk
+FAILED tests/test_tool_aware_stream_translator.py::test_mixed_text_then_tool_call_streamed_in_pieces
+FAILED tests/test_tool_aware_stream_translator.py::test_partial_marker_held_across_chunks_in_content_mode
+FAILED tests/test_tool_aware_stream_translator.py::test_marker_split_across_three_chunks_after_text
+FAILED tests/test_tool_aware_stream_translator.py::test_leading_whitespace_before_marker_still_dropped
+========================= 6 failed, 3 passed in 3.69s ==========================
+SWE-rebench results:
+FAILED

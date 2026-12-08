@@ -1,0 +1,1116 @@
+asciinema rec --stdin /logs/agent/recording.cast
+clear
+[?2004h(testbed) root@d197776b39a4:/testbed# asciinema rec --stdin /logs/agent/recording.cast
+[?2004l[0;32masciinema: recording asciicast to /logs/agent/recording.cast[0m
+[0;32masciinema: press <ctrl-d> or type "exit" when you're done[0m
+[?2004h(testbed) root@d197776b39a4:/testbed# cat src/hiero_sdk_python/account/account_info.py
+[?2004l# pylint: disable=too-many-instance-attributes
+"""
+AccountInfo class.
+"""
+
+from dataclasses import dataclass, field
+from typing import Optional
+
+from hiero_sdk_python.account.account_id import AccountId
+from hiero_sdk_python.crypto.public_key import PublicKey
+from hiero_sdk_python.Duration import Duration
+from hiero_sdk_python.hapi.services.basic_types_pb2 import StakingInfo
+from hiero_sdk_python.hapi.services.crypto_get_info_pb2 import CryptoGetInfoResponse
+from hiero_sdk_python.hbar import Hbar
+from hiero_sdk_python.timestamp import Timestamp
+from hiero_sdk_python.tokens.token_relationship import TokenRelationship
+
+
+@dataclass
+class AccountInfo:
+    """
+    Contains information about an account.
+
+    Attributes:
+        account_id (Optional[AccountId]): The ID of this account.
+        contract_account_id (Optional[str]): The contract account ID.
+        is_deleted (Optional[bool]): Whether the account has been deleted.
+        proxy_received (Optional[Hbar]): The total number of tinybars proxy staked to this account.
+        key (Optional[PublicKey]): The key for this account.
+        balance (Optional[Hbar]): The current balance of account in hbar.
+        receiver_signature_required (Optional[bool]): If true, this account's key must sign
+            any transaction depositing into this account.
+        expiration_time (Optional[Timestamp]): The timestamp at which this account
+            is set to expire.
+        auto_renew_period (Optional[Duration]): The duration for which this account
+            will automatically renew.
+        token_relationships (list[TokenRelationship]): List of token relationships
+            associated with this account.
+        account_memo (Optional[str]): The memo associated with this account.
+        owned_nfts (Optional[int]): The number of NFTs owned by this account.
+        staked_account_id (Optional[AccountId]): The account to which this account is staked.
+        staked_node_id (Optional[int]): The node to which this account is staked.
+        decline_staking_reward (bool): Whether this account declines receiving staking rewards. 
+    """
+
+    account_id: Optional[AccountId] = None
+    contract_account_id: Optional[str] = None
+    is_deleted: Optional[bool] = None
+    proxy_received: Optional[Hbar] = None
+    key: Optional[PublicKey] = None
+    balance: Optional[Hbar] = None
+    receiver_signature_required: Optional[bool] = None
+    expiration_time: Optional[Timestamp] = None
+    auto_renew_period: Optional[Duration] = None
+    token_relationships: list[TokenRelationship] = field(default_factory=list)
+    account_memo: Optional[str] = None
+    owned_nfts: Optional[int] = None
+    max_automatic_token_associations: Optional[int] = None
+    staked_account_id: Optional[AccountId] = None
+    staked_node_id: Optional[int] = None
+    decline_staking_reward: Optional[bool] = None
+
+    @classmethod
+    def _from_proto(cls, proto: CryptoGetInfoResponse.AccountInfo) -> "AccountInfo":
+        """Creates an AccountInfo instance from its protobuf representation.
+        Deserializes a `CryptoGetInfoResponse.AccountInfo` message into this
+        SDK's `AccountInfo` object. This method handles the conversion of
+        protobuf types to their corresponding SDK types (e.g., tinybars to
+        `Hbar`, proto `Timestamp` to SDK `Timestamp`).
+        Args:
+            proto (CryptoGetInfoResponse.AccountInfo): The source protobuf
+                message containing account information.
+        Returns:
+            AccountInfo: A new `AccountInfo` instance populated with data
+                from the protobuf message.
+        Raises:
+            ValueError: If the input `proto` is None.
+        """
+        if proto is None:
+            raise ValueError("Account info proto is None")
+
+        account_info: "AccountInfo" = cls(
+            account_id=AccountId._from_proto(proto.accountID) if proto.accountID else None,
+            contract_account_id=proto.contractAccountID,
+            is_deleted=proto.deleted,
+            proxy_received=Hbar.from_tinybars(proto.proxyReceived),
+            key=PublicKey._from_proto(proto.key) if proto.key else None,
+            balance=Hbar.from_tinybars(proto.balance),
+            receiver_signature_required=proto.receiverSigRequired,
+            expiration_time=(
+                Timestamp._from_protobuf(proto.expirationTime) if proto.expirationTime else None
+            ),
+            auto_renew_period=(
+                Duration._from_proto(proto.autoRenewPeriod) if proto.autoRenewPeriod else None
+            ),
+            token_relationships=[
+                TokenRelationship._from_proto(relationship)
+                for relationship in proto.tokenRelationships
+            ],
+            account_memo=proto.memo,
+            owned_nfts=proto.ownedNfts,
+            max_automatic_token_associations=proto.max_automatic_token_associations,
+        )
+
+        staking_info = proto.staking_info if proto.HasField('staking_info') else None
+
+        if staking_info:
+            account_info.staked_account_id = (
+                AccountId._from_proto(staking_info.staked_account_id) 
+                if staking_info.HasField('staked_account_id') else None
+            )
+            account_info.staked_node_id = (
+                staking_info.staked_node_id 
+                if staking_info.HasField('staked_node_id') else None
+            )
+            account_info.decline_staking_reward = staking_info.decline_reward
+
+        return account_info
+
+    def _to_proto(self) -> CryptoGetInfoResponse.AccountInfo:
+        """Converts this AccountInfo object to its protobuf representation.
+        Serializes this `AccountInfo` instance into a
+        `CryptoGetInfoResponse.AccountInfo` message. This method handles
+        the conversion of SDK types back to their protobuf equivalents
+        (e.g., `Hbar` to tinybars, SDK `Timestamp` to proto `Timestamp`).
+        Note:
+            SDK fields that are `None` will be serialized as their
+            default protobuf values (e.g., 0 for integers, False for booleans,
+            empty strings/bytes).
+        Returns:
+            CryptoGetInfoResponse.AccountInfo: The protobuf message
+                representation of this `AccountInfo` object.
+        """
+        return CryptoGetInfoResponse.AccountInfo(
+            accountID=self.account_id._to_proto() if self.account_id else None,
+            contractAccountID=self.contract_account_id,
+            deleted=self.is_deleted,
+            proxyReceived=self.proxy_received.to_tinybars() if self.proxy_received else None,
+            key=self.key._to_proto() if self.key else None,
+            balance=self.balance.to_tinybars() if self.balance else None,
+            receiverSigRequired=self.receiver_signature_required,
+            expirationTime=self.expiration_time._to_protobuf() if self.expiration_time else None,
+            autoRenewPeriod=self.auto_renew_period._to_proto() if self.auto_renew_period else None,
+            tokenRelationships=[
+                relationship._to_proto() for relationship in self.token_relationships
+            ],
+            memo=self.account_memo,
+            ownedNfts=self.owned_nfts,
+            max_automatic_token_associations=self.max_automatic_token_associations,
+            staking_info=StakingInfo(
+                staked_account_id=self.staked_account_id._to_proto() if self.staked_account_id else None,
+                staked_node_id=self.staked_node_id if self.staked_node_id else None,
+                decline_reward=self.decline_staking_reward
+            ),
+        )
+
+    def __str__(self) -> str:
+        """Returns a user-friendly string representation of the AccountInfo."""
+        # Define simple fields to print if they exist
+        # Format: (value_to_check, label)
+        simple_fields = [
+            (self.account_id, "Account ID"),
+            (self.contract_account_id, "Contract Account ID"),
+            (self.balance, "Balance"),
+            (self.key, "Key"),
+            (self.account_memo, "Memo"),
+            (self.owned_nfts, "Owned NFTs"),
+            (self.max_automatic_token_associations, "Max Automatic Token Associations"),
+            (self.staked_account_id, "Staked Account ID"),
+            (self.staked_node_id, "Staked Node ID"),
+            (self.proxy_received, "Proxy Received"),
+            (self.expiration_time, "Expiration Time"),
+            (self.auto_renew_period, "Auto Renew Period"),
+        ]
+
+        # Use a list comprehension to process simple fields (reduces complexity score)
+        lines = [f"{label}: {val}" for val, label in simple_fields if val is not None]
+
+        # 2. Handle booleans and special cases explicitly
+        if self.is_deleted is not None:
+            lines.append(f"Deleted: {self.is_deleted}")
+
+        if self.receiver_signature_required is not None:
+            lines.append(f"Receiver Signature Required: {self.receiver_signature_required}")
+            
+        if self.decline_staking_reward is not None:
+            lines.append(f"Decline Staking Reward: {self.decline_staking_reward}")
+
+        if self.token_relationships:
+            lines.append(f"Token Relationships: {len(self.token_relationships)}")
+
+        return "\n".join(lines)
+
+    def __repr__(self) -> str:
+        """Returns a string representation of the AccountInfo object for debugging."""
+        return (
+            f"AccountInfo("
+            f"account_id={self.account_id!r}, "
+            f"contract_account_id={self.contract_account_id!r}, "
+            f"is_deleted={self.is_deleted!r}, "
+            f"balance={self.balance!r}, "
+            f"receiver_signature_required={self.receiver_signature_required!r}, "
+            f"owned_nfts={self.owned_nfts!r}, "
+            f"account_memo={self.account_memo!r}, "
+            f"staked_node_id={self.staked_node_id!r}, "
+            f"staked_account_id={self.staked_account_id!r}"
+            f")"
+        )[?2004h(testbed) root@d197776b39a4:/testbed# cat src/hiero_sdk_python/staking_info.py
+[?2004l"""
+StakingInfo class.
+"""
+
+from dataclasses import dataclass
+from typing import Optional
+
+from hiero_sdk_python.account.account_id import AccountId
+from hiero_sdk_python.hapi.services.basic_types_pb2 import StakingInfo as StakingInfoProto
+from hiero_sdk_python.hbar import Hbar
+from hiero_sdk_python.timestamp import Timestamp
+
+
+@dataclass(frozen=True)
+class StakingInfo:
+    """
+    Represents staking-related information for an account.
+
+    Attributes:
+        decline_reward (Optional[bool]): Whether rewards are declined.
+        stake_period_start (Optional[Timestamp]): Start of the staking period.
+        pending_reward (Optional[Hbar]): Pending staking reward in Hbar.
+        staked_to_me (Optional[Hbar]): Amount staked to this account in Hbar.
+        staked_account_id (Optional[AccountId]): Account ID this account is staked to.
+        staked_node_id (Optional[int]): Node ID this account is staked to.
+    """
+
+    decline_reward: Optional[bool] = None
+    stake_period_start: Optional[Timestamp] = None
+    pending_reward: Optional[Hbar] = None
+    staked_to_me: Optional[Hbar] = None
+    staked_account_id: Optional[AccountId] = None
+    staked_node_id: Optional[int] = None
+
+    def __post_init__(self) -> None:
+        if self.staked_account_id is not None and self.staked_node_id is not None:
+            raise ValueError("Only one of staked_account_id or staked_node_id can be set.")
+
+    @classmethod
+    def _from_proto(cls, proto: StakingInfoProto) -> "StakingInfo":
+        """
+        Creates a StakingInfo instance from its protobuf representation.
+        """
+        if proto is None:
+            raise ValueError("Staking info proto is None")
+
+        decline_reward = proto.decline_reward
+        
+        stake_period_start = None
+        if proto.HasField("stake_period_start"):
+            stake_period_start = Timestamp._from_protobuf(proto.stake_period_start)
+
+        pending_reward=Hbar.from_tinybars(proto.pending_reward)
+        staked_to_me=Hbar.from_tinybars(proto.staked_to_me)
+
+        staked_account_id = None
+        if proto.HasField("staked_account_id"):
+            staked_account_id = AccountId._from_proto(proto.staked_account_id)
+
+        staked_node_id = None
+        if proto.HasField("staked_node_id"):
+            staked_node_id = proto.staked_node_id
+
+        return cls(
+            decline_reward=proto.decline_reward,
+            stake_period_start=stake_period_start,
+            pending_reward=pending_reward,
+            staked_to_me=staked_to_me,
+            staked_account_id=staked_account_id,
+            staked_node_id=staked_node_id,
+        )
+
+    def _to_proto(self) -> StakingInfoProto:
+        """
+        Converts this StakingInfo instance to its protobuf representation.
+        """
+        proto = StakingInfoProto()
+
+        if self.decline_reward is not None:
+            proto.decline_reward = bool(self.decline_reward)
+        if self.stake_period_start is not None:
+            proto.stake_period_start.CopyFrom(self.stake_period_start._to_protobuf())
+        if self.pending_reward is not None:
+            proto.pending_reward = self.pending_reward.to_tinybars()
+        if self.staked_to_me is not None:
+            proto.staked_to_me = self.staked_to_me.to_tinybars()
+        if self.staked_account_id is not None:
+            proto.staked_account_id.CopyFrom(self.staked_account_id._to_proto())
+        if self.staked_node_id is not None:
+            proto.staked_node_id = self.staked_node_id
+
+        return proto
+
+    @classmethod
+    def from_bytes(cls, data: bytes) -> "StakingInfo":
+        """
+        Creates a StakingInfo instance from protobuf-encoded bytes.
+        """
+        if not isinstance(data, bytes):
+            raise TypeError("data must be bytes")
+        if len(data) == 0:
+            raise ValueError("data cannot be empty")
+
+        try:
+            proto = StakingInfoProto.FromString(data)
+        except Exception as exc:
+            raise ValueError(f"Failed to parse StakingInfo bytes: {exc}") from exc
+
+        return cls._from_proto(proto)
+
+    def to_bytes(self) -> bytes:
+        """
+        Serializes this StakingInfo instance to protobuf-encoded bytes.
+        """
+        return self._to_proto().SerializeToString()
+
+    def __str__(self) -> str:
+        return (
+            "StakingInfo(\n"
+            f"  decline_reward={self.decline_reward},\n"
+            f"  stake_period_start={self.stake_period_start},\n"
+            f"  pending_reward={self.pending_reward},\n"
+            f"  staked_to_me={self.staked_to_me},\n"
+            f"  staked_account_id={self.staked_account_id},\n"
+            f"  staked_node_id={self.staked_node_id}\n"
+            ")"
+        )
+
+    def __repr__(self) -> str:
+        return (
+            "StakingInfo("
+            f"decline_reward={self.decline_reward!r}, "
+            f"stake_period_start={self.stake_period_start!r}, "
+            f"pending_reward={self.pending_reward!r}, "
+            f"staked_to_me={self.staked_to_me!r}, "
+            f"staked_account_id={self.staked_account_id!r}, "
+            f"staked_node_id={self.staked_node_id!r}"
+            ")"
+        )
+[?2004h(testbed) root@d197776b39a4:/testbed# sed -n 95,400p src/hiero_sdk_python/account/account_info.py
+[?2004l            ),
+            token_relationships=[
+                TokenRelationship._from_proto(relationship)
+                for relationship in proto.tokenRelationships
+            ],
+            account_memo=proto.memo,
+            owned_nfts=proto.ownedNfts,
+            max_automatic_token_associations=proto.max_automatic_token_associations,
+        )
+
+        staking_info = proto.staking_info if proto.HasField('staking_info') else None
+
+        if staking_info:
+            account_info.staked_account_id = (
+                AccountId._from_proto(staking_info.staked_account_id) 
+                if staking_info.HasField('staked_account_id') else None
+            )
+            account_info.staked_node_id = (
+                staking_info.staked_node_id 
+                if staking_info.HasField('staked_node_id') else None
+            )
+            account_info.decline_staking_reward = staking_info.decline_reward
+
+        return account_info
+
+    def _to_proto(self) -> CryptoGetInfoResponse.AccountInfo:
+        """Converts this AccountInfo object to its protobuf representation.
+        Serializes this `AccountInfo` instance into a
+        `CryptoGetInfoResponse.AccountInfo` message. This method handles
+        the conversion of SDK types back to their protobuf equivalents
+        (e.g., `Hbar` to tinybars, SDK `Timestamp` to proto `Timestamp`).
+        Note:
+            SDK fields that are `None` will be serialized as their
+            default protobuf values (e.g., 0 for integers, False for booleans,
+            empty strings/bytes).
+        Returns:
+            CryptoGetInfoResponse.AccountInfo: The protobuf message
+                representation of this `AccountInfo` object.
+        """
+        return CryptoGetInfoResponse.AccountInfo(
+            accountID=self.account_id._to_proto() if self.account_id else None,
+            contractAccountID=self.contract_account_id,
+            deleted=self.is_deleted,
+            proxyReceived=self.proxy_received.to_tinybars() if self.proxy_received else None,
+            key=self.key._to_proto() if self.key else None,
+            balance=self.balance.to_tinybars() if self.balance else None,
+            receiverSigRequired=self.receiver_signature_required,
+            expirationTime=self.expiration_time._to_protobuf() if self.expiration_time else None,
+            autoRenewPeriod=self.auto_renew_period._to_proto() if self.auto_renew_period else None,
+            tokenRelationships=[
+                relationship._to_proto() for relationship in self.token_relationships
+            ],
+            memo=self.account_memo,
+            ownedNfts=self.owned_nfts,
+            max_automatic_token_associations=self.max_automatic_token_associations,
+            staking_info=StakingInfo(
+                staked_account_id=self.staked_account_id._to_proto() if self.staked_account_id else None,
+                staked_node_id=self.staked_node_id if self.staked_node_id else None,
+                decline_reward=self.decline_staking_reward
+            ),
+        )
+
+    def __str__(self) -> str:
+        """Returns a user-friendly string representation of the AccountInfo."""
+        # Define simple fields to print if they exist
+        # Format: (value_to_check, label)
+        simple_fields = [
+            (self.account_id, "Account ID"),
+            (self.contract_account_id, "Contract Account ID"),
+            (self.balance, "Balance"),
+            (self.key, "Key"),
+            (self.account_memo, "Memo"),
+            (self.owned_nfts, "Owned NFTs"),
+            (self.max_automatic_token_associations, "Max Automatic Token Associations"),
+            (self.staked_account_id, "Staked Account ID"),
+            (self.staked_node_id, "Staked Node ID"),
+            (self.proxy_received, "Proxy Received"),
+            (self.expiration_time, "Expiration Time"),
+            (self.auto_renew_period, "Auto Renew Period"),
+        ]
+
+        # Use a list comprehension to process simple fields (reduces complexity score)
+        lines = [f"{label}: {val}" for val, label in simple_fields if val is not None]
+
+        # 2. Handle booleans and special cases explicitly
+        if self.is_deleted is not None:
+            lines.append(f"Deleted: {self.is_deleted}")
+
+        if self.receiver_signature_required is not None:
+            lines.append(f"Receiver Signature Required: {self.receiver_signature_required}")
+            
+        if self.decline_staking_reward is not None:
+            lines.append(f"Decline Staking Reward: {self.decline_staking_reward}")
+
+        if self.token_relationships:
+            lines.append(f"Token Relationships: {len(self.token_relationships)}")
+
+        return "\n".join(lines)
+
+    def __repr__(self) -> str:
+        """Returns a string representation of the AccountInfo object for debugging."""
+        return (
+            f"AccountInfo("
+            f"account_id={self.account_id!r}, "
+            f"contract_account_id={self.contract_account_id!r}, "
+            f"is_deleted={self.is_deleted!r}, "
+            f"balance={self.balance!r}, "
+            f"receiver_signature_required={self.receiver_signature_required!r}, "
+            f"owned_nfts={self.owned_nfts!r}, "
+            f"account_memo={self.account_memo!r}, "
+            f"staked_node_id={self.staked_node_id!r}, "
+            f"staked_account_id={self.staked_account_id!r}"
+            f")"
+        )[?2004h(testbed) root@d197776b39a4:/testbed# grep -rn 'staked_account_id\|staked_node_id\|decline_staking_reward' --include=*.py src examples tests | grep -v 'hapi/\|staking_info.py\|test_staking_info' | head -50
+[?2004lsrc/hiero_sdk_python/contract/contract_update_transaction.py:40:        staked_node_id (Optional[int]): The node ID to which the contract will be staked.
+src/hiero_sdk_python/contract/contract_update_transaction.py:41:        staked_account_id (Optional[AccountId]): The account ID to which
+src/hiero_sdk_python/contract/contract_update_transaction.py:53:    staked_node_id: Optional[int] = None
+src/hiero_sdk_python/contract/contract_update_transaction.py:54:    staked_account_id: Optional[AccountId] = None
+src/hiero_sdk_python/contract/contract_update_transaction.py:96:        self.staked_node_id: Optional[int] = params.staked_node_id
+src/hiero_sdk_python/contract/contract_update_transaction.py:97:        self.staked_account_id: Optional[AccountId] = params.staked_account_id
+src/hiero_sdk_python/contract/contract_update_transaction.py:216:    def set_staked_node_id(
+src/hiero_sdk_python/contract/contract_update_transaction.py:217:        self, staked_node_id: Optional[int]
+src/hiero_sdk_python/contract/contract_update_transaction.py:223:            staked_node_id (Optional[int]): The new node ID to which the contract stakes.
+src/hiero_sdk_python/contract/contract_update_transaction.py:229:        self.staked_node_id = staked_node_id
+src/hiero_sdk_python/contract/contract_update_transaction.py:248:    def set_staked_account_id(
+src/hiero_sdk_python/contract/contract_update_transaction.py:249:        self, staked_account_id: Optional[AccountId]
+src/hiero_sdk_python/contract/contract_update_transaction.py:255:            staked_account_id (Optional[AccountId]): The new account ID to which the contract
+src/hiero_sdk_python/contract/contract_update_transaction.py:262:        self.staked_account_id = staked_account_id
+src/hiero_sdk_python/contract/contract_update_transaction.py:289:            staked_node_id=self.staked_node_id,
+src/hiero_sdk_python/contract/contract_update_transaction.py:300:            staked_account_id=self._convert_to_proto(self.staked_account_id),
+src/hiero_sdk_python/contract/contract_create_transaction.py:52:        staked_account_id (Optional[AccountId]): The AccountId to stake to.
+src/hiero_sdk_python/contract/contract_create_transaction.py:53:        staked_node_id (Optional[int]): The node ID to stake to.
+src/hiero_sdk_python/contract/contract_create_transaction.py:68:    staked_account_id: Optional[AccountId] = None
+src/hiero_sdk_python/contract/contract_create_transaction.py:69:    staked_node_id: Optional[int] = None
+src/hiero_sdk_python/contract/contract_create_transaction.py:110:        self.staked_account_id: Optional[AccountId] = params.staked_account_id
+src/hiero_sdk_python/contract/contract_create_transaction.py:111:        self.staked_node_id: Optional[int] = params.staked_node_id
+src/hiero_sdk_python/contract/contract_create_transaction.py:299:    def set_staked_account_id(
+src/hiero_sdk_python/contract/contract_create_transaction.py:300:        self, staked_account_id: Optional[AccountId]
+src/hiero_sdk_python/contract/contract_create_transaction.py:306:            staked_account_id (Optional[AccountId]): The staked account ID.
+src/hiero_sdk_python/contract/contract_create_transaction.py:312:        self.staked_account_id = staked_account_id
+src/hiero_sdk_python/contract/contract_create_transaction.py:315:    def set_staked_node_id(
+src/hiero_sdk_python/contract/contract_create_transaction.py:316:        self, staked_node_id: Optional[int]
+src/hiero_sdk_python/contract/contract_create_transaction.py:322:            staked_node_id (Optional[int]): The staked node ID.
+src/hiero_sdk_python/contract/contract_create_transaction.py:328:        self.staked_node_id = staked_node_id
+src/hiero_sdk_python/contract/contract_create_transaction.py:384:            staked_account_id=(
+src/hiero_sdk_python/contract/contract_create_transaction.py:385:                self.staked_account_id._to_proto() if self.staked_account_id else None
+src/hiero_sdk_python/contract/contract_create_transaction.py:387:            staked_node_id=self.staked_node_id,
+src/hiero_sdk_python/account/account_create_transaction.py:41:        staked_account_id: Optional[AccountId] = None,
+src/hiero_sdk_python/account/account_create_transaction.py:42:        staked_node_id: Optional[int] = None,
+src/hiero_sdk_python/account/account_create_transaction.py:43:        decline_staking_reward: Optional[bool] = False
+src/hiero_sdk_python/account/account_create_transaction.py:58:            staked_account_id (Optional[AccountId]): The account to which this account will stake.
+src/hiero_sdk_python/account/account_create_transaction.py:59:            staked_node_id (Optional[int]): ID of the node this account is staked to.
+src/hiero_sdk_python/account/account_create_transaction.py:60:            decline_staking_reward (Optional[bool]): If true, the account declines receiving a 
+src/hiero_sdk_python/account/account_create_transaction.py:72:        self.staked_account_id: Optional[AccountId] = staked_account_id
+src/hiero_sdk_python/account/account_create_transaction.py:73:        self.staked_node_id: Optional[int] = staked_node_id
+src/hiero_sdk_python/account/account_create_transaction.py:74:        self.decline_staking_reward = decline_staking_reward
+src/hiero_sdk_python/account/account_create_transaction.py:246:    def set_staked_account_id(
+src/hiero_sdk_python/account/account_create_transaction.py:261:            self.staked_account_id = AccountId.from_string(account_id)
+src/hiero_sdk_python/account/account_create_transaction.py:263:            self.staked_account_id = account_id
+src/hiero_sdk_python/account/account_create_transaction.py:269:    def set_staked_node_id(self, node_id: int) -> "AccountCreateTransaction":
+src/hiero_sdk_python/account/account_create_transaction.py:283:        self.staked_node_id = node_id
+src/hiero_sdk_python/account/account_create_transaction.py:286:    def set_decline_staking_reward(
+src/hiero_sdk_python/account/account_create_transaction.py:288:        decline_staking_reward: bool
+src/hiero_sdk_python/account/account_create_transaction.py:294:            decline_staking_reward (bool): If true, the account declines 
+grep: write error: Broken pipe
+grep: write error: Broken pipe
+[?2004h(testbed) root@d197776b39a4:/testbed# grep -n '__repr__' -A 40 src/hiero_sdk_python/account/account_info.py
+[?2004l194:    def __repr__(self) -> str:
+195-        """Returns a string representation of the AccountInfo object for debugging."""
+196-        return (
+197-            f"AccountInfo("
+198-            f"account_id={self.account_id!r}, "
+199-            f"contract_account_id={self.contract_account_id!r}, "
+200-            f"is_deleted={self.is_deleted!r}, "
+201-            f"balance={self.balance!r}, "
+202-            f"receiver_signature_required={self.receiver_signature_required!r}, "
+203-            f"owned_nfts={self.owned_nfts!r}, "
+204-            f"account_memo={self.account_memo!r}, "
+205-            f"staked_node_id={self.staked_node_id!r}, "
+206-            f"staked_account_id={self.staked_account_id!r}"
+207-            f")"
+208-        )
+[?2004h(testbed) root@d197776b39a4:/testbed# sed -n 1,15p src/hiero_sdk_python/staking_info.py; ls src/hiero_sdk_python | head -50
+[?2004l"""
+StakingInfo class.
+"""
+
+from dataclasses import dataclass
+from typing import Optional
+
+from hiero_sdk_python.account.account_id import AccountId
+from hiero_sdk_python.hapi.services.basic_types_pb2 import StakingInfo as StakingInfoProto
+from hiero_sdk_python.hbar import Hbar
+from hiero_sdk_python.timestamp import Timestamp
+
+
+@dataclass(frozen=True)
+class StakingInfo:
+Duration.py
+__init__.py
+account
+address_book
+channels.py
+client
+consensus
+contract
+crypto
+exceptions.py
+executable.py
+file
+hapi
+hbar.py
+hbar_unit.py
+logger
+managed_node_address.py
+node.py
+nodes
+prng_transaction.py
+query
+response_code.py
+schedule
+staking_info.py
+system
+timestamp.py
+tokens
+transaction
+utils
+[?2004h(testbed) root@d197776b39a4:/testbed# grep -rln 'AccountInfo' tests examples src | head -30
+[?2004ltests/integration/account_create_transaction_e2e_test.py
+tests/integration/account_delete_transaction_e2e_test.py
+tests/integration/schedule_create_transaction_e2e_test.py
+tests/integration/contract_delete_transaction_e2e_test.py
+tests/integration/account_update_transaction_e2e_test.py
+tests/integration/batch_transaction_e2e_test.py
+tests/integration/revenue_generating_topics_e2e_test.py
+tests/integration/query_e2e_test.py
+tests/integration/account_info_query_e2e_test.py
+tests/unit/account_info_test.py
+tests/unit/account_info_query_test.py
+examples/query/account_info_query.py
+examples/account/account_create_transaction_evm_alias.py
+examples/account/account_create_transaction_create_with_alias.py
+examples/account/account_create_transaction_with_fallback_alias.py
+examples/account/account_info.py
+examples/account/account_create_transaction_without_alias.py
+examples/account/account_update_transaction.py
+examples/tokens/token_associate_transaction.py
+examples/tokens/token_airdrop_transaction.py
+examples/tokens/token_create_transaction_max_automatic_token_associations_0.py
+examples/tokens/token_dissociate_transaction.py
+src/hiero_sdk_python/__init__.py
+src/hiero_sdk_python/hapi/services/crypto_get_info_pb2.pyi
+src/hiero_sdk_python/hapi/services/crypto_service_pb2_grpc.py
+src/hiero_sdk_python/hapi/services/crypto_get_info_pb2.py
+src/hiero_sdk_python/hapi/services/crypto_service_pb2.py
+src/hiero_sdk_python/query/account_info_query.py
+src/hiero_sdk_python/account/account_info.py
+src/hiero_sdk_python/tokens/token_relationship.py
+[?2004h(testbed) root@d197776b39a4:/testbed# cat > /tmp/edit.py <<'EOF'
+[?2004l(Optional[AccountId]): Deprecated, use staking_info.
+        staked_node_id (Optional[int]): Deprecated, use staking_info.
+        decline_staking_reward (Optional[bool]): Deprecated, use staking_info.
+''')
+
+new = '''    staking_info: Optional[StakingInfo] = None
+
+    # pylint: disable=too-many-arguments,too-many-locals
+    def __init__(
+        self,
+        account_id: Optional[AccountId] = None,
+        contract_account_id: Optional[str] = None,
+        is_deleted: Optional[bool] = None,
+        proxy_received: Optional[Hbar] = None,
+        key: Optional[PublicKey] = None,
+        balance: Optional[Hbar] = None,
+        receiver_signature_required: Optional[bool] = None,
+        expiration_time: Optional[Timestamp] = None,
+        auto_renew_period: Optional[Duration] = None,
+        token_relationships: Optional[list[TokenRelationship]] = None,
+        account_memo: Optional[str] = None,
+        owned_nfts: Optional[int] = None,
+        max_automatic_token_associations: Optional[int] = None,
+        staking_info: Optional[StakingInfo] = None,
+        staked_account_id: Optional[AccountId] = None,
+        staked_node_id: Optional[int] = None,
+        decline_staking_reward: Optional[bool] = None,
+    ) -> None:
+        self.account_id = account_id
+        self.contract_account_id = contract_account_id
+        self.is_deleted = is_deleted
+        self.proxy_received = proxy_received
+        self.key = key
+        self.balance = balance
+        self.receiver_signature_required = receiver_signature_required
+        self.expiration_time = expiration_time
+        self.auto_renew_period = auto_renew_period
+        self.token_relationships = (
+            token_relationships if token_relationships is not None else []
+        )
+        self.account_memo = account_memo
+        self.owned_nfts = owned_nfts
+        self.max_automatic_token_associations = max_automatic_token_associations
+        self.staking_info = staking_info
+
+        if staked_account_id is not None and staked_node_id is not None:
+            raise Va[?2004h> p='src/hiero_sdk_python/account/account_info.py'
+[?2004l[?2004h> s=open(p).read()
+[?2004l[?2004h> 
+[?2004l[?2004h> s=s.replace('''from dataclasses import dataclass, field
+[?2004l[?2004h> from typing import Optional
+[?2004l[?2004h> ''','''import warnings
+[?2004l[?2004h> from dataclasses import dataclass, field, replace
+[?2004l[?2004h> from typing import Optional
+[?2004l[?2004h> ''')
+[?2004l[?2004h> s=s.replace('from hiero_sdk_python.hapi.services.basic_types_pb2 import StakingInfo\n','')
+[?2004l[?2004h> s=s.replace('from hiero_sdk_python.hbar import Hbar\n','from hiero_sdk_python.hbar import Hbar\nfrom hiero_sdk_python.staking_info import StakingInfo\n')
+[?2004l[?2004h> s=s.replace('@dataclass\nclass AccountInfo:','@dataclass(init=False)\nclass AccountInfo:')
+[?2004l[?2004h> s=s.replace('''        staked_account_id (Optional[AccountId]): The account to which this account is staked.
+[?2004l[?2004h>         staked_node_id (Optional[int]): The node to which this account is staked.
+[?2004l[?2004h>         decline_staking_reward (bool): Whether this account declines receiving staking rewards.
+[?2004l[?2004h> ''','''        staking_info (Optional[StakingInfo]): Staking information for this account.
+[?2004llf) -> O[?2004h>         staked_account_id (Optional[AccountId]): Deprecated, use staking_info.
+[?2004lDeprecated: use staking_info.decline_reward."""
+     [?2004h>         staked_node_id (Optional[int]): Deprecated, use staking_info.
+[?2004l[?2004h>         decline_staking_reward (Optional[bool]): Deprecated, use staking_info.
+[?2004lNone
+
+    @decline_staki[?2004h> ''')
+[?2004l[?2004h> 
+[?2004l[?2004h> new = '''    staking_info: Optional[StakingInfo] = None
+[?2004l[?2004h> 
+[?2004l[?2004h>     # pylint: disable=too-many-arguments,too-many-locals
+[?2004l[?2004h>     def __init__(
+[?2004l[?2004h>         self,
+[?2004l[?2004h>         account_id: Optional[AccountId] = None,
+[?2004l[?2004h>         contract_account_id: Optional[str] = None,
+[?2004l[?2004h>         is_deleted: Optional[bool] = None,
+[?2004l[?2004h>         proxy_received: Optional[Hbar] = None,
+[?2004l[?2004h>         key: Optional[PublicKey] = None,
+[?2004l[?2004h>         balance: Optional[Hbar] = None,
+[?2004l[?2004h>         receiver_signature_required: Optional[bool] = None,
+[?2004l[?2004h>         expiration_time: Optional[Timestamp] = None,
+[?2004l[?2004h>         auto_renew_period: Optional[Duration] = None,
+[?2004l[?2004h>         token_relationships: Optional[list[TokenRelationship]] = None,
+[?2004l[?2004h>         account_memo: Optional[str] = None,
+[?2004lj=s.ind[?2004h>         owned_nfts: Optional[int] = None,
+[?2004l][?2004h>         max_automatic_token_associations: Optional[int] = None,
+[?2004l[?2004h>         staking_info: Optional[StakingInfo] = None,
+[?2004l[?2004h>         staked_account_id: Optional[AccountId] = None,
+[?2004l[?2004h>         staked_node_id: Optional[int] = None,
+[?2004l[?2004h>         decline_staking_reward: Optional[bool] = None,
+[?2004l[?2004h>     ) -> None:
+[?2004l[?2004h>         self.account_id = account_id
+[?2004lking Info"),
+''')
+s=s.replace('''        if self.dec[?2004h>         self.contract_account_id = contract_account_id
+[?2004l[?2004h>         self.is_deleted = is_deleted
+[?2004l[?2004h>         self.proxy_received = proxy_received
+[?2004l[?2004h>         self.key = key
+[?2004ltaked[?2004h>         self.balance = balance
+[?2004lde_id!r[?2004h>         self.receiver_signature_required = receiver_signature_required
+[?2004l[?2004h>         self.expiration_time = expiration_time
+[?2004l_info![?2004h>         self.auto_renew_period = auto_renew_period
+[?2004l[?2004h>         self.token_relationships = (
+[?2004l[?2004h>             token_relationships if token_relationships is not None else []
+[?2004l[?2004h>         )
+[?2004l[?2004h>         self.account_memo = account_memo
+[?2004l[?2004h>         self.owned_nfts = owned_nfts
+[?2004l[?2004h>         self.max_automatic_token_associations = max_automatic_token_associations
+[?2004l[?2004h>         self.staking_info = staking_info
+[?2004l[?2004h> 
+[?2004l[?2004h>         if staked_account_id is not None and staked_node_id is not None:
+[?2004l[?2004h>             raise ValueError(
+[?2004l[?2004h>                 "Only one of staked_account_id or staked_node_id can be set."
+[?2004l[?2004h>             )
+[?2004l[?2004h>         if staked_account_id is not None:
+[?2004l[?2004h>             self.staked_account_id = staked_account_id
+[?2004l[?2004h>         if staked_node_id is not None:
+[?2004l[?2004h>             self.staked_node_id = staked_node_id
+[?2004l[?2004h>         if decline_staking_reward is not None:
+[?2004l[?2004h>             self.decline_staking_reward = decline_staking_reward
+[?2004l[?2004h> 
+[?2004l[?2004h>     @staticmethod
+[?2004l[?2004h>     def _warn_deprecated(name: str) -> None:
+[?2004l[?2004h>         warnings.warn(
+[?2004l[?2004h>             f"AccountInfo.{name} is deprecated and will be removed in a future "
+[?2004l[?2004h>             "release. Use AccountInfo.staking_info instead.",
+[?2004l[?2004h>             DeprecationWarning,
+[?2004l[?2004h>             stacklevel=3,
+[?2004l[?2004h>         )
+[?2004l[?2004h> 
+[?2004l[?2004h>     def _update_staking_info(self, **changes) -> None:
+[?2004l[?2004h>         """Create or update staking_info, preserving unrelated fields."""
+[?2004l[?2004h>         if self.staking_info is None:
+[?2004l[?2004h>             self.staking_info = StakingInfo(**changes)
+[?2004l[?2004h>         else:
+[?2004l[?2004h>             self.staking_info = replace(self.staking_info, **changes)
+[?2004l[?2004h> 
+[?2004l[?2004h>     @property
+[?2004l[?2004h>     def staked_account_id(self) -> Optional[AccountId]:
+[?2004l[?2004h>         """Deprecated: use staking_info.staked_account_id."""
+[?2004l[?2004h>         self._warn_deprecated("staked_account_id")
+[?2004l[?2004h>         return self.staking_info.staked_account_id if self.staking_info else None
+[?2004l[?2004h> 
+[?2004l[?2004h>     @staked_account_id.setter
+[?2004l[?2004h>     def staked_account_id(self, value: Optional[AccountId]) -> None:
+[?2004l[?2004h>         self._warn_deprecated("staked_account_id")
+[?2004l[?2004h>         self._update_staking_info(staked_account_id=value, staked_node_id=None)
+[?2004l[?2004h> 
+[?2004l[?2004h>     @property
+[?2004l[?2004h>     def staked_node_id(self) -> Optional[int]:
+[?2004l[?2004h>         """Deprecated: use staking_info.staked_node_id."""
+[?2004l[?2004h>         self._warn_deprecated("staked_node_id")
+[?2004l[?2004h>         return self.staking_info.staked_node_id if self.staking_info else None
+[?2004l[?2004h> 
+[?2004l[?2004h>     @staked_node_id.setter
+[?2004l[?2004h>     def staked_node_id(self, value: Optional[int]) -> None:
+[?2004l[?2004h>         self._warn_deprecated("staked_node_id")
+[?2004l[?2004h>         self._update_staking_info(staked_node_id=value, staked_account_id=None)
+[?2004l[?2004h> 
+[?2004l[?2004h>     @property
+[?2004l[?2004h>     def decline_staking_reward(self) -> Optional[bool]:
+[?2004l[?2004h>         """Deprecated: use staking_info.decline_reward."""
+[?2004l[?2004h>         self._warn_deprecated("decline_staking_reward")
+[?2004l[?2004h>         return self.staking_info.decline_reward if self.staking_info else None
+[?2004l[?2004h> 
+[?2004l[?2004h>     @decline_staking_reward.setter
+[?2004l[?2004h>     def decline_staking_reward(self, value: Optional[bool]) -> None:
+[?2004l[?2004h>         self._warn_deprecated("decline_staking_reward")
+[?2004l[?2004h>         self._update_staking_info(decline_reward=value)
+[?2004l[?2004h> 
+[?2004l[?2004h> '''
+[?2004l[?2004h> old='''    staked_account_id: Optional[AccountId] = None
+[?2004l[?2004h>     staked_node_id: Optional[int] = None
+[?2004l[?2004h>     decline_staking_reward: Optional[bool] = None
+[?2004l[?2004h> 
+[?2004l[?2004h> '''
+[?2004l[?2004h> assert old in s
+[?2004l[?2004h> s=s.replace(old,new)
+[?2004l[?2004h> 
+[?2004l[?2004h> i=s.index("        staking_info = proto.staking_info if")
+[?2004l[?2004h> j=s.index("        return account_info", i)
+[?2004l[?2004h> s=s[:i]+'''        if proto.HasField("staking_info"):
+[?2004l[?2004h>             account_info.staking_info = StakingInfo._from_proto(proto.staking_info)
+[?2004l[?2004h> 
+[?2004l[?2004h> '''+s[j:]
+[?2004l[?2004h> 
+[?2004l[?2004h> i=s.index("            staking_info=StakingInfo(")
+[?2004l[?2004h> j=s.index("        )\n\n    def __str__")
+[?2004l[?2004h> s=s[:i]+'''            staking_info=self.staking_info._to_proto() if self.staking_info else None,
+[?2004l[?2004h> '''+s[j:]
+[?2004l[?2004h> 
+[?2004l[?2004h> s=s.replace('''            (self.staked_account_id, "Staked Account ID"),
+[?2004l[?2004h>             (self.staked_node_id, "Staked Node ID"),
+[?2004l[?2004h> ''','''            (self.staking_info, "Staking Info"),
+[?2004l[?2004h> ''')
+[?2004l[?2004h> s=s.replace('''        if self.decline_staking_reward is not None:
+[?2004l[?2004h>             lines.append(f"Decline Staking Reward: {self.decline_staking_reward}")
+[?2004l[?2004h> 
+[?2004l[?2004h> ''','')
+[?2004l[?2004h> s=s.replace('''            f"staked_node_id={self.staked_node_id!r}, "
+[?2004l[?2004h>             f"staked_account_id={self.staked_account_id!r}"
+[?2004l[?2004h> ''','''            f"staking_info={self.staking_info!r}"
+[?2004l[?2004h> ''')
+[?2004l[?2004h> open(p,'w').write(s)
+[?2004l[?2004h> EOF
+[?2004l[?2004h(testbed) root@d197776b39a4:/testbed# python /tmp/edit.py && git diff --stat && python -m pytest tests/unit/account_info_test.py tests/unit/account_info_query_test.py -q 2>&1 | tail -30
+[?2004l src/hiero_sdk_python/account/account_info.py | 138 [32m+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++[m[31m---------------
+---------[m
+ 1 file changed, 108 insertions(+), 30 deletions(-)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[7m--More--[K(END)[27m[Kexport GIT_PAGER=cat PAGER=cat
+python -m pytest tests/unit/account_info_test.py tests/unit/account_info_query_test.py -q 2>&1 | tail -40
+.............                                                            [100%]
+13 passed in 2.36s
+[?2004h(testbed) root@d197776b39a4:/testbed# export GIT_PAGER=cat PAGER=cat
+[?2004l[?2004h(testbed) root@d197776b39a4:/testbed# python -m pytest tests/unit/account_info_test.py tests/unit/account_info_query_test.py -q 2>&1 | tail -40
+[?2004l.............                                                            [100%]
+13 passed in 1.14s
+[?2004h(testbed) root@d197776b39a4:/testbed# clear
+[?2004l[H[J[3J[?2004h(testbed) root@d197776b39a4:/testbed# cat > /tmp/verify.py <<'EOF'
+[?2004l[?2004h> import warnings
+[?2004lcount_id = AccountId(0,0,9)
+    assert a.staked_node_id is None and a.staked_account_id == AccountId(0,0,9)
+    assert a.staking_info.pending_reward == Hbar(1)
+    print('prop warns', len(w), {x.category.__name__ for x in w})
+
+b = AccountInfo()
+with warnings.catch_warnings(record=True) as w:
+    warnings.simplefilter('always')
+    assert b.staked_account_id is None and b.staked_node_id is None and b.decline_staking_reward is None
+    print('getter warns', len(w))
+
+p = a._to_proto()
+c = AccountInfo._from_proto(p)
+assert c.staking_info == a.staking_info, (c.staking_info, a.staking_info)
+print(str(c)); print(repr(c))
+print('OK')
+EOF
+python /tmp/verify.py
+[?2004h> from hiero_sdk_python.account.account_info import AccountInfo
+[?2004l[?2004h> from hiero_sdk_python.account.account_id import AccountId
+[?2004l[?2004h> from hiero_sdk_python.staking_info import StakingInfo
+[?2004l[?2004h> from hiero_sdk_python.hbar import Hbar
+[?2004l[?2004h> 
+[?2004l[?2004h> with warnings.catch_warnings(record=True) as w:
+[?2004l[?2004h>     warnings.simplefilter('always')
+[?2004l[?2004h>     a = AccountInfo(staked_account_id=AccountId(0,0,5), decline_staking_reward=True)
+[?2004l[?2004h>     print('ctor warns', len(w), [x.category.__name__ for x in w])
+[?2004l[?2004h>     assert a.staking_info.staked_account_id == AccountId(0,0,5)
+[?2004l[?2004h>     assert a.staking_info.decline_reward is True
+[?2004l[?2004h> 
+[?2004l[?2004h> si = StakingInfo(pending_reward=Hbar(1), staked_to_me=Hbar(2), staked_account_id=AccountId(0,0,7))
+[?2004l[?2004h> a = AccountInfo(staking_info=si)
+[?2004l[?2004h> with warnings.catch_warnings(record=True) as w:
+[?2004l[?2004h>     warnings.simplefilter('always')
+[?2004l[?2004h>     a.staked_node_id = 3
+[?2004l[?2004h>     assert a.staked_node_id == 3 and a.staked_account_id is None
+[?2004l[?2004h>     assert a.staking_info.pending_reward == Hbar(1) and a.staking_info.staked_to_me == Hbar(2)
+[?2004l[?2004h>     a.staked_account_id = AccountId(0,0,9)
+[?2004l[?2004h>     assert a.staked_node_id is None and a.staked_account_id == AccountId(0,0,9)
+[?2004l[?2004h>     assert a.staking_info.pending_reward == Hbar(1)
+[?2004l[?2004h>     print('prop warns', len(w), {x.category.__name__ for x in w})
+[?2004l[?2004h> 
+[?2004l[?2004h> b = AccountInfo()
+[?2004l[?2004h> with warnings.catch_warnings(record=True) as w:
+[?2004l[?2004h>     warnings.simplefilter('always')
+[?2004l[?2004h>     assert b.staked_account_id is None and b.staked_node_id is None and b.decline_staking_reward is None
+[?2004l[?2004h>     print('getter warns', len(w))
+[?2004l[?2004h> 
+[?2004l[?2004h> p = a._to_proto()
+[?2004l[?2004h> c = AccountInfo._from_proto(p)
+[?2004l[?2004h> assert c.staking_info == a.staking_info, (c.staking_info, a.staking_info)
+[?2004l[?2004h> print(str(c)); print(repr(c))
+[?2004l[?2004h> print('OK')
+[?2004l[?2004h> EOF
+[?2004l[?2004h(testbed) root@d197776b39a4:/testbed# python /tmp/verify.py
+[?2004lctor warns 2 ['DeprecationWarning', 'DeprecationWarning']
+prop warns 6 {'DeprecationWarning'}
+getter warns 3
+Traceback (most recent call last):
+  File [35m"/tmp/verify.py"[0m, line [35m33[0m, in [35m<module>[0m
+    c = AccountInfo._from_proto(p)
+  File [35m"/testbed/src/hiero_sdk_python/account/account_info.py"[0m, line [35m184[0m, in [35m_from_proto[0m
+    key=[31mPublicKey._from_proto[0m[1;31m(proto.key)[0m if proto.key else None,
+        [31m~~~~~~~~~~~~~~~~~~~~~[0m[1;31m^^^^^^^^^^^[0m
+  File [35m"/testbed/src/hiero_sdk_python/crypto/public_key.py"[0m, line [35m320[0m, in [35m_from_proto[0m
+    raise ValueError("Unsupported public key type in protobuf")
+[1;35mValueError[0m: [35mUnsupported public key type in protobuf[0m
+python -m pytest tests/unit -q -x 2>&1 | tail -15
+[?2004h(testbed) root@d197776b39a4:/testbed# python -m pytest tests/unit -q -x 2>&1 | tail -15
+[?2004ltests/unit/keys_private_test.py::test_from_bytes_fixture[ed25519]
+tests/unit/keys_private_test.py::test_from_bytes_fixture[ecdsa]
+  /testbed/tests/unit/keys_private_test.py:460: UserWarning: from_bytes() will try Ed25519 (seed) first, then ECDSA, then DER. If your data is 32 bytes, there's no guaranteed way to distinguish which type. Consider using from_bytes_ed25519() or from_bytes_ecdsa() for clarity.
+    priv = PrivateKey.from_bytes(raw_seed)
+
+tests/unit/keys_public_test.py::test_from_bytes_ed25519_wrong_length
+  /testbed/tests/unit/keys_public_test.py:64: UserWarning: PublicKey.from_bytes_ed25519: cannot distinguish Ed25519 private seeds from public keys. If using Ed25519, ensure you truly have a public key.
+    PublicKey.from_bytes_ed25519(data)
+
+tests/unit/keys_public_test.py::test_from_string_ed25519_invalid_hex
+  /testbed/tests/unit/keys_public_test.py:354: UserWarning: PublicKey.from_string_ed25519: cannot distinguish Ed25519 private seeds from public keys. If using Ed25519, ensure you truly have a public key.
+    PublicKey.from_string_ed25519("zzzzzz")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2253 passed, 14 warnings in 93.31s (0:01:33)
+[?2004h(testbed) root@d197776b39a4:/testbed# clear
+[?2004l[H[J[3J[?2004h(testbed) root@d197776b39a4:/testbed# sed -i 's/^b = AccountInfo()/from hiero_sdk_python.crypto.private_key import PrivateKey\na.key = PrivateKey.generate_ed25519().public_key()\nb = AccountInfo()/' /tmp/verify.py && python /tmp/verify.py
+[?2004lctor warns 2 ['DeprecationWarning', 'DeprecationWarning']
+prop warns 6 {'DeprecationWarning'}
+getter warns 3
+Traceback (most recent call last):
+  File [35m"/tmp/verify.py"[0m, line [35m36[0m, in [35m<module>[0m
+    assert [1;31mc.staking_info == a.staking_info[0m, (c.staking_info, a.staking_info)
+           [1;31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[1;35mAssertionError[0m: [35m(StakingInfo(decline_reward=False, stake_period_start=None, pending_reward=Hbar(1.00000000), staked_to_me=Hbar(2.00000000), staked_account_id=AccountId(shard=0, realm=0, num=9), staked_node_id=None), StakingInfo(decline_reward=None, stake_period_start=None, pending_reward=Hbar(1.00000000), staked_to_me=Hbar(2.00000000), staked_account_id=AccountId(shard=0, realm=0, num=9), staked_node_id=None))[0m
+[?2004h(testbed) root@d197776b39a4:/testbed# grep -rn 'info\.staked_\|info\.decline_staking\|\.decline_staking_reward\|\.staked_node_id\|\.staked_account_id' examples tests/integration | grep -iv 'transaction\.' | head -20
+[?2004ltests/integration/account_create_transaction_e2e_test.py:217:    assert info.staked_account_id == env.operator_id
+tests/integration/account_create_transaction_e2e_test.py:268:    assert info.staked_account_id == env.operator_id
+tests/integration/account_create_transaction_e2e_test.py:269:    assert info.decline_staking_reward is True
+tests/integration/account_update_transaction_e2e_test.py:372:    assert info.staked_account_id == staked_account_id, "Staked account ID should match"
+tests/integration/account_update_transaction_e2e_test.py:373:    assert info.staked_node_id is None, "Staked node ID should be cleared when staking to an account"
+tests/integration/account_update_transaction_e2e_test.py:374:    assert info.decline_staking_reward is True, "Decline staking reward should be true"
+tests/integration/account_update_transaction_e2e_test.py:406:        assert info.staked_node_id == 0
+tests/integration/account_update_transaction_e2e_test.py:407:        assert info.staked_account_id is None
+tests/integration/contract_info_query_e2e_test.py:87:    assert info.staking_info.staked_account_id is None, "staked_account_id should be None by default"
+tests/integration/contract_info_query_e2e_test.py:88:    assert info.staking_info.staked_node_id is None, "staked_node_id should be None by default"
+[?2004h(testbed) root@d197776b39a4:/testbed# sed -i -E 's/\binfo\.staked_account_id/info.staking_info.staked_account_id/g; s/\binfo\.staked_node_id/info.staking_info.staked_node_id/g; s/\binfo\.decline_staking_reward/info.staking_info.decline_reward/g' tests/integration/account_create_transaction_e2e_test.py tests/integration/account_update_transaction_e2e_test.py
+[?2004l[?2004h(testbed) root@d197776b39a4:/testbed# git diff --stat
+[?2004l src/hiero_sdk_python/account/account_info.py             | 138 [32m++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++[m[31m---------------------[m
+ tests/integration/account_create_transaction_e2e_test.py |   6 [32m++[m[31m---[m
+ tests/integration/account_update_transaction_e2e_test.py |  10 [32m+++[m[31m----[m
+ 3 files changed, 116 insertions(+), 38 deletions(-)
+[?2004h(testbed) root@d197776b39a4:/testbed# cat >> tests/unit/account_info_test.py <<'EOF'
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def test_deprecated_staking_properties_and_oneof():
+[?2004l[?2004h>     # pylint: disable=import-outside-toplevel
+[?2004l[?2004h>     import pytest
+[?2004l[?2004h>     from hiero_sdk_python.account.account_id import AccountId
+[?2004l[?2004h>     from hiero_sdk_python.hbar import Hbar
+[?2004l[?2004h>     from hiero_sdk_python.staking_info import StakingInfo
+[?2004l[?2004h> 
+[?2004l[?2004h>     info = AccountInfo(staking_info=StakingInfo(pending_reward=Hbar(1), staked_node_id=3))
+[?2004l[?2004h>     with pytest.warns(DeprecationWarning):
+[?2004l[?2004h>         assert info.staked_node_id == 3
+[?2004l[?2004h>     with pytest.warns(DeprecationWarning):
+[?2004l[?2004h>         info.staked_account_id = AccountId(0, 0, 9)
+[?2004l[?2004h>     assert info.staking_info.staked_node_id is None
+[?2004l[?2004h>     assert info.staking_info.staked_account_id == AccountId(0, 0, 9)
+[?2004l[?2004h>     assert info.staking_info.pending_reward == Hbar(1)
+[?2004l[?2004h>     with pytest.warns(DeprecationWarning):
+[?2004l[?2004h>         info.staked_node_id = 4
+[?2004l[?2004h>     assert info.staking_info.staked_account_id is None
+[?2004l[?2004h>     with pytest.warns(DeprecationWarning):
+[?2004l[?2004h>         info.decline_staking_reward = True
+[?2004l[?2004h>     assert info.staking_info.decline_reward is True
+[?2004l[?2004h>     assert info.staking_info.staked_node_id == 4
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def test_deprecated_constructor_args_create_staking_info():
+[?2004l[?2004h>     # pylint: disable=import-outside-toplevel
+[?2004l[?2004h>     import pytest
+[?2004l[?2004h> 
+[?2004l[?2004h>     with pytest.warns(DeprecationWarning):
+[?2004l[?2004h>         info = AccountInfo(staked_node_id=2, decline_staking_reward=True)
+[?2004l[?2004h>     assert info.staking_info.staked_node_id == 2
+[?2004l[?2004h>     assert info.staking_info.decline_reward is True
+[?2004l[?2004h> EOF
+[?2004l[?2004h(testbed) root@d197776b39a4:/testbed# python -m pytest tests/unit/account_info_test.py -q 2>&1 | tail -5
+[?2004l...........                                                              [100%]
+11 passed in 0.31s
+[?2004h(testbed) root@d197776b39a4:/testbed# head -25 CHANGELOG.md
+[?2004l﻿# Changelog
+
+All notable changes to this project will be documented in this file.
+This project adheres to [Semantic Versioning](https://semver.org).
+This changelog is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Src
+- Fix the TransactionGetReceiptQuery to raise ReceiptStatusError for the non-retryable and non success receipt status
+
+
+### Examples
+
+### Tests
+
+
+### Docs
+
+
+### .github
+- fix: prevent CodeRabbit from posting comments on closed issues(#1962)
+
+
+
+[?2004h(testbed) root@d197776b39a4:/testbed# sed -i '/^- Fix the TransactionGetReceiptQuery/a - Refactor AccountInfo to store staking data in `staking_info`; the flat `staked_account_id`, `staked_node_id` and `decline_staking_reward` fields are deprecated but remain available as properties and constructor arguments that emit `DeprecationWarning`' CHANGELOG.md
+[?2004l[?2004h(testbed) root@d197776b39a4:/testbed# sed -i '/^### Tests$/a - Update AccountInfo tests and integration tests to use `staking_info`' CHANGELOG.md
+[?2004l[?2004h(testbed) root@d197776b39a4:/testbed# git diff CHANGELOG.md; python -m pytest tests/unit/account_info_test.py tests/unit/account_info_query_test.py -q 2>&1 | tail -3
+[?2004l[1mdiff --git a/CHANGELOG.md b/CHANGELOG.md[m
+[1mindex 5745217..b40fca6 100644[m
+[1m--- a/CHANGELOG.md[m
+[1m+++ b/CHANGELOG.md[m
+[36m@@ -8,11 +8,13 @@[m [mThis changelog is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.[m
+ [m
+ ### Src[m
+ - Fix the TransactionGetReceiptQuery to raise ReceiptStatusError for the non-retryable and non success receipt status[m
+[32m+[m[32m- Refactor AccountInfo to store staking data in `staking_info`; the flat `staked_account_id`, `staked_node_id` and `decline_staking_reward` fields are deprecated but remain available as properties and constructor arguments that emit `DeprecationWarning`[m
+ [m
+ [m
+ ### Examples[m
+ [m
+ ### Tests[m
+[32m+[m[32m- Update AccountInfo tests and integration tests to use `staking_info`[m
+ [m
+ [m
+ ### Docs[m
+[36m@@ -44,6 +46,7 @@[m [mThis changelog is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.[m
+ - Refactored `examples/consensus/topic_delete_transaction.py` to use Client.from_env() for simplified client initialization, removed manual setup code, and cleaned up unused imports (`os`, `AccountId`, `PrivateKey`). (`#1971`)[m
+ [m
+ ### Tests[m
+[32m+[m[32m- Update AccountInfo tests and integration tests to use `staking_info`[m
+ [m
+ ### Docs[m
+ - Replaced relative documentation links in `README.md` with absolute GitHub URLs to fix broken PyPI rendering.[m
+[36m@@ -113,6 +116,7 @@[m [mThis changelog is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.[m
+ [m
+ [m
+ ### Tests[m
+[32m+[m[32m- Update AccountInfo tests and integration tests to use `staking_info`[m
+ - Format `tests/unit/endpoint_test.py` using black. (`#1792`)[m
+ - Implement TCK JSON-RPC server with request handling and error management[m
+ [m
+[36m@@ -138,6 +142,7 @@[m [mThis changelog is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.[m
+ ## [0.2.0] - 2026-11-02[m
+ [m
+ ### Tests[m
+[32m+[m[32m- Update AccountInfo tests and integration tests to use `staking_info`[m
+ - Format `tests/unit/crypto_utils_test.py` with black for code style consistency (#1524)[m
+ - Standardize formatting of `tests/unit/entity_id_helper_test.py` using Black for consistent code style across the test suite (#1527)[m
+ [m
+...............                                                          [100%]
+15 passed in 0.35s
+[?2004h(testbed) root@d197776b39a4:/testbed# sed -i '/^- Update AccountInfo tests and integration tests to use `staking_info`$/d' CHANGELOG.md
+[?2004l[?2004h(testbed) root@d197776b39a4:/testbed# sed -i '0,/^### Tests$/s//### Tests\n- Update AccountInfo tests and integration tests to use `staking_info`/' CHANGELOG.md M[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Kd
+[?2004l[?2004h(testbed) root@d197776b39a4:/testbed# clear; git diff CHANGELOG.md | cut -c1-120
+[?2004l[H[J[3Jdiff --git a/CHANGELOG.md b/CHANGELOG.md
+index 5745217..9c4af80 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -8,11 +8,13 @@ This changelog is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.
+ 
+ ### Src
+ - Fix the TransactionGetReceiptQuery to raise ReceiptStatusError for the non-retryable and non success receipt status
++- Refactor AccountInfo to store staking data in `staking_info`; the flat `staked_account_id`, `staked_node_id` and `dec
+ 
+ 
+ ### Examples
+ 
+ ### Tests
++- Update AccountInfo tests and integration tests to use `staking_info`
+ 
+ 
+ ### Docs
+[?2004h(testbed) root@d197776b39a4:/testbed# 

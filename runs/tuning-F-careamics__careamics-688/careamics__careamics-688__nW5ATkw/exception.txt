@@ -1,0 +1,55 @@
+Traceback (most recent call last):
+  File "C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\trial\deadline.py", line 56, in wait_for_real_time
+    result = await aw
+             ^^^^^^^^
+  File "C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\agents\terminus_2\terminus_2.py", line 1833, in run
+    await self._run_agent_loop(
+    ...<3 lines>...
+    )
+  File "C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\agents\terminus_2\terminus_2.py", line 1613, in _run_agent_loop
+    timeout_occurred, terminal_output = await self._execute_commands(
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+    )
+    ^
+  File "C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\agents\terminus_2\terminus_2.py", line 1429, in _execute_commands
+    await session.send_keys(
+    ...<3 lines>...
+    )
+  File "C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\agents\terminus_2\tmux_session.py", line 825, in send_keys
+    await self._send_non_blocking_keys(
+    ...<2 lines>...
+    )
+  File "C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\agents\terminus_2\tmux_session.py", line 785, in _send_non_blocking_keys
+    await asyncio.sleep(min_timeout_sec - elapsed_time_sec)
+  File "C:\Users\davej\AppData\Roaming\uv\python\cpython-3.14-windows-x86_64-none\Lib\asyncio\tasks.py", line 702, in sleep
+    return await future
+           ^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\trial\trial.py", line 800, in _run_agent_phase
+    await wait_for_real_time(
+    ...<6 lines>...
+    )
+  File "C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\trial\deadline.py", line 43, in wait_for_real_time
+    async with asyncio.timeout(timeout) as cm:
+               ~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\davej\AppData\Roaming\uv\python\cpython-3.14-windows-x86_64-none\Lib\asyncio\timeouts.py", line 114, in __aexit__
+    raise TimeoutError from exc_val
+TimeoutError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\trial\single_step.py", line 77, in _run_agent
+    await self._run_agent_phase(
+    ...<5 lines>...
+    )
+  File "C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\trial\trial.py", line 809, in _run_agent_phase
+    raise AgentTimeoutError(
+        f"Agent execution timed out after {timeout_sec} seconds"
+    ) from exc
+harbor.trial.errors.AgentTimeoutError: Agent execution timed out after 3000.0 seconds

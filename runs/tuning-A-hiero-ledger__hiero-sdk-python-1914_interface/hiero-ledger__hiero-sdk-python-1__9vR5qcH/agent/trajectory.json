@@ -1,0 +1,318 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a253a0-4b16-7048-890f-670786319ecf",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "anthropic/claude-sonnet-5-5"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-08T03:09:08.421Z",
+      "source": "user",
+      "message": "Refactor AccountInfo staking fields to use the unified `staking_info` object while preserving the legacy flat staking API.\n\n`AccountInfo` should store staking data through `staking_info: Optional[StakingInfo]`. The flattened fields `staked_account_id`, `staked_node_id`, and `decline_staking_reward` are deprecated, but they must remain backward-compatible as constructor keyword arguments and as readable/writable properties. Accessing or assigning any deprecated flat property should emit a `DeprecationWarning` and delegate to the underlying `staking_info` object.\n\nWhen legacy constructor arguments or property setters are used, create or update `staking_info` as needed. Setting `staked_account_id` and `staked_node_id` must preserve the protobuf oneof semantics: setting one clears the other, while preserving unrelated staking fields such as `pending_reward`, `staked_to_me`, and `stake_period_start`. `from_proto` and `to_proto` should serialize the full protobuf `staking_info` message instead of only the legacy flattened subset. String/repr output should reflect staking data via `staking_info`.\n\n## Interface\n\nType: Class\nName: AccountInfo\nPath: src/hiero_sdk_python/account/account_info.py\nPublic API: constructor accepts staking_info: Optional[StakingInfo] plus deprecated optional keyword arguments staked_account_id, staked_node_id, and decline_staking_reward.\nDescription: Stores staking data through `staking_info`. Deprecated constructor arguments initialize or update `staking_info`, emit `DeprecationWarning`, and preserve backward compatibility.\n\nType: Property\nName: staked_account_id\nPath: src/hiero_sdk_python/account/account_info.py\nInput: getter: self; setter: Optional[AccountId]\nOutput: Optional[AccountId]\nDescription: Deprecated property. Getter returns `staking_info.staked_account_id` or None. Setter emits `DeprecationWarning`, creates `staking_info` if needed, sets `staked_account_id`, clears `staked_node_id`, and preserves unrelated staking_info fields.\n\nType: Property\nName: staked_node_id\nPath: src/hiero_sdk_python/account/account_info.py\nInput: getter: self; setter: Optional[int]\nOutput: Optional[int]\nDescription: Deprecated property. Getter returns `staking_info.staked_node_id` or None. Setter emits `DeprecationWarning`, creates `staking_info` if needed, sets `staked_node_id`, clears `staked_account_id`, and preserves unrelated staking_info fields.\n\nType: Property\nName: decline_staking_reward\nPath: src/hiero_sdk_python/account/account_info.py\nInput: getter: self; setter: Optional[bool]\nOutput: Optional[bool]\nDescription: Deprecated property. Getter returns `staking_info.decline_reward` or None. Setter emits `DeprecationWarning`, creates `staking_info` if needed, and updates `decline_reward` while preserving unrelated staking_info fields.",
+      "extra": {
+        "pi_event_id": "0228d8d0",
+        "pi_parent_id": "e3b26aa6"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-08T03:09:10.506Z",
+      "source": "agent",
+      "model_name": "anthropic/claude-sonnet-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01EW2jyUT4vwjfPByoo7GADg",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed/src/hiero_sdk_python; cat account/account_info.py; grep -n \"def \\|^class \\|^import\\|^from\" staking_info.py",
+            "timeout": 20
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01EW2jyUT4vwjfPByoo7GADg",
+            "content": "# pylint: disable=too-many-instance-attributes\n\"\"\"\nAccountInfo class.\n\"\"\"\n\nfrom dataclasses import dataclass, field\nfrom typing import Optional\n\nfrom hiero_sdk_python.account.account_id import AccountId\nfrom hiero_sdk_python.crypto.public_key import PublicKey\nfrom hiero_sdk_python.Duration import Duration\nfrom hiero_sdk_python.hapi.services.basic_types_pb2 import StakingInfo\nfrom hiero_sdk_python.hapi.services.crypto_get_info_pb2 import CryptoGetInfoResponse\nfrom hiero_sdk_python.hbar import Hbar\nfrom hiero_sdk_python.timestamp import Timestamp\nfrom hiero_sdk_python.tokens.token_relationship import TokenRelationship\n\n\n@dataclass\nclass AccountInfo:\n    \"\"\"\n    Contains information about an account.\n\n    Attributes:\n        account_id (Optional[AccountId]): The ID of this account.\n        contract_account_id (Optional[str]): The contract account ID.\n        is_deleted (Optional[bool]): Whether the account has been deleted.\n        proxy_received (Optional[Hbar]): The total number of tinybars proxy staked to this account.\n        key (Optional[PublicKey]): The key for this account.\n        balance (Optional[Hbar]): The current balance of account in hbar.\n        receiver_signature_required (Optional[bool]): If true, this account's key must sign\n            any transaction depositing into this account.\n        expiration_time (Optional[Timestamp]): The timestamp at which this account\n            is set to expire.\n        auto_renew_period (Optional[Duration]): The duration for which this account\n            will automatically renew.\n        token_relationships (list[TokenRelationship]): List of token relationships\n            associated with this account.\n        account_memo (Optional[str]): The memo associated with this account.\n        owned_nfts (Optional[int]): The number of NFTs owned by this account.\n        staked_account_id (Optional[AccountId]): The account to which this account is staked.\n        staked_node_id (Optional[int]): The node to which this account is staked.\n        decline_staking_reward (bool): Whether this account declines receiving staking rewards. \n    \"\"\"\n\n    account_id: Optional[AccountId] = None\n    contract_account_id: Optional[str] = None\n    is_deleted: Optional[bool] = None\n    proxy_received: Optional[Hbar] = None\n    key: Optional[PublicKey] = None\n    balance: Optional[Hbar] = None\n    receiver_signature_required: Optional[bool] = None\n    expiration_time: Optional[Timestamp] = None\n    auto_renew_period: Optional[Duration] = None\n    token_relationships: list[TokenRelationship] = field(default_factory=list)\n    account_memo: Optional[str] = None\n    owned_nfts: Optional[int] = None\n    max_automatic_token_associations: Optional[int] = None\n    staked_account_id: Optional[AccountId] = None\n    staked_node_id: Optional[int] = None\n    decline_staking_reward: Optional[bool] = None\n\n    @classmethod\n    def _from_proto(cls, proto: CryptoGetInfoResponse.AccountInfo) -> \"AccountInfo\":\n        \"\"\"Creates an AccountInfo instance from its protobuf representation.\n        Deserializes a `CryptoGetInfoResponse.AccountInfo` message into this\n        SDK's `AccountInfo` object. This method handles the conversion of\n        protobuf types to their corresponding SDK types (e.g., tinybars to\n        `Hbar`, proto `Timestamp` to SDK `Timestamp`).\n        Args:\n            proto (CryptoGetInfoResponse.AccountInfo): The source protobuf\n                message containing account information.\n        Returns:\n            AccountInfo: A new `AccountInfo` instance populated with data\n                from the protobuf message.\n        Raises:\n            ValueError: If the input `proto` is None.\n        \"\"\"\n        if proto is None:\n            raise ValueError(\"Account info proto is None\")\n\n        account_info: \"AccountInfo\" = cls(\n            account_id=AccountId._from_proto(proto.accountID) if proto.accountID else None,\n            contract_account_id=proto.contractAccountID,\n            is_deleted=proto.deleted,\n            proxy_received=Hbar.from_tinybars(proto.proxyReceived),\n            key=PublicKey._from_proto(proto.key) if proto.key else None,\n            balance=Hbar.from_tinybars(proto.balance),\n            receiver_signature_required=proto.receiverSigRequired,\n            expiration_time=(\n                Timestamp._from_protobuf(proto.expirationTime) if proto.expirationTime else None\n            ),\n            auto_renew_period=(\n                Duration._from_proto(proto.autoRenewPeriod) if proto.autoRenewPeriod else None\n            ),\n            token_relationships=[\n                TokenRelationship._from_proto(relationship)\n                for relationship in proto.tokenRelationships\n            ],\n            account_memo=proto.memo,\n            owned_nfts=proto.ownedNfts,\n            max_automatic_token_associations=proto.max_automatic_token_associations,\n        )\n\n        staking_info = proto.staking_info if proto.HasField('staking_info') else None\n\n        if staking_info:\n            account_info.staked_account_id = (\n                AccountId._from_proto(staking_info.staked_account_id) \n                if staking_info.HasField('staked_account_id') else None\n            )\n            account_info.staked_node_id = (\n                staking_info.staked_node_id \n                if staking_info.HasField('staked_node_id') else None\n            )\n            account_info.decline_staking_reward = staking_info.decline_reward\n\n        return account_info\n\n    def _to_proto(self) -> CryptoGetInfoResponse.AccountInfo:\n        \"\"\"Converts this AccountInfo object to its protobuf representation.\n        Serializes this `AccountInfo` instance into a\n        `CryptoGetInfoResponse.AccountInfo` message. This method handles\n        the conversion of SDK types back to their protobuf equivalents\n        (e.g., `Hbar` to tinybars, SDK `Timestamp` to proto `Timestamp`).\n        Note:\n            SDK fields that are `None` will be serialized as their\n            default protobuf values (e.g., 0 for integers, False for booleans,\n            empty strings/bytes).\n        Returns:\n            CryptoGetInfoResponse.AccountInfo: The protobuf message\n                representation of this `AccountInfo` object.\n        \"\"\"\n        return CryptoGetInfoResponse.AccountInfo(\n            accountID=self.account_id._to_proto() if self.account_id else None,\n            contractAccountID=self.contract_account_id,\n            deleted=self.is_deleted,\n            proxyReceived=self.proxy_received.to_tinybars() if self.proxy_received else None,\n            key=self.key._to_proto() if self.key else None,\n            balance=self.balance.to_tinybars() if self.balance else None,\n            receiverSigRequired=self.receiver_signature_required,\n            expirationTime=self.expiration_time._to_protobuf() if self.expiration_time else None,\n            autoRenewPeriod=self.auto_renew_period._to_proto() if self.auto_renew_period else None,\n            tokenRelationships=[\n                relationship._to_proto() for relationship in self.token_relationships\n            ],\n            memo=self.account_memo,\n            ownedNfts=self.owned_nfts,\n            max_automatic_token_associations=self.max_automatic_token_associations,\n            staking_info=StakingInfo(\n                staked_account_id=self.staked_account_id._to_proto() if self.staked_account_id else None,\n                staked_node_id=self.staked_node_id if self.staked_node_id else None,\n                decline_reward=self.decline_staking_reward\n            ),\n        )\n\n    def __str__(self) -> str:\n        \"\"\"Returns a user-friendly string representation of the AccountInfo.\"\"\"\n        # Define simple fields to print if they exist\n        # Format: (value_to_check, label)\n        simple_fields = [\n            (self.account_id, \"Account ID\"),\n            (self.contract_account_id, \"Contract Account ID\"),\n            (self.balance, \"Balance\"),\n            (self.key, \"Key\"),\n            (self.account_memo, \"Memo\"),\n            (self.owned_nfts, \"Owned NFTs\"),\n            (self.max_automatic_token_associations, \"Max Automatic Token Associations\"),\n            (self.staked_account_id, \"Staked Account ID\"),\n            (self.staked_node_id, \"Staked Node ID\"),\n            (self.proxy_received, \"Proxy Received\"),\n            (self.expiration_time, \"Expiration Time\"),\n            (self.auto_renew_period, \"Auto Renew Period\"),\n        ]\n\n        # Use a list comprehension to process simple fields (reduces complexity score)\n        lines = [f\"{label}: {val}\" for val, label in simple_fields if val is not None]\n\n        # 2. Handle booleans and special cases explicitly\n        if self.is_deleted is not None:\n            lines.append(f\"Deleted: {self.is_deleted}\")\n\n        if self.receiver_signature_required is not None:\n            lines.append(f\"Receiver Signature Required: {self.receiver_signature_required}\")\n            \n        if self.decline_staking_reward is not None:\n            lines.append(f\"Decline Staking Reward: {self.decline_staking_reward}\")\n\n        if self.token_relationships:\n            lines.append(f\"Token Relationships: {len(self.token_relationships)}\")\n\n        return \"\\n\".join(lines)\n\n    def __repr__(self) -> str:\n        \"\"\"Returns a string representation of the AccountInfo object for debugging.\"\"\"\n        return (\n            f\"AccountInfo(\"\n            f\"account_id={self.account_id!r}, \"\n            f\"contract_account_id={self.contract_account_id!r}, \"\n            f\"is_deleted={self.is_deleted!r}, \"\n            f\"balance={self.balance!r}, \"\n            f\"receiver_signature_required={self.receiver_signature_required!r}, \"\n            f\"owned_nfts={self.owned_nfts!r}, \"\n            f\"account_memo={self.account_memo!r}, \"\n            f\"staked_node_id={self.staked_node_id!r}, \"\n            f\"staked_account_id={self.staked_account_id!r}\"\n            f\")\"\n        )5:from dataclasses import dataclass\n6:from typing import Optional\n8:from hiero_sdk_python.account.account_id import AccountId\n9:from hiero_sdk_python.hapi.services.basic_types_pb2 import StakingInfo as StakingInfoProto\n10:from hiero_sdk_python.hbar import Hbar\n11:from hiero_sdk_python.timestamp import Timestamp\n15:class StakingInfo:\n35:    def __post_init__(self) -> None:\n40:    def _from_proto(cls, proto: StakingInfoProto) -> \"StakingInfo\":\n73:    def _to_proto(self) -> StakingInfoProto:\n95:    def from_bytes(cls, data: bytes) -> \"StakingInfo\":\n111:    def to_bytes(self) -> bytes:\n117:    def __str__(self) -> str:\n129:    def __repr__(self) -> str:",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 3376,
+        "completion_tokens": 122,
+        "cached_tokens": 3372,
+        "cost_usd": 0.0015651999999999999,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 3498
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "d8a9c746",
+        "pi_parent_id": "0228d8d0",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoXK21zoJazcmdsaNWGS",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-08T03:09:12.220Z",
+      "source": "agent",
+      "model_name": "anthropic/claude-sonnet-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_013DGfBtXXpWEkq9zBhjmd66",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed/src/hiero_sdk_python; sed -n 12,135p staking_info.py",
+            "timeout": 20
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_013DGfBtXXpWEkq9zBhjmd66",
+            "content": "@dataclass(frozen=True)\nclass StakingInfo:\n    \"\"\"\n    Represents staking-related information for an account.\n\n    Attributes:\n        decline_reward (Optional[bool]): Whether rewards are declined.\n        stake_period_start (Optional[Timestamp]): Start of the staking period.\n        pending_reward (Optional[Hbar]): Pending staking reward in Hbar.\n        staked_to_me (Optional[Hbar]): Amount staked to this account in Hbar.\n        staked_account_id (Optional[AccountId]): Account ID this account is staked to.\n        staked_node_id (Optional[int]): Node ID this account is staked to.\n    \"\"\"\n\n    decline_reward: Optional[bool] = None\n    stake_period_start: Optional[Timestamp] = None\n    pending_reward: Optional[Hbar] = None\n    staked_to_me: Optional[Hbar] = None\n    staked_account_id: Optional[AccountId] = None\n    staked_node_id: Optional[int] = None\n\n    def __post_init__(self) -> None:\n        if self.staked_account_id is not None and self.staked_node_id is not None:\n            raise ValueError(\"Only one of staked_account_id or staked_node_id can be set.\")\n\n    @classmethod\n    def _from_proto(cls, proto: StakingInfoProto) -> \"StakingInfo\":\n        \"\"\"\n        Creates a StakingInfo instance from its protobuf representation.\n        \"\"\"\n        if proto is None:\n            raise ValueError(\"Staking info proto is None\")\n\n        decline_reward = proto.decline_reward\n        \n        stake_period_start = None\n        if proto.HasField(\"stake_period_start\"):\n            stake_period_start = Timestamp._from_protobuf(proto.stake_period_start)\n\n        pending_reward=Hbar.from_tinybars(proto.pending_reward)\n        staked_to_me=Hbar.from_tinybars(proto.staked_to_me)\n\n        staked_account_id = None\n        if proto.HasField(\"staked_account_id\"):\n            staked_account_id = AccountId._from_proto(proto.staked_account_id)\n\n        staked_node_id = None\n        if proto.HasField(\"staked_node_id\"):\n            staked_node_id = proto.staked_node_id\n\n        return cls(\n            decline_reward=proto.decline_reward,\n            stake_period_start=stake_period_start,\n            pending_reward=pending_reward,\n            staked_to_me=staked_to_me,\n            staked_account_id=staked_account_id,\n            staked_node_id=staked_node_id,\n        )\n\n    def _to_proto(self) -> StakingInfoProto:\n        \"\"\"\n        Converts this StakingInfo instance to its protobuf representation.\n        \"\"\"\n        proto = StakingInfoProto()\n\n        if self.decline_reward is not None:\n            proto.decline_reward = bool(self.decline_reward)\n        if self.stake_period_start is not None:\n            proto.stake_period_start.CopyFrom(self.stake_period_start._to_protobuf())\n        if self.pending_reward is not None:\n            proto.pending_reward = self.pending_reward.to_tinybars()\n        if self.staked_to_me is not None:\n            proto.staked_to_me = self.staked_to_me.to_tinybars()\n        if self.staked_account_id is not None:\n            proto.staked_account_id.CopyFrom(self.staked_account_id._to_proto())\n        if self.staked_node_id is not None:\n            proto.staked_node_id = self.staked_node_id\n\n        return proto\n\n    @classmethod\n    def from_bytes(cls, data: bytes) -> \"StakingInfo\":\n        \"\"\"\n        Creates a StakingInfo instance from protobuf-encoded bytes.\n        \"\"\"\n        if not isinstance(data, bytes):\n            raise TypeError(\"data must be bytes\")\n        if len(data) == 0:\n            raise ValueError(\"data cannot be empty\")\n\n        try:\n            proto = StakingInfoProto.FromString(data)\n        except Exception as exc:\n            raise ValueError(f\"Failed to parse StakingInfo bytes: {exc}\") from exc\n\n        return cls._from_proto(proto)\n\n    def to_bytes(self) -> bytes:\n        \"\"\"\n        Serializes this StakingInfo instance to protobuf-encoded bytes.\n        \"\"\"\n        return self._to_proto().SerializeToString()\n\n    def __str__(self) -> str:\n        return (\n            \"StakingInfo(\\n\"\n            f\"  decline_reward={self.decline_reward},\\n\"\n            f\"  stake_period_start={self.stake_period_start},\\n\"\n            f\"  pending_reward={self.pending_reward},\\n\"\n            f\"  staked_to_me={self.staked_to_me},\\n\"\n            f\"  staked_account_id={self.staked_account_id},\\n\"\n            f\"  staked_node_id={self.staked_node_id}\\n\"\n            \")\"\n        )\n\n    def __repr__(self) -> str:\n        return (\n            \"StakingInfo(\"\n            f\"decline_reward={self.decline_reward!r}, \"\n            f\"stake_period_start={self.stake_period_start!r}, \"\n            f\"pending_reward={self.pending_reward!r}, \"\n            f\"staked_to_me={self.staked_to_me!r}, \"",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 7351,
+        "completion_tokens": 102,
+        "cached_tokens": 3372,
+        "cost_usd": 0.0113037,
+        "extra": {
+          "cache_write_tokens": 3977,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 7453
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "acfba272",
+        "pi_parent_id": "aca4f02f",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoXK9s2kydYHibtdZUKS",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-08T03:09:25.671Z",
+      "source": "agent",
+      "model_name": "anthropic/claude-sonnet-5-5",
+      "message": "",
+      "reasoning_content": "I'm weighing how to handle the frozen dataclass here, since the properties share names with the init fields. A custom __init__ seems cleaner than fighting InitVar or init=False, and I'll keep the dataclasses.replace approach for copies. I also need to swap the StakingInfo proto import in account_info for the SDK version.\n\nI'm keeping the dataclass for equality, with only the declared fields, and keeping the staking_info field since the custom repr already exists. The positional order stays the same: staking_info goes where the staked_* arguments used to be, and the deprecated keyword arguments come after.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01BDC2YmrjJmGYBDvsZCCRPe",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed/src/hiero_sdk_python/account && python - <<'E'\ns=open('account_info.py').read()\ns=s.replace(\"from dataclasses import dataclass, field\\n\",\"import warnings\\nfrom dataclasses import dataclass, field, replace\\n\")\ns=s.replace(\"from hiero_sdk_python.hapi.services.basic_types_pb2 import StakingInfo\\n\",\"\")\ns=s.replace(\"from hiero_sdk_python.hbar import Hbar\\n\",\"from hiero_sdk_python.hbar import Hbar\\nfrom hiero_sdk_python.staking_info import StakingInfo\\n\")\ns=s.replace(\"@dataclass\\nclass\",\"@dataclass(init=False)\\nclass\")\na=s.index(\"    staked_account_id: Optional[AccountId] = None\\n\")\nb=s.index(\"    @classmethod\\n    def _from_proto\")\nnew='''    staking_info: Optional[StakingInfo] = None\n\n    def __init__(\n        self,\n        account_id: Optional[AccountId] = None,\n        contract_account_id: Optional[str] = None,\n        is_deleted: Optional[bool] = None,\n        proxy_received: Optional[Hbar] = None,\n        key: Optional[PublicKey] = None,\n        balance: Optional[Hbar] = None,\n        receiver_signature_required: Optional[bool] = None,\n        expiration_time: Optional[Timestamp] = None,\n        auto_renew_period: Optional[Duration] = None,\n        token_relationships: Optional[list[TokenRelationship]] = None,\n        account_memo: Optional[str] = None,\n        owned_nfts: Optional[int] = None,\n        max_automatic_token_associations: Optional[int] = None,\n        staking_info: Optional[StakingInfo] = None,\n        staked_account_id: Optional[AccountId] = None,\n        staked_node_id: Optional[int] = None,\n        decline_staking_reward: Optional[bool] = None,\n    ) -> None:\n        self.account_id = account_id\n        self.contract_account_id = contract_account_id\n        self.is_deleted = is_deleted\n        self.proxy_received = proxy_received\n        self.key = key\n        self.balance = balance\n        self.receiver_signature_required = receiver_signature_required\n        self.expiration_time = expiration_time\n        self.auto_renew_period = auto_renew_period\n        self.token_relationships = (\n            token_relationships if token_relationships is not None else []\n        )\n        self.account_memo = account_memo\n        self.owned_nfts = owned_nfts\n        self.max_automatic_token_associations = max_automatic_token_associations\n        self.staking_info = staking_info\n        if staked_account_id is not None:\n            self.staked_account_id = staked_account_id\n        if staked_node_id is not None:\n            self.staked_node_id = staked_node_id\n        if decline_staking_reward is not None:\n            self.decline_staking_reward = decline_staking_reward\n\n    @staticmethod\n    def _warn(name: str) -> None:\n        warnings.warn(\n            f\"AccountInfo.{name} is deprecated; use AccountInfo.staking_info instead.\",\n            DeprecationWarning,\n            stacklevel=3,\n        )\n\n    @property\n    def staked_account_id(self) -> Optional[AccountId]:\n        \"\"\"Deprecated: use staking_info.staked_account_id.\"\"\"\n        self._warn(\"staked_account_id\")\n        return self.staking_info.staked_account_id if self.staking_info else None\n\n    @staked_account_id.setter\n    def staked_account_id(self, value: Optional[AccountId]) -> None:\n        self._warn(\"staked_account_id\")\n        self.staking_info = replace(\n            self.staking_info or StakingInfo(),\n            staked_account_id=value,\n            staked_node_id=None,\n        )\n\n    @property\n    def staked_node_id(self) -> Optional[int]:\n        \"\"\"Deprecated: use staking_info.staked_node_id.\"\"\"\n        self._warn(\"staked_node_id\")\n        return self.staking_info.staked_node_id if self.staking_info else None\n\n    @staked_node_id.setter\n    def staked_node_id(self, value: Optional[int]) -> None:\n        self._warn(\"staked_node_id\")\n        self.staking_info = replace(\n            self.staking_info or StakingInfo(),\n            staked_node_id=value,\n            staked_account_id=None,\n        )\n\n    @property\n    def decline_staking_reward(self) -> Optional[bool]:\n        \"\"\"Deprecated: use staking_info.decline_reward.\"\"\"\n        self._warn(\"decline_staking_reward\")\n        return self.staking_info.decline_reward if self.staking_info else None\n\n    @decline_staking_reward.setter\n    def decline_staking_reward(self, value: Optional[bool]) -> None:\n        self._warn(\"decline_staking_reward\")\n        self.staking_info = replace(\n            self.staking_info or StakingInfo(), decline_reward=value\n        )\n\n'''\ns=s[:a]+new+s[b:]\na=s.index(\"        staking_info = proto.staking_info if\")\nb=s.index(\"        return account_info\\n\")\ns=s[:a]+'''        if proto.HasField(\"staking_info\"):\n            account_info.staking_info = StakingInfo._from_proto(proto.staking_info)\n\n'''+s[b:]\na=s.index(\"            staking_info=StakingInfo(\")\nb=s.index(\"        )\\n\\n    def __str__\")\ns=s[:a]+\"            staking_info=self.staking_info._to_proto() if self.staking_info else None,\\n\"+s[b:]\ns=s.replace('''            (self.staked_account_id, \"Staked Account ID\"),\n            (self.staked_node_id, \"Staked Node ID\"),\n''','''            (self.staking_info, \"Staking Info\"),\n''')\ns=s.replace('''        if self.decline_staking_reward is not None:\n            lines.append(f\"Decline Staking Reward: {self.decline_staking_reward}\")\n\n''','')\ns=s.replace('''            f\"staked_node_id={self.staked_node_id!r}, \"\n            f\"staked_account_id={self.staked_account_id!r}\"\n''','''            f\"staking_info={self.staking_info!r}\"\n''')\ns=s.replace('''        staked_account_id (Optional[AccountId]): The account to which this account is staked.\n        staked_node_id (Optional[int]): The node to which this account is staked.\n        decline_staking_reward (bool): Whether this account declines receiving staking rewards. ''','''        staking_info (Optional[StakingInfo]): Staking information for this account.\n        staked_account_id, staked_node_id, decline_staking_reward: deprecated\n            properties delegating to staking_info.''')\nopen('account_info.py','w').write(s)\nE\ncd /testbed && python -m pytest tests/unit -q -k \"account_info or AccountInfo\" 2>&1|tail -15",
+            "timeout": 200
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01BDC2YmrjJmGYBDvsZCCRPe",
+            "content": "/opt/conda/bin/python: No module named pytest",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 9209,
+        "completion_tokens": 2617,
+        "cached_tokens": 7349,
+        "cost_usd": 0.031553899999999996,
+        "extra": {
+          "cache_write_tokens": 1858,
+          "reasoning_tokens": 223,
+          "pi_total_tokens": 11826
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "e721092c",
+        "pi_parent_id": "b18c5e87",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoXKEutjrGjy9iZu8g65",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-08T03:09:27.267Z",
+      "source": "agent",
+      "model_name": "anthropic/claude-sonnet-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01NVNizMWMHMfskZicmbD2d1",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && (uv run pytest tests/unit -q -k \"account_info\" 2>&1||true)|tail -15",
+            "timeout": 300
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01NVNizMWMHMfskZicmbD2d1",
+            "content": "return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/unit/tck/protocol_test.py:5: in <module>\n    from tck.protocol import (\ntck/__init__.py:2: in <module>\n    from .server import start_server\ntck/server.py:5: in <module>\n    from flask import Flask, jsonify, request\nE   ModuleNotFoundError: No module named 'flask'\n=========================== short test summary info ============================\nERROR tests/unit/tck/client_manager_test.py\nERROR tests/unit/tck/handlers_test.py\nERROR tests/unit/tck/protocol_test.py\n!!!!!!!!!!!!!!!!!!! Interrupted: 3 errors during collection !!!!!!!!!!!!!!!!!!!!\n2198 deselected, 3 errors in 3.52s",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 11850,
+        "completion_tokens": 109,
+        "cached_tokens": 9207,
+        "cost_usd": 0.0086172,
+        "extra": {
+          "cache_write_tokens": 2641,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 11959
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "2ec7fd34",
+        "pi_parent_id": "03b4e314",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoXLFry4RfchG8qfrjR8",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-08T03:10:08.159Z",
+      "source": "agent",
+      "model_name": "anthropic/claude-sonnet-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01MZUPgPeKkXSNq2vr8b1cDJ",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && uv run pytest tests/unit/account_info_test.py -q 2>&1|tail -15; grep -rn \"staked_\\(node\\|account\\)_id\\|decline_staking\" src examples --include=*.py -l|head",
+            "timeout": 300
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01MZUPgPeKkXSNq2vr8b1cDJ",
+            "content": ".........                                                                [100%]\n9 passed in 0.03s\nsrc/hiero_sdk_python/hapi/services/crypto_update_pb2.py\nsrc/hiero_sdk_python/hapi/services/crypto_create_pb2.py\nsrc/hiero_sdk_python/hapi/services/contract_create_pb2.py\nsrc/hiero_sdk_python/hapi/services/state/token/account_pb2.py\nsrc/hiero_sdk_python/hapi/services/basic_types_pb2.py\nsrc/hiero_sdk_python/hapi/services/contract_update_pb2.py\nsrc/hiero_sdk_python/staking_info.py\nsrc/hiero_sdk_python/contract/contract_update_transaction.py\nsrc/hiero_sdk_python/contract/contract_create_transaction.py\nsrc/hiero_sdk_python/account/account_create_transaction.py",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 12306,
+        "completion_tokens": 147,
+        "cached_tokens": 11848,
+        "cost_usd": 0.0037988,
+        "extra": {
+          "cache_write_tokens": 456,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 12453
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "acc4ac0d",
+        "pi_parent_id": "74ab7abe",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoXPFMJ4yj3zUae6nLVp",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-08T03:10:21.290Z",
+      "source": "agent",
+      "model_name": "anthropic/claude-sonnet-5-5",
+      "message": "`AccountInfo` in `src/hiero_sdk_python/account/account_info.py` now stores staking data in `staking_info`. The legacy flat API still works and delegates to it. The 9 tests in `tests/unit/account_info_test.py` pass. I did not exercise the deprecated properties directly, and I did not run the rest of the unit suite. The `tests/unit/tck` files fail to collect because `flask` isn't installed.\n\n- **Deprecated properties:** `staked_account_id`, `staked_node_id` and `decline_staking_reward` are readable and writable, and each access or assignment emits a `DeprecationWarning`. The getters return `None` when there is no `staking_info`.\n- **Setters:** they create `staking_info` if needed and leave `pending_reward`, `staked_to_me` and `stake_period_start` untouched. Setting `staked_account_id` clears `staked_node_id`, and the reverse. `StakingInfo` is a frozen dataclass, so each setter builds a new copy with `dataclasses.replace`.\n- **Constructor:** the three deprecated keyword arguments are still accepted. When given, they go through the same setters and so also warn. I wrote an explicit `__init__` because dataclass-generated init conflicts with properties of the same name as the old fields.\n- **Constructor arguments:** `token_relationships` now defaults to `None` and becomes an empty list. `staking_info` sits where `staked_account_id` used to be, so the three deprecated arguments now come after it.\n- **Protobuf:** `_from_proto` and `_to_proto` now round-trip the whole `staking_info` message rather than the three flat fields. `_to_proto` leaves it unset when there is no staking data.\n- **Output:** `__str__` prints one \"Staking Info\" line, and `__repr__` includes `staking_info` instead of the two flat fields.",
+      "metrics": {
+        "prompt_tokens": 12752,
+        "completion_tokens": 625,
+        "cached_tokens": 12304,
+        "cost_usd": 0.0085994,
+        "extra": {
+          "cache_write_tokens": 446,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 13377
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "2a2f5260",
+        "pi_parent_id": "c5709c70",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoXPzEV1RxyQ17b7Vet4",
+        "response_model": null,
+        "stop_reason": "stop",
+        "raw_stop_reason": "end_turn"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 56844,
+    "total_completion_tokens": 3722,
+    "total_cached_tokens": 47452,
+    "total_cost_usd": 0.0654382,
+    "total_steps": 7,
+    "extra": {
+      "cache_write_tokens": 9378,
+      "reasoning_tokens": 223,
+      "pi_total_tokens": 60566
+    }
+  }
+}

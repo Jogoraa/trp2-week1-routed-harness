@@ -1,0 +1,143 @@
+{
+    "schema_version": 1,
+    "id": "d0cf753b-7138-4b6e-804a-ed167494bc8a",
+    "task_name": "swe-rebench/macbre__sql-metadata-625_interface",
+    "trial_name": "macbre__sql-metadata-625_interfa__YfoygBh",
+    "trial_uri": "file:///D:/Docs/Tenacious/trp2-week1-routed-harness/jobs/tuning-A-macbre__sql-metadata-625_interface/macbre__sql-metadata-625_interfa__YfoygBh",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "macbre__sql-metadata-625_interface",
+        "ref": "sha256:f763f151c3066e4546d330c921d3f2dd7df1cf05f1ed4b154adbb765c8c2f4df"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "335beccacaf35fb8e384421bd3d8431d760d330c446ba934ad244044ff61d576",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/macbre__sql-metadata-625_interface",
+            "ref": "sha256:f763f151c3066e4546d330c921d3f2dd7df1cf05f1ed4b154adbb765c8c2f4df",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "macbre__sql-metadata-625_interfa__YfoygBh",
+        "trials_dir": "D:\\Docs\\Tenacious\\trp2-week1-routed-harness\\jobs\\tuning-A-macbre__sql-metadata-625_interface",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": 5.0,
+        "environment_build_timeout_multiplier": 2.0,
+        "agent": {
+            "name": "harbor_adapter.routed_pi:RoutedPi",
+            "import_path": null,
+            "model_name": "anthropic/claude-sonnet-5-5",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0"
+            },
+            "env": {
+                "COPPERLINE_ROUTER": "off",
+                "COPPERLINE_CONFIG": "A"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "310b455d-62bc-459b-ac48-133ecf0040ce",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "claude-sonnet-5-5",
+            "provider": "anthropic"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 70156,
+        "n_cache_tokens": 64785,
+        "n_output_tokens": 1726,
+        "cost_usd": 0.037158000000000004,
+        "model_usage": {
+            "anthropic/claude-sonnet-5-5": {
+                "n_input_tokens": 70156,
+                "n_cache_tokens": 64785,
+                "n_output_tokens": 1726,
+                "cost_usd": 0.037158000000000004
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-08T03:21:58.632545Z",
+    "finished_at": "2026-12-08T03:27:27.025950Z",
+    "environment_setup": {
+        "started_at": "2026-12-08T03:22:01.090046Z",
+        "finished_at": "2026-12-08T03:23:55.317943Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-08T03:23:55.318068Z",
+        "finished_at": "2026-12-08T03:26:55.175763Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-08T03:26:55.176287Z",
+        "finished_at": "2026-12-08T03:27:15.761230Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-08T03:27:17.603231Z",
+        "finished_at": "2026-12-08T03:27:21.194221Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

@@ -1,0 +1,20 @@
+Skipping image OS validation for hb__8ba13c8b2af4786f7cc6b0f68cafe29f: docker inspect returned 1
+Unknown Error in LLM interaction: litellm.InternalServerError: AnthropicException - {"type":"error","error":{"type":"api_error","message":"Internal server error"},"request_id":"req_011ChoPGWNoDTCDfZru2m1bh"}. Handle with `litellm.InternalServerError`.
+Unknown Error in LLM interaction: litellm.InternalServerError: AnthropicException - {"type":"error","error":{"type":"api_error","message":"Internal server error"},"request_id":"req_011ChoQbWqj4qJvZS2C1sxGe"}. Handle with `litellm.InternalServerError`.
+Parser warnings: - Extra text detected before JSON object
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-careamics__careamics-688\careamics__careamics-688__nW5ATkw\agent\trajectory.json
+Parser warnings: - Extra text detected before JSON object
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-careamics__careamics-688\careamics__careamics-688__nW5ATkw\agent\trajectory.json
+Parser warnings: - Command 1 should end with newline when followed by another command. Otherwise the two commands will be concatenated together on the same line.
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-careamics__careamics-688\careamics__careamics-688__nW5ATkw\agent\trajectory.json
+Parser warnings: - Extra text detected before JSON object
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-careamics__careamics-688\careamics__careamics-688__nW5ATkw\agent\trajectory.json
+Parser warnings: - Extra text detected before JSON object
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-careamics__careamics-688\careamics__careamics-688__nW5ATkw\agent\trajectory.json
+Parser warnings: - Extra text detected before JSON object
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-careamics__careamics-688\careamics__careamics-688__nW5ATkw\agent\trajectory.json
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-careamics__careamics-688\careamics__careamics-688__nW5ATkw\agent\trajectory.json
+Parser warnings: - Extra text detected before JSON object
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-careamics__careamics-688\careamics__careamics-688__nW5ATkw\agent\trajectory.json
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-careamics__careamics-688\careamics__careamics-688__nW5ATkw\agent\trajectory.json
+Collecting main service artifacts

@@ -1,0 +1,29 @@
+C:\Users\davej\AppData\Roaming\uv\tools\harbor\Lib\site-packages\harbor\cli\tasks.py:112: SyntaxWarning: "\[" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\["? A raw string is also an option.
+  Option("--no-package", help="Do not include \[task] section in task.toml."),
+  3/3 Mean: 0.000 ---------------------------------------- 0:19:54 0:00:00
+swe-rebench/swe-rebench-leaderboard • pi • claude-sonnet-5-5
+┌────────┬────────────┬───────┬────────┐
+│ Trials │ Exceptions │  Mean │ Pass@2 │
+├────────┼────────────┼───────┼────────┤
+│      3 │          0 │ 0.000 │  0.000 │
+└────────┴────────────┴───────┴────────┘
+
+┌────────┬───────┐
+│ Reward │ Count │
+├────────┼───────┤
+│ 0.0    │     3 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 19m 55s
+Results written to 
+D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-A-pyjanitor-devs__pyjan
+itor-1593\result.json
+Inspect results by running `harbor view 
+D:\Docs\Tenacious\trp2-week1-routed-harness\jobs`
+Share results by running `harbor upload 
+D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-A-pyjanitor-devs__pyjan
+itor-1593`
+
+job: tuning-A-pyjanitor-devs__pyjanitor-1593
+C:\Users\davej\.local\bin\harbor.EXE run -d swe-rebench/swe-rebench-leaderboard -a harbor_adapter.routed_pi:RoutedPi -m anthropic/claude-sonnet-5-5 -k 3 -n 2 -o D:\Docs\Tenacious\trp2-week1-routed-harness\jobs --job-name tuning-A-pyjanitor-devs__pyjanitor-1593 -y --max-retries 1 --retry-include NetworkConnectionError --agent-setup-timeout-multiplier 5 --environment-build-timeout-multiplier 2 -i *pyjanitor-devs__pyjanitor-1593 --ak version=1.8.0 --ae COPPERLINE_ROUTER=off --ae COPPERLINE_CONFIG=A

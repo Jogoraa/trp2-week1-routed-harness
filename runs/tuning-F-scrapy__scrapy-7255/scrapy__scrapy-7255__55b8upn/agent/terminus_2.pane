@@ -1,0 +1,614 @@
+asciinema rec --stdin /logs/agent/recording.cast
+[?2004h(testbed) root@588c2d2b084a:/testbed# asciinema rec --stdin /logs/agent/recording.cast
+[?2004l[0;32masciinema: recording asciicast to /logs/agent/recording.cast[0m
+[0;32masciinema: press <ctrl-d> or type "exit" when you're done[0m
+[?2004h(testbed) root@588c2d2b084a:/testbed# clear
+[?2004l[H[J[3J[?2004h(testbed) root@588c2d2b084a:/testbed# cd /testbed && git log --oneline | head -3 && cat scrapy/commands/crawl.py scrapy/commands/runspider.py && ls tests/test_cmdline_crawl_with_pipeline/ && cat tests/test_cmdline_crawl_with_pipeline/__init__.py && grep -rn 'has_exception\|bootstrap_failed' scrapy tests
+[?2004lccfa052fa Enable in-process HTTP tests without a reactor. (#7254)
+6e0a0e476 Fix running tests with -n auto, enable it on CI (#7257)
+09bd8f423 Properly close ftplib.FTP(). (#7256)
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from scrapy.commands import BaseRunSpiderCommand
+from scrapy.exceptions import UsageError
+
+if TYPE_CHECKING:
+    import argparse
+
+
+class Command(BaseRunSpiderCommand):
+    requires_project = True
+
+    def syntax(self) -> str:
+        return "[options] <spider>"
+
+    def short_desc(self) -> str:
+        return "Run a spider"
+
+    def run(self, args: list[str], opts: argparse.Namespace) -> None:
+        if len(args) < 1:
+            raise UsageError
+        if len(args) > 1:
+            raise UsageError(
+                "running 'scrapy crawl' with more than one spider is not supported"
+            )
+        spname = args[0]
+
+        assert self.crawler_process
+        self.crawler_process.crawl(spname, **opts.spargs)
+        self.crawler_process.start()
+        if self.crawler_process.bootstrap_failed:
+            self.exitcode = 1
+from __future__ import annotations
+
+import sys
+from importlib import import_module
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from scrapy.commands import BaseRunSpiderCommand
+from scrapy.exceptions import UsageError
+from scrapy.spiderloader import DummySpiderLoader
+from scrapy.utils.spider import iter_spider_classes
+
+if TYPE_CHECKING:
+    import argparse
+    from os import PathLike
+    from types import ModuleType
+
+
+def _import_file(filepath: str | PathLike[str]) -> ModuleType:
+    abspath = Path(filepath).resolve()
+    if abspath.suffix not in (".py", ".pyw"):
+        raise ValueError(f"Not a Python source file: {abspath}")
+    dirname = str(abspath.parent)
+    sys.path = [dirname, *sys.path]
+    try:
+        module = import_module(abspath.stem)
+    finally:
+        sys.path.pop(0)
+    return module
+
+
+class Command(BaseRunSpiderCommand):
+    default_settings = {"SPIDER_LOADER_CLASS": DummySpiderLoader}
+
+    def syntax(self) -> str:
+        return "[options] <spider_file>"
+
+    def short_desc(self) -> str:
+        return "Run a self-contained spider (without creating a project)"
+
+    def long_desc(self) -> str:
+        return "Run the spider defined in the given file"
+
+    def run(self, args: list[str], opts: argparse.Namespace) -> None:
+        if len(args) != 1:
+            raise UsageError
+        filename = Path(args[0])
+        if not filename.exists():
+            raise UsageError(f"File not found: {filename}\n")
+        try:
+            module = _import_file(filename)
+        except (ImportError, ValueError) as e:
+            raise UsageError(f"Unable to load {str(filename)!r}: {e}\n")
+        spclasses = list(iter_spider_classes(module))
+        if not spclasses:
+            raise UsageError(f"No spider found in file: {filename}\n")
+        spidercls = spclasses.pop()
+
+        assert self.crawler_process
+        self.crawler_process.crawl(spidercls, **opts.spargs)
+        self.crawler_process.start()
+
+        if self.crawler_process.bootstrap_failed:
+            self.exitcode = 1
+__init__.py  scrapy.cfg  test_spider
+import sys
+from pathlib import Path
+from subprocess import PIPE, Popen
+
+from tests import TWISTED_KEEPS_TRACEBACKS
+
+
+class TestCmdlineCrawlPipeline:
+    def _execute(self, spname):
+        args = (sys.executable, "-m", "scrapy.cmdline", "crawl", spname)
+        cwd = Path(__file__).resolve().parent
+        proc = Popen(args, stdout=PIPE, stderr=PIPE, cwd=cwd)
+        _, stderr = proc.communicate()
+        return proc.returncode, stderr
+
+    def test_open_spider_normally_in_pipeline(self):
+        returncode, _ = self._execute("normal")
+        assert returncode == 0
+
+    def test_exception_at_open_spider_in_pipeline(self):
+        returncode, stderr = self._execute("exception")
+        # An unhandled exception in a pipeline should not stop the crawl
+        assert returncode == 0
+        if TWISTED_KEEPS_TRACEBACKS:
+            assert b'RuntimeError("exception")' in stderr
+        else:
+            assert b"RuntimeError: exception" in stderr
+scrapy/crawler.py:331:        self.bootstrap_failed = False
+scrapy/crawler.py:447:            self.bootstrap_failed |= not getattr(crawler, "spider", None)
+scrapy/crawler.py:547:            self.bootstrap_failed |= not getattr(crawler, "spider", None)
+scrapy/commands/crawl.py:33:        if self.crawler_process.bootstrap_failed:
+scrapy/commands/runspider.py:63:        if self.crawler_process.bootstrap_failed:
+tests/test_crawler.py:693:        assert not runner.bootstrap_failed
+tests/test_crawler.py:700:        assert not runner.bootstrap_failed
+tests/test_crawler.py:703:    def test_crawler_runner_bootstrap_failed(self):
+tests/test_crawler.py:713:        assert runner.bootstrap_failed
+tests/test_crawler.py:716:    def test_crawler_runner_bootstrap_failed_for_several(self):
+tests/test_crawler.py:728:        assert runner.bootstrap_failed
+[?2004h(testbed) root@588c2d2b084a:/testbed# sed -n 320,340p scrapy/crawler.py; sed -n 425,455p scrapy/crawler.py; sed -n 535,555p scrapy/crawler.py
+[?2004l        return self._get_component(cls, self.engine.scraper.spidermw.middlewares)
+
+
+class CrawlerRunnerBase(ABC):
+    def __init__(self, settings: dict[str, Any] | Settings | None = None):
+        if isinstance(settings, dict) or settings is None:
+            settings = Settings(settings)
+        AddonManager.load_pre_crawler_settings(settings)
+        self.settings: Settings = settings
+        self.spider_loader: SpiderLoaderProtocol = get_spider_loader(settings)
+        self._crawlers: set[Crawler] = set()
+        self.bootstrap_failed = False
+
+    @property
+    def crawlers(self) -> set[Crawler]:
+        """Set of :class:`crawlers <scrapy.crawler.Crawler>` started by
+        :meth:`crawl` and managed by this class."""
+        return self._crawlers
+
+    def create_crawler(
+        self, crawler_or_spidercls: type[Spider] | str | Crawler
+        :param kwargs: keyword arguments to initialize the spider
+        """
+        if isinstance(crawler_or_spidercls, Spider):
+            raise ValueError(
+                "The crawler_or_spidercls argument cannot be a spider object, "
+                "it must be a spider class (or a Crawler object)"
+            )
+        crawler = self.create_crawler(crawler_or_spidercls)
+        return self._crawl(crawler, *args, **kwargs)
+
+    @inlineCallbacks
+    def _crawl(
+        self, crawler: Crawler, *args: Any, **kwargs: Any
+    ) -> Generator[Deferred[Any], Any, None]:
+        self.crawlers.add(crawler)
+        d = crawler.crawl(*args, **kwargs)
+        self._active.add(d)
+        try:
+            yield d
+        finally:
+            self.crawlers.discard(crawler)
+            self._active.discard(d)
+            self.bootstrap_failed |= not getattr(crawler, "spider", None)
+
+    def stop(self) -> Deferred[Any]:
+        """
+        Stops simultaneously all the crawling jobs taking place.
+
+        Returns a deferred that is fired when they all have ended.
+        """
+        return DeferredList(deferred_from_coro(c.stop_async()) for c in self.crawlers)
+
+    def _crawl(self, crawler: Crawler, *args: Any, **kwargs: Any) -> asyncio.Task[None]:
+        # At this point the asyncio loop has been installed either by the user
+        # or by AsyncCrawlerProcess (but it isn't running yet, so no asyncio.create_task()).
+        loop = asyncio.get_event_loop()
+        self.crawlers.add(crawler)
+        task = loop.create_task(crawler.crawl_async(*args, **kwargs))
+        self._active.add(task)
+
+        def _done(_: asyncio.Task[None]) -> None:
+            self.crawlers.discard(crawler)
+            self._active.discard(task)
+            self.bootstrap_failed |= not getattr(crawler, "spider", None)
+
+        task.add_done_callback(_done)
+        return task
+
+    async def stop(self) -> None:
+        """
+        Stops simultaneously all the crawling jobs taking place.
+
+[?2004h(testbed) root@588c2d2b084a:/testbed# find tests/test_cmdline_crawl_with_pipeline -name '*.py' -o -name '*.cfg' | xargs tail -n +1
+[?2004l==> tests/test_cmdline_crawl_with_pipeline/__init__.py <==
+import sys
+from pathlib import Path
+from subprocess import PIPE, Popen
+
+from tests import TWISTED_KEEPS_TRACEBACKS
+
+
+class TestCmdlineCrawlPipeline:
+    def _execute(self, spname):
+        args = (sys.executable, "-m", "scrapy.cmdline", "crawl", spname)
+        cwd = Path(__file__).resolve().parent
+        proc = Popen(args, stdout=PIPE, stderr=PIPE, cwd=cwd)
+        _, stderr = proc.communicate()
+        return proc.returncode, stderr
+
+    def test_open_spider_normally_in_pipeline(self):
+        returncode, _ = self._execute("normal")
+        assert returncode == 0
+
+    def test_exception_at_open_spider_in_pipeline(self):
+        returncode, stderr = self._execute("exception")
+        # An unhandled exception in a pipeline should not stop the crawl
+        assert returncode == 0
+        if TWISTED_KEEPS_TRACEBACKS:
+            assert b'RuntimeError("exception")' in stderr
+        else:
+            assert b"RuntimeError: exception" in stderr
+
+==> tests/test_cmdline_crawl_with_pipeline/scrapy.cfg <==
+[settings]
+default = test_spider.settings
+
+==> tests/test_cmdline_crawl_with_pipeline/test_spider/spiders/exception.py <==
+import scrapy
+
+
+class ExceptionSpider(scrapy.Spider):
+    name = "exception"
+
+    custom_settings = {
+        "ITEM_PIPELINES": {"test_spider.pipelines.TestSpiderExceptionPipeline": 300}
+    }
+
+    def parse(self, response):
+        pass
+
+==> tests/test_cmdline_crawl_with_pipeline/test_spider/spiders/__init__.py <==
+
+==> tests/test_cmdline_crawl_with_pipeline/test_spider/spiders/normal.py <==
+import scrapy
+
+
+class NormalSpider(scrapy.Spider):
+    name = "normal"
+
+    custom_settings = {
+        "ITEM_PIPELINES": {"test_spider.pipelines.TestSpiderPipeline": 300}
+    }
+
+    def parse(self, response):
+        pass
+
+==> tests/test_cmdline_crawl_with_pipeline/test_spider/__init__.py <==
+
+==> tests/test_cmdline_crawl_with_pipeline/test_spider/pipelines.py <==
+class TestSpiderPipeline:
+    def open_spider(self, spider):
+        pass
+
+    def process_item(self, item):
+        return item
+
+
+class TestSpiderExceptionPipeline:
+    def open_spider(self, spider):
+        raise RuntimeError("exception")
+
+    def process_item(self, item):
+        return item
+
+==> tests/test_cmdline_crawl_with_pipeline/test_spider/settings.py <==
+BOT_NAME = "test_spider"
+SPIDER_MODULES = ["test_spider.spiders"]
+[?2004h(testbed) root@588c2d2b084a:/testbed# grep -n 'def crawl\|def start\|async def\|def _crawl\|def crawl_async' scrapy/crawler.py
+[?2004l151:    def crawl(self, *args: Any, **kwargs: Any) -> Generator[Deferred[Any], Any, None]:
+179:    async def crawl_async(self, *args: Any, **kwargs: Any) -> None:
+225:    async def stop_async(self) -> None:
+334:    def crawlers(self) -> set[Crawler]:
+367:    def crawl(
+400:    def crawl(
+436:    def _crawl(
+489:    def crawl(
+536:    def _crawl(self, crawler: Crawler, *args: Any, **kwargs: Any) -> asyncio.Task[None]:
+552:    async def stop(self) -> None:
+563:    async def join(self) -> None:
+583:    def start(
+690:    def start(
+781:    def start(
+[?2004h(testbed) root@588c2d2b084a:/testbed# sed -n 140,260p scrapy/crawler.py
+[?2004l
+        Some settings need different defaults when using and not using a
+        reactor, but as we can't put this logic into default_settings.py we
+        change them here when the reactor is not used.
+        """
+        self.settings.set("TELNETCONSOLE_ENABLED", False, priority="default")
+
+    # Cannot use @deferred_f_from_coro_f because that relies on the reactor
+    # being installed already, which is done within _apply_settings(), inside
+    # this method.
+    @inlineCallbacks
+    def crawl(self, *args: Any, **kwargs: Any) -> Generator[Deferred[Any], Any, None]:
+        """Start the crawler by instantiating its spider class with the given
+        *args* and *kwargs* arguments, while setting the execution engine in
+        motion. Should be called only once.
+
+        Return a deferred that is fired when the crawl is finished.
+        """
+        if self.crawling:
+            raise RuntimeError("Crawling already taking place")
+        if self._started:
+            raise RuntimeError(
+                "Cannot run Crawler.crawl() more than once on the same instance."
+            )
+        self.crawling = self._started = True
+
+        try:
+            self.spider = self._create_spider(*args, **kwargs)
+            self._apply_settings()
+            self._update_root_log_handler()
+            self.engine = self._create_engine()
+            yield deferred_from_coro(self.engine.open_spider_async())
+            yield deferred_from_coro(self.engine.start_async())
+        except Exception:
+            self.crawling = False
+            if self.engine is not None:
+                yield deferred_from_coro(self.engine.close_async())
+            raise
+
+    async def crawl_async(self, *args: Any, **kwargs: Any) -> None:
+        """Start the crawler by instantiating its spider class with the given
+        *args* and *kwargs* arguments, while setting the execution engine in
+        motion. Should be called only once.
+
+        .. versionadded:: 2.14
+
+        Complete when the crawl is finished.
+        """
+        if self.crawling:
+            raise RuntimeError("Crawling already taking place")
+        if self._started:
+            raise RuntimeError(
+                "Cannot run Crawler.crawl_async() more than once on the same instance."
+            )
+        self.crawling = self._started = True
+
+        try:
+            self.spider = self._create_spider(*args, **kwargs)
+            self._apply_settings()
+            self._update_root_log_handler()
+            self.engine = self._create_engine()
+            await self.engine.open_spider_async()
+            await self.engine.start_async()
+        except Exception:
+            self.crawling = False
+            if self.engine is not None:
+                await self.engine.close_async()
+            raise
+
+    def _create_spider(self, *args: Any, **kwargs: Any) -> Spider:
+        return self.spidercls.from_crawler(self, *args, **kwargs)
+
+    def _create_engine(self) -> ExecutionEngine:
+        return ExecutionEngine(self, lambda _: self.stop_async())
+
+    def stop(self) -> Deferred[None]:
+        """Start a graceful stop of the crawler and return a deferred that is
+        fired when the crawler is stopped."""
+        warnings.warn(
+            "Crawler.stop() is deprecated, use stop_async() instead",
+            ScrapyDeprecationWarning,
+            stacklevel=2,
+        )
+        return deferred_from_coro(self.stop_async())
+
+    async def stop_async(self) -> None:
+        """Start a graceful stop of the crawler and complete when the crawler is stopped.
+
+        .. versionadded:: 2.14
+        """
+        if self.crawling:
+            self.crawling = False
+            assert self.engine
+            if self.engine.running:
+                await self.engine.stop_async()
+
+    @staticmethod
+    def _get_component(
+        component_class: type[_T], components: Iterable[Any]
+    ) -> _T | None:
+        for component in components:
+            if isinstance(component, component_class):
+                return component
+        return None
+
+    def get_addon(self, cls: type[_T]) -> _T | None:
+        """Return the run-time instance of an :ref:`add-on <topics-addons>` of
+        the specified class or a subclass, or ``None`` if none is found.
+
+        .. versionadded:: 2.12
+        """
+        return self._get_component(cls, self.addons.addons)
+
+    def get_downloader_middleware(self, cls: type[_T]) -> _T | None:
+        """Return the run-time instance of a :ref:`downloader middleware
+        <topics-downloader-middleware>` of the specified class or a subclass,
+        or ``None`` if none is found.
+
+        .. versionadded:: 2.12
+
+        This method can only be called after the crawl engine has been created,
+[?2004h(testbed) root@588c2d2b084a:/testbed# cd tests/test_cmdline_crawl_with_pipeline && python -m scrapy.cmdline crawl exception > /tmp/out.txt 2>&1; echo EXIT=$?; tail -30 /tmp/out.txt; cd /testbed
+[?2004lEXIT=0
+  File "/testbed/scrapy/extensions/corestats.py", line 41, in spider_closed
+    assert self.start_time is not None
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+2026-12-08 02:00:34 [scrapy.statscollectors] INFO: Dumping Scrapy stats:
+{'items_per_minute': None, 'responses_per_minute': None}
+2026-12-08 02:00:34 [scrapy.core.engine] INFO: Spider closed (shutdown)
+2026-12-08 02:00:34 [asyncio] ERROR: Task exception was never retrieved
+future: <Task finished name='Task-1' coro=<Crawler.crawl_async() done, defined at /testbed/scrapy/crawler.py:179> exception=RuntimeError('exception')>
+Traceback (most recent call last):
+  File "/testbed/scrapy/crawler.py", line 201, in crawl_async
+    await self.engine.open_spider_async()
+  File "/testbed/scrapy/core/engine.py", line 539, in open_spider_async
+    await self.scraper.open_spider_async()
+  File "/testbed/scrapy/core/scraper.py", line 175, in open_spider_async
+    await self.itemproc.open_spider_async()
+  File "/testbed/scrapy/pipelines/__init__.py", line 124, in open_spider_async
+    await self._process_parallel("open_spider")
+  File "/testbed/scrapy/pipelines/__init__.py", line 111, in _process_parallel
+    return await self._process_parallel_asyncio(methodname)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/testbed/scrapy/pipelines/__init__.py", line 105, in _process_parallel_asyncio
+    awaitables = [get_awaitable(m) for m in methods]
+                  ^^^^^^^^^^^^^^^^
+  File "/testbed/scrapy/pipelines/__init__.py", line 100, in get_awaitable
+    result = method(self._spider)
+             ^^^^^^^^^^^^^^^^^^^^
+  File "/testbed/tests/test_cmdline_crawl_with_pipeline/test_spider/pipelines.py", line 11, in open_spider
+    raise RuntimeError("exception")
+RuntimeError: exception
+[?2004h(testbed) root@588c2d2b084a:/testbed# python - <<'EOF'
+[?2004l[?2004h> p='scrapy/crawler.py'
+[?2004l[?2004h> s=open(p).read()
+[?2004l[?2004h> a='''        try:
+[?2004l[?2004h>             yield d
+[?2004l[?2004h>         finally:
+[?2004l[?2004h> '''
+[?2004l[?2004h> b='''        try:
+[?2004l[?2004h>             yield d
+[?2004l[?2004h>         except Exception:
+[?2004l[?2004h>             self.bootstrap_failed = True
+[?2004l[?2004h>             raise
+[?2004l[?2004h>         finally:
+[?2004l[?2004h> '''
+[?2004l[?2004h> assert a in s
+[?2004l[?2004h> s=s.replace(a,b)
+[?2004l[?2004h> a2='''        task = loop.create_task(crawler.crawl_async(*args, **kwargs))
+[?2004l[?2004h> '''
+[?2004l[?2004h> b2='''
+[?2004l[?2004h>         async def _crawl_wrapper() -> None:
+[?2004l[?2004h>             try:
+[?2004l[?2004h>                 await crawler.crawl_async(*args, **kwargs)
+[?2004l[?2004h>             except Exception:
+[?2004l[?2004h>                 self.bootstrap_failed = True
+[?2004l[?2004h>                 raise
+[?2004l[?2004h> 
+[?2004l[?2004h>         task = loop.create_task(_crawl_wrapper())
+[?2004l[?2004h> '''
+[?2004l[?2004h> assert a2 in s
+[?2004l[?2004h> s=s.replace(a2,b2)
+[?2004l[?2004h> open(p,'w').write(s)
+[?2004l[?2004h> p='tests/test_cmdline_crawl_with_pipeline/__init__.py'
+[?2004l[?2004h> s=open(p).read()
+[?2004l[?2004h> s=s.replace('''        # An unhandled exception in a pipeline should not stop the crawl
+[?2004l[?2004h>         assert returncode == 0
+[?2004l[?2004h> ''','''        # An exception in open_spider() shuts the spider down, which must be
+[?2004l[?2004h>         # reflected in the exit code.
+[?2004l[?2004h>         assert returncode == 1
+[?2004l[?2004h> ''')
+[?2004l[?2004h> open(p,'w').write(s)
+[?2004l[?2004h> EOF
+[?2004l[?2004h(testbed) root@588c2d2b084a:/testbed# git diff --stat
+[?2004l scrapy/crawler.py                                  | 13 [32m++++++++++++[m[31m-[m
+ tests/test_cmdline_crawl_with_pipeline/__init__.py |  5 [32m+++[m[31m--[m
+ 2 files changed, 15 insertions(+), 3 deletions(-)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[7m--More--[K(END)[27m[K
+...skipping 1 line
+[?2004h(testbed) root@588c2d2b084a:/testbed# /test_cmdline_crawl_with_pipeline; python -m scrapy.cmdline crawl exception >/dev/null 2>&1; echo EXIT=$?; python -m scrapy.cmdline crawl normal >/dev/null 2>&1; echo EXIT=$?; cd /testbed
+[?2004lbash: /test_cmdline_crawl_with_pipeline: No such file or directory
+EXIT=2
+EXIT=2
+[?2004h(testbed) root@588c2d2b084a:/testbed# python -m pytest tests/test_cmdline_crawl_with_pipeline tests/test_crawler.py tests/test_commands.py -q -x 2>&1 | tail -8
+[?2004l..............................................s.....s.....ssss.......... [ 49%]
+.......s.....ss.....ss..........ss.......ss............................. [ 99%]
+.                                                                        [100%]
+130 passed, 15 skipped in 110.39s (0:01:50)
+[?2004h(testbed) root@588c2d2b084a:/testbed# cd /testbed/tests/test_cmdline_crawl_with_pipeline && python -m scrapy.cmdline crawl exception >/dev/null 2>&1; echo EXIT=$?; python -m scrapy.cmdline crawl normal >/dev/null 2>&1; echo EXIT=$?; cd /testbed; git --no-pager diff scrapy/crawler.py
+[?2004lEXIT=1
+EXIT=0
+[1mdiff --git a/scrapy/crawler.py b/scrapy/crawler.py[m
+[1mindex 33c2bb44c..8dded4d5b 100644[m
+[1m--- a/scrapy/crawler.py[m
+[1m+++ b/scrapy/crawler.py[m
+[36m@@ -441,6 +441,9 @@[m [mclass CrawlerRunner(CrawlerRunnerBase):[m
+         self._active.add(d)[m
+         try:[m
+             yield d[m
+[32m+[m[32m        except Exception:[m
+[32m+[m[32m            self.bootstrap_failed = True[m
+[32m+[m[32m            raise[m
+         finally:[m
+             self.crawlers.discard(crawler)[m
+             self._active.discard(d)[m
+[36m@@ -538,7 +541,15 @@[m [mclass AsyncCrawlerRunner(CrawlerRunnerBase):[m
+         # or by AsyncCrawlerProcess (but it isn't running yet, so no asyncio.create_task()).[m
+         loop = asyncio.get_event_loop()[m
+         self.crawlers.add(crawler)[m
+[31m-        task = loop.create_task(crawler.crawl_async(*args, **kwargs))[m
+[32m+[m
+[32m+[m[32m        async def _crawl_wrapper() -> None:[m
+[32m+[m[32m            try:[m
+[32m+[m[32m                await crawler.crawl_async(*args, **kwargs)[m
+[32m+[m[32m            except Exception:[m
+[32m+[m[32m                self.bootstrap_failed = True[m
+[32m+[m[32m                raise[m
+[32m+[m
+[32m+[m[32m        task = loop.create_task(_crawl_wrapper())[m
+         self._active.add(task)[m
+ [m
+         def _done(_: asyncio.Task[None]) -> None:[m
+[?2004h(testbed) root@588c2d2b084a:/testbed# cd /tmp && mkdir -p rs && cd rs && cat > sp.py <<'EOF'
+[?2004l[?2004h> import scrapy
+[?2004l[?2004h> 
+[?2004l[?2004h> class P:
+[?2004l[?2004h>     def open_spider(self, spider):
+[?2004l[?2004h>         raise RuntimeError('boom')
+[?2004l[?2004h> 
+[?2004l[?2004h> class S(scrapy.Spider):
+[?2004l[?2004h>     name = 's'
+[?2004l[?2004h>     custom_settings = {'ITEM_PIPELINES': {'sp.P': 300}}
+[?2004l[?2004h> EOF
+[?2004l[?2004h(testbed) root@588c2d2b084a:/tmp/rs# python -m scrapy.cmdline runspider sp.py >/dev/null 2>&1; echo EXIT=$?; cd /testbed
+[?2004lEXIT=1
+[?2004h(testbed) root@588c2d2b084a:/testbed# 

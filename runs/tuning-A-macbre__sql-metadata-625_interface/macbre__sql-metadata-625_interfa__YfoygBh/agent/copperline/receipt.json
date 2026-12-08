@@ -1,0 +1,36 @@
+{
+  "config": "A",
+  "task_id": "macbre__sql-metadata-625_interfa",
+  "policy_version": "1.4.1",
+  "engine": "rules",
+  "routing": "off",
+  "calls": 7,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-sonnet-5-5",
+      "calls": 7,
+      "prompt_tokens": 70156,
+      "output_tokens": 1726,
+      "cost_usd": 0.037158
+    }
+  ],
+  "cost_usd": 0.037158,
+  "cost_split_usd": {
+    "cached_input": 0.006479,
+    "uncached_input": 0.01342,
+    "output": 0.01726,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.9234,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.053678,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 6,
+  "wall_clock_s": 17
+}

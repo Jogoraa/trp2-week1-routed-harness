@@ -1,0 +1,745 @@
+asciinema rec --stdin /logs/agent/recording.cast
+clear
+[?2004h(base) root@46f9e38ca9dc:/# asciinema rec --stdin /logs/agent/recording.cast
+[?2004l[0;32masciinema: recording asciicast to /logs/agent/recording.cast[0m
+[0;32masciinema: press <ctrl-d> or type "exit" when you're done[0m
+[?2004h(base) root@46f9e38ca9dc:/# grep -ril czi / --include=*.py 2>/dev/null | grep -v site-packages | head -20
+[?2004l^C
+[?2004h(base) root@46f9e38ca9dc:/# ls /
+[?2004lbin  boot  dev	etc  home  issue.md  lib  lib64  logs  media  mnt  opt	proc  root  run  sbin  srv  sys  testbed  tmp  usr  var
+[?2004h(base) root@46f9e38ca9dc:/# find / -xdev \( -path /proc -o -path /sys -o -path /opt/conda -o -path /usr \) -prune -o -iname '*czi*' -print 2>/dev/null | head -30
+[?2004l/root/.cache/uv/archive-v0/q8DjkUyxrGn5iOz-ED0xL/_pylibCZIrw.cpython-312-x86_64-linux-gnu.so
+/root/.cache/uv/archive-v0/q8DjkUyxrGn5iOz-ED0xL/pylibCZIrw
+/root/.cache/uv/archive-v0/q8DjkUyxrGn5iOz-ED0xL/pylibCZIrw/czi.py
+/root/.cache/uv/archive-v0/q8DjkUyxrGn5iOz-ED0xL/pylibczirw-5.1.1.dist-info
+/root/.cache/uv/wheels-v6/pypi/pylibczirw
+/testbed/src/careamics/dataset_ng/image_stack/czi_image_stack.py
+/testbed/tests/dataset_ng/image_stack/czi
+/testbed/tests/dataset_ng/image_stack/czi/test_czi_image_stack.py
+/testbed/tests/dataset_ng/image_stack/czi/test_import_czi_image_stack.py
+/testbed/tests/dataset_ng/image_stack_loader/test_czi_image_stack_loader.py
+/testbed/.venv/lib/python3.12/site-packages/_pylibCZIrw.cpython-312-x86_64-linux-gnu.so
+/testbed/.venv/lib/python3.12/site-packages/pylibCZIrw
+/testbed/.venv/lib/python3.12/site-packages/pylibCZIrw/czi.py
+/testbed/.venv/lib/python3.12/site-packages/pylibczirw-5.1.1.dist-info
+[?2004h(base) root@46f9e38ca9dc:/# cat /issue.md | head -20; cat -n /testbed/src/careamics/dataset_ng/image_stack/czi_image_stack.py
+[?2004l### Next-Gen Dataset: `CZI` does not zero-pad along `Z` dimension
+## Describe the bug
+<!-- A clear and concise description of what the bug is. -->
+
+Padding in `YX` is performed in the CZI image stack directly within the czi python package, but `Z` is not zero-padded. This means asking for larger Z will result in errors.
+
+One way to fix it is to simply return an empty slice when requesting a Z slice outside the stack.     1	from __future__ import annotations
+     2	
+     3	import re
+     4	from collections.abc import Iterable, Sequence
+     5	from pathlib import Path
+     6	from typing import TYPE_CHECKING, Any, Literal
+     7	
+     8	import numpy as np
+     9	from numpy.typing import NDArray
+    10	
+    11	try:
+    12	    from pylibCZIrw.czi import CziReader, Rectangle, open_czi
+    13	
+    14	    pyczi_available = True
+    15	except ImportError:
+    16	    pyczi_available = False
+    17	
+    18	if TYPE_CHECKING:
+    19	    try:
+    20	        from pylibCZIrw.czi import CziReader, Rectangle, open_czi
+    21	    except ImportError:
+    22	        CziReader = Rectangle = open_czi = None  # type: ignore
+    23	
+    24	
+    25	class CziImageStack:
+    26	    """
+    27	    A class for extracting patches from an image stack that is stored as a CZI file.
+    28	
+    29	    Parameters
+    30	    ----------
+    31	    data_path : str or Path
+    32	        Path to the CZI file.
+    33	
+    34	    scene : int, optional
+    35	        Index of the scene to extract.
+    36	
+    37	        A single CZI file can contain multiple "scenes", which are stored alongside each
+    38	        other at different coordinates in the image plane, often separated by empty
+    39	        space. Specifying this argument will read only the single scene with that index
+    40	        from the file. Think of it as cropping the CZI file to the region where that
+    41	        scene is located.
+    42	
+    43	        If no scene index is specified, the entire image will be read. In case it
+    44	        contains multiple scenes, they will all be present in the resulting image.
+    45	        This is usually not desirable due to the empty space between them.
+    46	        In general, only omit this argument or set it to `None` if you know that
+    47	        your CZI file does not contain any scenes.
+    48	
+    49	        The static function :py:meth:`get_bounding_rectangles` can be used to find out
+    50	        how many scenes a given file contains and what their bounding rectangles are.
+    51	
+    52	        The scene can also be provided as part of `data_path` by appending an `"@"`
+    53	        followed by the scene index to the filename.
+    54	
+    55	    depth_axis : {"none", "Z", "T"}, default: "none"
+    56	        Which axis to use as depth-axis for providing 3-D patches.
+    57	
+    58	        - `"none"`: Only provide 2-D patches. If a Z or T dimension is present in the
+    59	          data, they will be combined into the sample dimension `S`.
+    60	        - `"Z"`: Use the Z-axis as depth-axis. If a T axis is present as well, it will
+    61	          be merged into the sample dimensions `S`.
+    62	        - `"T"`: Use the T-axis as depth-axis. If a Z axis is present as well, it will
+    63	          be merged into the sample dimensions `S`.
+    64	
+    65	    Attributes
+    66	    ----------
+    67	    source : Path
+    68	        Path to the CZI file, including the scene index if specified.
+    69	    data_path : Path
+    70	        Path to the CZI file without scene index.
+    71	    scene : int or None
+    72	        Index of the scene to extract, or None if not specified.
+    73	    data_shape : Sequence[int]
+    74	        The shape of the data in the order `(SC(Z)YX)`.
+    75	    axes : str
+    76	        The axes in the CZI file corresponding to the dimensions in `data_shape`.
+    77	        The following values can occur:
+    78	
+    79	        - "SCZYX" for 3-D volumes if `depth_axis` is `"Z"`.
+    80	        - "SCTYX" for time-series if `depth_axis` is `"T"`.
+    81	        - "SCYX" if `depth_axis` is `"none"`.
+    82	
+    83	        The axis `S` (sample) is the only one not mapping one-to-one to an axis in the
+    84	        CZI file but combines all remaining axes present in the file into one.
+    85	
+    86	    Examples
+    87	    --------
+    88	    Create an image stack for the first scene in a CZI file:
+    89	    >>> stack = CziImageStack("path/to/file.czi", scene=0)  # doctest: +SKIP
+    90	
+    91	    Alternatively, the scene index can also be provided as part of the filename.
+    92	    This is mainly intended for re-creating an image stack from the `source` property:
+    93	    >>> stack = CziImageStack("path/to/file.czi@0")  # doctest: +SKIP
+    94	    >>> stack2 = CziImageStack(stack.source)  # doctest: +SKIP
+    95	
+    96	    If the CZI file contains a third dimension (Z or T) and you want to perform 3-D
+    97	    denoising, you need to explicitly set `depth_axis` to `"Z"` or `"T"`:
+    98	    >>> stack_2d = CziImageStack("path/to/file.czi", scene=0)  # doctest: +SKIP
+    99	    >>> stack_2d.axes, stack_2d.data_shape  # doctest: +SKIP
+   100	    ('SCYX', [40, 1, 512, 512])
+   101	    >>> stack_3d = CziImageStack(  # doctest: +SKIP
+   102	    ...     "path/to/file.czi", scene=0, depth_axis="Z"
+   103	    ... )
+   104	    >>> stack_3d.axes, stack_3d.data_shape  # doctest: +SKIP
+   105	    ('SCZYX', [4, 1, 10, 512, 512])
+   106	    """
+   107	
+   108	    def __init__(
+   109	        self,
+   110	        data_path: str | Path,
+   111	        scene: int | None = None,
+   112	        depth_axis: Literal["none", "Z", "T"] = "none",
+   113	    ) -> None:
+   114	        if not pyczi_available:
+   115	            raise ImportError(
+   116	                "The CZI image stack requires the `pylibCZIrw` package to be installed."
+   117	                " Please install it with `pip install careamics[czi]`."
+   118	            )
+   119	
+   120	        _data_path = Path(data_path)
+   121	
+   122	        # Check for scene encoded in filename.
+   123	        # Normally, file path and scene should be provided as separate arguments but
+   124	        # we would also like to support using the `source` property to re-create the
+   125	        # CZI image stack. In this case, the scene index is encoded in the file path.
+   126	        scene_matches = re.match(r"^(.*)@(\d+)$", _data_path.name)
+   127	        if scene_matches:
+   128	            if scene is not None:
+   129	                raise ValueError(
+   130	                    f"Scene index is specified in the filename ({_data_path.name}) and "
+   131	                    f"as an argument ({scene}). Please specify only one."
+   132	                )
+   133	            _data_path = _data_path.parent / scene_matches.group(1)
+   134	            scene = int(scene_matches.group(2))
+   135	
+   136	        # Set variables
+   137	        self.data_path = _data_path
+   138	        self.scene = scene
+   139	        self._depth_axis = depth_axis
+   140	
+   141	        # Open CZI file
+   142	        self._czi = CziReader(str(self.data_path))
+   143	
+   144	        # Determine metadata
+   145	        self.axes, self.data_shape, self._bounding_rectangle, self._sample_axes = (
+   146	            self._get_shape()
+   147	        )
+   148	        self.data_dtype = np.float32
+   149	
+   150	    def __del__(self):
+   151	        if hasattr(self, "_czi"):
+   152	            # Close CZI file
+   153	            self._czi.close()
+   154	
+   155	    def __getstate__(self) -> dict[str, Any]:
+   156	        # Remove CziReader object from state to avoid pickling issues
+   157	        state = self.__dict__.copy()
+   158	        del state["_czi"]
+   159	        return state
+   160	
+   161	    def __setstate__(self, state: dict[str, Any]) -> None:
+   162	        # Reopen CZI file after unpickling
+   163	        self.__dict__.update(state)
+   164	        self._czi = CziReader(str(self.data_path))
+   165	
+   166	    # TODO: we append the scene index to the file name
+   167	    #       - not sure if this is a good approach
+   168	    @property
+   169	    def source(self) -> Path:
+   170	        filename = self.data_path.name
+   171	        if self.scene is not None:
+   172	            filename = f"{filename}@{self.scene}"
+   173	        return self.data_path.parent / filename
+   174	
+   175	    def extract_patch(
+   176	        self, sample_idx: int, coords: Sequence[int], patch_size: Sequence[int]
+   177	    ) -> NDArray:
+   178	        return self.extract_channel_patch(sample_idx, None, coords, patch_size)
+   179	
+   180	    def extract_channel_patch(
+   181	        self,
+   182	        sample_idx: int,
+   183	        channels: Sequence[int] | None,  # `channels = None` to select all channels
+   184	        coords: Sequence[int],
+   185	        patch_size: Sequence[int],
+   186	    ) -> NDArray:
+   187	        # check that channels are within bounds
+   188	        if channels is not None:
+   189	            max_channel = self.data_shape[1] - 1  # channel is second dimension
+   190	            for ch in channels:
+   191	                if ch > max_channel:
+   192	                    raise ValueError(
+   193	                        f"Channel index {ch} is out of bounds for data with "
+   194	                        f"{self.data_shape[1]} channels. Check the provided `channels` "
+   195	                        f"parameter in the configuration for erroneous channel "
+   196	                        f"indices."
+   197	                    )
+   198	
+   199	        # Determine 3rd dimension (T, Z or none)
+   200	        if len(coords) == 3:
+   201	            if len(self.axes) != 5:
+   202	                raise ValueError(
+   203	                    f"Requested a 3D patch from a 2D image stack with axes {self.axes}."
+   204	                )
+   205	            third_dim = self.axes[2]
+   206	            third_dim_offset, third_dim_size = coords[0], patch_size[0]
+   207	        else:
+   208	            if len(self.axes) != 4:
+   209	                raise ValueError(
+   210	                    f"Requested a 2D patch from a 3D image stack with axes {self.axes}."
+   211	                )
+   212	            third_dim = None
+   213	            third_dim_offset, third_dim_size = 0, 1
+   214	
+   215	        # Set up ROI to extract from each plane as (x, y, w, h)
+   216	        roi = (
+   217	            self._bounding_rectangle.x + coords[-1],
+   218	            self._bounding_rectangle.y + coords[-2],
+   219	            patch_size[-1],
+   220	            patch_size[-2],
+   221	        )
+   222	
+   223	        # Create output array of shape (C, Z, Y, X)
+   224	        n_channels = self.data_shape[1] if channels is None else len(channels)
+   225	        patch = np.empty(
+   226	            (n_channels, third_dim_size, *patch_size[-2:]), dtype=np.float32
+   227	        )
+   228	
+   229	        # Set up plane to index `sample_idx`
+   230	        sample_shape = list(self._sample_axes.values())
+   231	        sample_indices = np.unravel_index(sample_idx, sample_shape)
+   232	        plane = {
+   233	            dimension: int(index)
+   234	            for dimension, index in zip(
+   235	                self._sample_axes.keys(), sample_indices, strict=False
+   236	            )
+   237	        }
+   238	
+   239	        # Read XY planes sequentially
+   240	        channel_iter: Iterable
+   241	        if channels is None:
+   242	            channel_iter = range(self.data_shape[1])  # iter over number of requested C
+   243	        else:
+   244	            channel_iter = list(channels)
+   245	
+   246	        # for each channel
+   247	        for patch_channel, data_channel in enumerate(channel_iter):
+   248	            # pull plane with the given channel and 3rd dim index
+   249	            for third_dim_index in range(third_dim_size):
+   250	                plane["C"] = data_channel
+   251	                if third_dim is not None:
+   252	                    plane[third_dim] = third_dim_offset + third_dim_index
+   253	
+   254	                # read plane
+   255	                extracted_roi = self._czi.read(roi=roi, plane=plane, scene=self.scene)
+   256	                if extracted_roi.ndim == 3:
+   257	                    if extracted_roi.shape[-1] > 1:
+   258	                        raise ValueError(
+   259	                            "CZI files with RGB channels are currently not supported."
+   260	                        )
+   261	
+   262	                    # remove channel dimension
+   263	                    extracted_roi = extracted_roi.squeeze(-1)
+   264	
+   265	                # add requested channel into the patch
+   266	                patch[patch_channel, third_dim_index] = extracted_roi
+   267	
+   268	        # Remove dummy 3rd dimension for 2-D data
+   269	        if third_dim is None:
+   270	            patch = patch.squeeze(1)
+   271	
+   272	        return patch
+   273	
+   274	    def _get_shape(self) -> tuple[str, list[int], Rectangle, dict[str, int]]:
+   275	        """Determines the shape of the selected scene.
+   276	
+   277	        Returns
+   278	        -------
+   279	        axes : str
+   280	            String specifying the axis order. Examples:
+   281	
+   282	            - "SCZYX" for 3-D volumes if `depth_axis` is `"Z"`.
+   283	            - "SCTYX" for time-series if `depth_axis` is `"T"`.
+   284	            - "SCYX" if `depth_axis` is `"none"`.
+   285	
+   286	            The axis `S` is the sample dimension and combines all remaining axes
+   287	            present in the data.
+   288	
+   289	        shape : list[int]
+   290	            The size of each axis, in the order listed in `axes`.
+   291	
+   292	        bounding_rectangle : Rectangle
+   293	            The bounding rectangle of the scene in pixels. The rectangle is
+   294	            defined by its top-left corner (x, y) and its width and height (w, h).
+   295	
+   296	        sample_axes : dict[str, int]
+   297	            A dictionary with information about the remaining axes used for the
+   298	            sample dimension.
+   299	            The keys are the axis names (e.g., "T", "Z") and the values are their
+   300	            respective sizes.
+   301	        """
+   302	        # Get CZI dimensions
+   303	        total_bbox = self._czi.total_bounding_box_no_pyramid
+   304	        if self.scene is None:
+   305	            bounding_rectangle = self._czi.total_bounding_rectangle_no_pyramid
+   306	        else:
+   307	            bounding_rectangle = self._czi.scenes_bounding_rectangle_no_pyramid[
+   308	                self.scene
+   309	            ]
+   310	
+   311	        # Determine if T and Z axis are present
+   312	        # Note: An axis of size 1 is as good as no axis since we cannot use it for 3-D
+   313	        # denoising.
+   314	        has_time = "T" in total_bbox and (total_bbox["T"][1] - total_bbox["T"][0]) > 1
+   315	        has_depth = "Z" in total_bbox and (total_bbox["Z"][1] - total_bbox["Z"][0]) > 1
+   316	
+   317	        # Determine axis order depending on `depth_axis`
+   318	        if self._depth_axis == "Z":
+   319	            axes = "SCZYX"
+   320	            if not has_depth:
+   321	                raise RuntimeError(
+   322	                    f"The CZI file {self.data_path} does not contain a Z axis to use "
+   323	                    'for 3-D denoising. Consider setting `axes="YX"` or '
+   324	                    '`depth_axis="none"` to perform 2-D denoising instead.'
+   325	                )
+   326	        elif self._depth_axis == "T":
+   327	            axes = "SCTYX"
+   328	            if not has_time:
+   329	                raise RuntimeError(
+   330	                    f"The CZI file {self.data_path} does not contain a T axis to use "
+   331	                    'for 3-D denoising. Consider setting `axes="YX"` or '
+   332	                    '`depth_axis="none"` to perform 2-D denoising instead.'
+   333	                )
+   334	        else:
+   335	            axes = "SCYX"
+   336	
+   337	        # Calculcate size of sample dimension S, combining all axes not used elsewhere.
+   338	        # This could, for example, be a time axis. If we only perform 2-D denoising, a
+   339	        # potentially present Z axis would also be used as sample dimension. If both,
+   340	        # T and Z, are present, both need to be combined into the sample dimension.
+   341	        # The same needs to be done to any other potentially present axis in the CZI
+   342	        # file which is not a spatial or channel axis.
+   343	        # The following code calculates the size of the combined sample axis.
+   344	        sample_axes = {}
+   345	        sample_size = 1
+   346	        for dimension, (start, end) in total_bbox.items():
+   347	            if dimension not in axes:
+   348	                sample_axes[dimension] = end - start
+   349	                sample_size *= end - start
+   350	
+   351	        # Determine data shape
+   352	        shape = []
+   353	        for dimension in axes:
+   354	            if dimension == "S":
+   355	                shape.append(sample_size)
+   356	            elif dimension == "Y":
+   357	                shape.append(bounding_rectangle.h)
+   358	            elif dimension == "X":
+   359	                shape.append(bounding_rectangle.w)
+   360	            elif dimension in total_bbox:
+   361	                shape.append(total_bbox[dimension][1] - total_bbox[dimension][0])
+   362	            else:
+   363	                shape.append(1)
+   364	
+   365	        return axes, shape, bounding_rectangle, sample_axes
+   366	
+   367	    @classmethod
+   368	    def get_bounding_rectangles(
+   369	        cls, czi: Path | str | CziReader
+   370	    ) -> dict[int | None, Rectangle]:
+   371	        """Gets the bounding rectangles of all scenes in a CZI file.
+   372	
+   373	        Parameters
+   374	        ----------
+   375	        czi : Path or str or pyczi.CziReader
+   376	            Path to the CZI file or an already opened file as CziReader object.
+   377	
+   378	        Returns
+   379	        -------
+   380	        dict[int | None, Rectangle]
+   381	            A dictionary mapping scene indices to their bounding rectangles in the
+   382	            format `(x, y, w, h)`.
+   383	            If no scenes are present in the CZI file, the returned dictionary will
+   384	            have only one entry with key `None`, whose bounding rectangle covers the
+   385	            entire image.
+   386	        """
+   387	        if not isinstance(czi, CziReader):
+   388	            with open_czi(str(czi)) as czi_reader:
+   389	                return cls.get_bounding_rectangles(czi_reader)
+   390	
+   391	        scenes_bounding_rectangle = czi.scenes_bounding_rectangle_no_pyramid
+   392	        if len(scenes_bounding_rectangle) >= 1:
+   393	            # Ensure keys are int | None for type compatibility
+   394	            return {int(k): v for k, v in scenes_bounding_rectangle.items()}
+   395	        else:
+   396	            return {None: czi.total_bounding_rectangle_no_pyramid}
+[?2004h(base) root@46f9e38ca9dc:/# sed -n 95,300p /testbed/src/careamics/dataset_ng/image_stack/czi_image_stack.py
+[?2004l
+    If the CZI file contains a third dimension (Z or T) and you want to perform 3-D
+    denoising, you need to explicitly set `depth_axis` to `"Z"` or `"T"`:
+    >>> stack_2d = CziImageStack("path/to/file.czi", scene=0)  # doctest: +SKIP
+    >>> stack_2d.axes, stack_2d.data_shape  # doctest: +SKIP
+    ('SCYX', [40, 1, 512, 512])
+    >>> stack_3d = CziImageStack(  # doctest: +SKIP
+    ...     "path/to/file.czi", scene=0, depth_axis="Z"
+    ... )
+    >>> stack_3d.axes, stack_3d.data_shape  # doctest: +SKIP
+    ('SCZYX', [4, 1, 10, 512, 512])
+    """
+
+    def __init__(
+        self,
+        data_path: str | Path,
+        scene: int | None = None,
+        depth_axis: Literal["none", "Z", "T"] = "none",
+    ) -> None:
+        if not pyczi_available:
+            raise ImportError(
+                "The CZI image stack requires the `pylibCZIrw` package to be installed."
+                " Please install it with `pip install careamics[czi]`."
+            )
+
+        _data_path = Path(data_path)
+
+        # Check for scene encoded in filename.
+        # Normally, file path and scene should be provided as separate arguments but
+        # we would also like to support using the `source` property to re-create the
+        # CZI image stack. In this case, the scene index is encoded in the file path.
+        scene_matches = re.match(r"^(.*)@(\d+)$", _data_path.name)
+        if scene_matches:
+            if scene is not None:
+                raise ValueError(
+                    f"Scene index is specified in the filename ({_data_path.name}) and "
+                    f"as an argument ({scene}). Please specify only one."
+                )
+            _data_path = _data_path.parent / scene_matches.group(1)
+            scene = int(scene_matches.group(2))
+
+        # Set variables
+        self.data_path = _data_path
+        self.scene = scene
+        self._depth_axis = depth_axis
+
+        # Open CZI file
+        self._czi = CziReader(str(self.data_path))
+
+        # Determine metadata
+        self.axes, self.data_shape, self._bounding_rectangle, self._sample_axes = (
+            self._get_shape()
+        )
+        self.data_dtype = np.float32
+
+    def __del__(self):
+        if hasattr(self, "_czi"):
+            # Close CZI file
+            self._czi.close()
+
+    def __getstate__(self) -> dict[str, Any]:
+        # Remove CziReader object from state to avoid pickling issues
+        state = self.__dict__.copy()
+        del state["_czi"]
+        return state
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        # Reopen CZI file after unpickling
+        self.__dict__.update(state)
+        self._czi = CziReader(str(self.data_path))
+
+    # TODO: we append the scene index to the file name
+    #       - not sure if this is a good approach
+    @property
+    def source(self) -> Path:
+        filename = self.data_path.name
+        if self.scene is not None:
+            filename = f"{filename}@{self.scene}"
+        return self.data_path.parent / filename
+
+    def extract_patch(
+        self, sample_idx: int, coords: Sequence[int], patch_size: Sequence[int]
+    ) -> NDArray:
+        return self.extract_channel_patch(sample_idx, None, coords, patch_size)
+
+    def extract_channel_patch(
+        self,
+        sample_idx: int,
+        channels: Sequence[int] | None,  # `channels = None` to select all channels
+        coords: Sequence[int],
+        patch_size: Sequence[int],
+    ) -> NDArray:
+        # check that channels are within bounds
+        if channels is not None:
+            max_channel = self.data_shape[1] - 1  # channel is second dimension
+            for ch in channels:
+                if ch > max_channel:
+                    raise ValueError(
+                        f"Channel index {ch} is out of bounds for data with "
+                        f"{self.data_shape[1]} channels. Check the provided `channels` "
+                        f"parameter in the configuration for erroneous channel "
+                        f"indices."
+                    )
+
+        # Determine 3rd dimension (T, Z or none)
+        if len(coords) == 3:
+            if len(self.axes) != 5:
+                raise ValueError(
+                    f"Requested a 3D patch from a 2D image stack with axes {self.axes}."
+                )
+            third_dim = self.axes[2]
+            third_dim_offset, third_dim_size = coords[0], patch_size[0]
+        else:
+            if len(self.axes) != 4:
+                raise ValueError(
+                    f"Requested a 2D patch from a 3D image stack with axes {self.axes}."
+                )
+            third_dim = None
+            third_dim_offset, third_dim_size = 0, 1
+
+        # Set up ROI to extract from each plane as (x, y, w, h)
+        roi = (
+            self._bounding_rectangle.x + coords[-1],
+            self._bounding_rectangle.y + coords[-2],
+            patch_size[-1],
+            patch_size[-2],
+        )
+
+        # Create output array of shape (C, Z, Y, X)
+        n_channels = self.data_shape[1] if channels is None else len(channels)
+        patch = np.empty(
+            (n_channels, third_dim_size, *patch_size[-2:]), dtype=np.float32
+        )
+
+        # Set up plane to index `sample_idx`
+        sample_shape = list(self._sample_axes.values())
+        sample_indices = np.unravel_index(sample_idx, sample_shape)
+        plane = {
+            dimension: int(index)
+            for dimension, index in zip(
+                self._sample_axes.keys(), sample_indices, strict=False
+            )
+        }
+
+        # Read XY planes sequentially
+        channel_iter: Iterable
+        if channels is None:
+            channel_iter = range(self.data_shape[1])  # iter over number of requested C
+        else:
+            channel_iter = list(channels)
+
+        # for each channel
+        for patch_channel, data_channel in enumerate(channel_iter):
+            # pull plane with the given channel and 3rd dim index
+            for third_dim_index in range(third_dim_size):
+                plane["C"] = data_channel
+                if third_dim is not None:
+                    plane[third_dim] = third_dim_offset + third_dim_index
+
+                # read plane
+                extracted_roi = self._czi.read(roi=roi, plane=plane, scene=self.scene)
+                if extracted_roi.ndim == 3:
+                    if extracted_roi.shape[-1] > 1:
+                        raise ValueError(
+                            "CZI files with RGB channels are currently not supported."
+                        )
+
+                    # remove channel dimension
+                    extracted_roi = extracted_roi.squeeze(-1)
+
+                # add requested channel into the patch
+                patch[patch_channel, third_dim_index] = extracted_roi
+
+        # Remove dummy 3rd dimension for 2-D data
+        if third_dim is None:
+            patch = patch.squeeze(1)
+
+        return patch
+
+    def _get_shape(self) -> tuple[str, list[int], Rectangle, dict[str, int]]:
+        """Determines the shape of the selected scene.
+
+        Returns
+        -------
+        axes : str
+            String specifying the axis order. Examples:
+
+            - "SCZYX" for 3-D volumes if `depth_axis` is `"Z"`.
+            - "SCTYX" for time-series if `depth_axis` is `"T"`.
+            - "SCYX" if `depth_axis` is `"none"`.
+
+            The axis `S` is the sample dimension and combines all remaining axes
+            present in the data.
+
+        shape : list[int]
+            The size of each axis, in the order listed in `axes`.
+
+        bounding_rectangle : Rectangle
+            The bounding rectangle of the scene in pixels. The rectangle is
+            defined by its top-left corner (x, y) and its width and height (w, h).
+
+        sample_axes : dict[str, int]
+            A dictionary with information about the remaining axes used for the
+            sample dimension.
+            The keys are the axis names (e.g., "T", "Z") and the values are their
+            respective sizes.
+[?2004h(base) root@46f9e38ca9dc:/# cd /testbed && python - <<'EOF'
+[?2004l[?2004h> p='src/careamics/dataset_ng/image_stack/czi_image_stack.py'
+[?2004l[?2004h> s=open(p).read()
+[?2004l[?2004h> a='''        patch = np.empty(
+[?2004l[?2004h>             (n_channels, third_dim_size, *patch_size[-2:]), dtype=np.float32
+[?2004l[?2004h>         )'''
+[?2004l[?2004h> b='''        # zeros so that out-of-bounds planes (Z/T) are zero-padded
+[?2004l[?2004h>         patch = np.zeros(
+[?2004l[?2004h>             (n_channels, third_dim_size, *patch_size[-2:]), dtype=np.float32
+[?2004l[?2004h>         )'''
+[?2004l[?2004h> assert a in s
+[?2004l[?2004h> s=s.replace(a,b)
+[?2004l[?2004h> c='''                if third_dim is not None:
+[?2004l[?2004h>                     plane[third_dim] = third_dim_offset + third_dim_index
+[?2004l[?2004h> '''
+[?2004l[?2004h> d='''                if third_dim is not None:
+[?2004l[?2004h>                     depth_idx = third_dim_offset + third_dim_index
+[?2004l[?2004h>                     if depth_idx < 0 or depth_idx >= self.data_shape[2]:
+[?2004l[?2004h>                         # outside the stack: leave the zero-padded slice
+[?2004l[?2004h>                         continue
+[?2004l[?2004h>                     plane[third_dim] = depth_idx
+[?2004l[?2004h> '''
+[?2004l[?2004h> assert c in s
+[?2004l[?2004h> s=s.replace(c,d)
+[?2004l[?2004h> open(p,'w').write(s)
+[?2004l[?2004h> EOF
+[?2004l[?2004h(base) root@46f9e38ca9dc:/testbed# git diff
+[?2004l[1mdiff --git a/src/careamics/dataset_ng/image_stack/czi_image_stack.py b/src/careamics/dataset_ng/image_stack/czi_image_stack.py[m
+[1mindex f4d4179..2d95407 100644[m
+[1m--- a/src/careamics/dataset_ng/image_stack/czi_image_stack.py[m
+[1m+++ b/src/careamics/dataset_ng/image_stack/czi_image_stack.py[m
+[36m@@ -222,7 +222,8 @@[m [mclass CziImageStack:[m
+ [m
+         # Create output array of shape (C, Z, Y, X)[m
+         n_channels = self.data_shape[1] if channels is None else len(channels)[m
+[31m-        patch = np.empty([m
+[32m+[m[32m        # zeros so that out-of-bounds planes (Z/T) are zero-padded[m
+[32m+[m[32m        patch = np.zeros([m
+             (n_channels, third_dim_size, *patch_size[-2:]), dtype=np.float32[m
+         )[m
+ [m
+[36m@@ -249,7 +250,11 @@[m [mclass CziImageStack:[m
+             for third_dim_index in range(third_dim_size):[m
+                 plane["C"] = data_channel[m
+                 if third_dim is not None:[m
+[31m-                    plane[third_dim] = third_dim_offset + third_dim_index[m
+[32m+[m[32m                    depth_idx = third_dim_offset + third_dim_index[m
+[32m+[m[32m                    if depth_idx < 0 or depth_idx >= self.data_shape[2]:[m
+[32m+[m[32m                        # outside the stack: leave the zero-padded slice[m
+[32m+[m[32m                        continue[m
+[32m+[m[32m                    plane[third_dim] = depth_idx[m
+ [m
+                 # read plane[m
+                 extracted_roi = self._czi.read(roi=roi, plane=plane, scene=self.scene)[m
+
+
+
+
+
+
+
+
+
+
+
+
+[7m--More--[K(END)[27m[K[7m--More--[K(END)[27m[K[7mNo previous regular expression[27m[K
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+...skipping 1 line
+[?2004h(base) root@46f9e38ca9dc:/testbed# /dataset_ng/image_stack/czi -q 2>&1 | tail -8
+[?2004lbash: /dataset_ng/image_stack/czi: No such file or directory
+[?2004h(base) root@46f9e38ca9dc:/testbed# clear; .venv/bin/python -m pytest tests/dataset_ng/image_stack/czi tests/dataset_ng/image_stack_loader/test_czi_image_stack_loader.py -q 2>&1 | tail -8
+[?2004l[H[J[3Jclear; .venv/bin/python -m pytest tests/dataset_ng/image_stack/czi tests/dataset_ng/image_stack_loader/test_czi_image_stack_loader.py -q 2>&1 | tail -8

@@ -1,0 +1,934 @@
+asciinema rec --stdin /logs/agent/recording.cast
+[?2004h(testbed) root@f495044e635d:/testbed# asciinema rec --stdin /logs/agent/recording.cast
+[?2004l[0;32masciinema: recording asciicast to /logs/agent/recording.cast[0m
+[0;32masciinema: press <ctrl-d> or type "exit" when you're done[0m
+[?2004h(testbed) root@f495044e635d:/testbed# clear
+[?2004l[H[J[3J[?2004h(testbed) root@f495044e635d:/testbed# cd /testbed && git log --oneline | head -3; ls; ls sql_metadata; grep -rn "sqlglot\|warn\|logging" sql_metadata | head -50 M[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[K0
+[?2004l425b463 Bump mypy from 1.20.2 to 2.0.0 (#624)
+f2fc3fc Bump sqlglot from 30.6.0 to 30.7.0 (#623)
+eb40c94 Bump mypy from 1.19.1 to 1.20.2 (#621)
+AGENTS.md  ARCHITECTURE.md  CLAUDE.md  LICENSE	Makefile  README.md  poetry.lock  pyproject.toml  sql_metadata	test
+__init__.py    column_extractor.py  dialect_parser.py  generalizator.py   nested_resolver.py  py.typed		       sql_cleaner.py	   utils.py
+ast_parser.py  comments.py	    exceptions.py      keywords_lists.py  parser.py	      query_type_extractor.py  table_extractor.py
+sql_metadata/sql_cleaner.py:3:Pure string transformations — no sqlglot dependency.  Handles comment
+sql_metadata/sql_cleaner.py:12:from sqlglot.errors import TokenError
+sql_metadata/sql_cleaner.py:13:from sqlglot.tokens import Tokenizer, TokenType
+sql_metadata/sql_cleaner.py:52:    Needed because sqlglot cannot parse double-wrapped non-SELECT
+sql_metadata/sql_cleaner.py:76:    sqlglot cannot parse ``WITH db.cte_name AS (...)`` because it
+sql_metadata/sql_cleaner.py:129:        Walks sqlglot's tokenizer output, emitting each token's original
+sql_metadata/sql_cleaner.py:203:        # so sqlglot doesn't treat variables as tables.
+sql_metadata/table_extractor.py:1:"""Extract tables and table aliases from a sqlglot AST.
+sql_metadata/table_extractor.py:6:character position from sqlglot's tokenizer (``Identifier.meta['start']``),
+sql_metadata/table_extractor.py:12:from sqlglot import exp
+sql_metadata/table_extractor.py:13:from sqlglot.dialects.dialect import DialectType
+sql_metadata/table_extractor.py:112:    """Extract table names and aliases from a sqlglot AST.
+sql_metadata/table_extractor.py:117:    sqlglot's tokenizer (``Identifier.meta['start']``).
+sql_metadata/table_extractor.py:119:    :param ast: Root AST node produced by sqlglot.
+sql_metadata/table_extractor.py:150:        first identifier token (from sqlglot's ``Identifier.meta``),
+sql_metadata/table_extractor.py:254:        sqlglot parses the empty segment as ``db=''`` (a string), whereas
+sql_metadata/table_extractor.py:274:        # e.g. SELECT * FROM server..table — sqlglot records the empty
+sql_metadata/table_extractor.py:289:        sqlglot's tokenizer attaches ``meta['start']`` (0-based character
+sql_metadata/query_type_extractor.py:1:"""Extract the query type from a sqlglot AST root node.
+sql_metadata/query_type_extractor.py:5:``INTERSECT``, ``EXCEPT``) and opaque ``Command`` nodes that sqlglot
+sql_metadata/query_type_extractor.py:9:import logging
+sql_metadata/query_type_extractor.py:12:from sqlglot import exp
+sql_metadata/query_type_extractor.py:18:logger = logging.getLogger(__name__)
+sql_metadata/query_type_extractor.py:39:    """Determine the query type from a sqlglot AST root node.
+sql_metadata/query_type_extractor.py:44:    that sqlglot could not fully parse.
+sql_metadata/query_type_extractor.py:107:        not supported by any sqlglot dialect and degrades to
+sql_metadata/query_type_extractor.py:127:        sqlglot.  In the first case a "not supported" message is raised;
+sql_metadata/generalizator.py:20:    for grouping structurally identical queries in monitoring and logging
+sql_metadata/__init__.py:13:Under the hood the library delegates to `sqlglot <https://github.com/tobymao/sqlglot>`_
+sql_metadata/comments.py:1:"""Extract and strip SQL comments using the sqlglot tokenizer.
+sql_metadata/comments.py:3:sqlglot's tokenizer skips comments during tokenization, which means
+sql_metadata/comments.py:11:  included) for inspection or logging.
+sql_metadata/comments.py:17:by :mod:`_ast` before handing SQL to ``sqlglot.parse()``; it always uses
+sql_metadata/comments.py:24:from sqlglot.errors import TokenError
+sql_metadata/comments.py:25:from sqlglot.tokens import Tokenizer
+sql_metadata/comments.py:29:    """Select the appropriate sqlglot tokenizer for *sql*.
+sql_metadata/comments.py:31:    The default sqlglot tokenizer does **not** treat ``#`` as a comment
+sql_metadata/comments.py:39:    :rtype: sqlglot.tokens.Tokenizer
+sql_metadata/comments.py:42:        from sqlglot.dialects.mysql import MySQL
+sql_metadata/comments.py:44:        # Pass dialect="mysql" so the cached TokenizerCore (sqlglot >=30.7.0
+sql_metadata/comments.py:150:    """Strip **all** comments — including ``#`` lines — for sqlglot parsing.
+sql_metadata/comments.py:154:    comments are removed before ``sqlglot.parse()`` sees the SQL.  The
+sql_metadata/comments.py:172:        from sqlglot.dialects.mysql import MySQL
+sql_metadata/comments.py:175:        # sqlglot >=30.7.0 TokenizerCore cache from being primed with
+sql_metadata/ast_parser.py:1:"""Wrap ``sqlglot.parse()`` to produce an AST from raw SQL strings.
+sql_metadata/ast_parser.py:6:always receive a clean ``sqlglot.exp.Expression`` tree (or ``None`` /
+sql_metadata/ast_parser.py:10:from sqlglot import exp
+sql_metadata/ast_parser.py:11:from sqlglot.dialects.dialect import DialectType
+sql_metadata/ast_parser.py:22:    which point the SQL is cleaned and parsed through one or more sqlglot
+sql_metadata/ast_parser.py:39:        """The sqlglot AST for the query, lazily parsed on first access.
+grep: write error: Broken pipe
+[?2004h(testbed) root@f495044e635d:/testbed# cat sql_metadata/ast_parser.py sql_metadata/dialect_parser.py; grep -rn 'warn\|logger\|logging' sql_metadata
+[?2004l"""Wrap ``sqlglot.parse()`` to produce an AST from raw SQL strings.
+
+Thin orchestrator that composes :class:`~sql_cleaner.SqlCleaner` (raw SQL
+preprocessing) and :class:`~dialect_parser.DialectParser` (dialect
+detection, parsing, quality validation) so that downstream extractors
+always receive a clean ``sqlglot.exp.Expression`` tree (or ``None`` /
+``ValueError``).
+"""
+
+from sqlglot import exp
+from sqlglot.dialects.dialect import DialectType
+
+from sql_metadata.dialect_parser import DialectParser
+from sql_metadata.sql_cleaner import SqlCleaner
+
+
+class ASTParser:
+    """Lazy wrapper around SQL parsing with dialect auto-detection.
+
+    Instantiated once per :class:`Parser` with the raw SQL string.  The
+    actual parsing is deferred until :attr:`ast` is first accessed, at
+    which point the SQL is cleaned and parsed through one or more sqlglot
+    dialects until a satisfactory AST is obtained.
+
+    :param sql: Raw SQL query string.
+    :type sql: str
+    """
+
+    def __init__(self, sql: str) -> None:
+        self._raw_sql = sql
+        self._ast: exp.Expression | None = None
+        self._dialect: DialectType = None
+        self._parsed = False
+        self._is_replace = False
+        self._cte_name_map: dict[str, str] = {}
+
+    @property
+    def ast(self) -> exp.Expression | None:
+        """The sqlglot AST for the query, lazily parsed on first access.
+
+        :returns: Root AST node, or ``None`` for empty/comment-only queries.
+        :rtype: exp.Expression
+        :raises ValueError: If the SQL is malformed and cannot be parsed.
+        """
+        if self._parsed:
+            return self._ast
+        self._parsed = True
+        self._ast = self._parse(self._raw_sql)
+        return self._ast
+
+    def _ensure_parsed(self) -> None:
+        """Trigger lazy parsing so side-effect fields are populated."""
+        _ = self.ast
+
+    @property
+    def dialect(self) -> DialectType:
+        """The sqlglot dialect that produced the current AST.
+
+        Set as a side-effect of :attr:`ast` access.  May be ``None``
+        (default dialect), a string like ``"mysql"``, or a custom
+        :class:`Dialect` subclass such as :class:`HashVarDialect`.
+
+        :rtype: DialectType
+        """
+        self._ensure_parsed()
+        return self._dialect
+
+    @property
+    def is_replace(self) -> bool:
+        """Whether the original query was a ``REPLACE INTO`` statement.
+
+        ``REPLACE INTO`` is rewritten to ``INSERT INTO`` before parsing
+        (sqlglot otherwise produces an opaque ``Command`` node).  This
+        flag allows :attr:`Parser.query_type` to restore the correct
+        :class:`QueryType.REPLACE` value.
+
+        :rtype: bool
+        """
+        self._ensure_parsed()
+        return self._is_replace
+
+    @property
+    def cte_name_map(self) -> dict[str, str]:
+        """Map of placeholder CTE names back to their original qualified form.
+
+        Keys are underscore-separated placeholders (``db__DOT__name``),
+        values are the original dotted names (``db.name``).
+
+        :rtype: dict[str, str]
+        """
+        self._ensure_parsed()
+        return self._cte_name_map
+
+    def _parse(self, sql: str) -> exp.Expression | None:
+        """Parse *sql* into a sqlglot AST.
+
+        Delegates preprocessing to :class:`SqlCleaner` and dialect
+        detection / parsing to :class:`DialectParser`.
+
+        :param sql: Raw SQL string (may include comments).
+        :type sql: str
+        :returns: Root AST node, or ``None`` for empty input.
+        :rtype: exp.Expression | None
+        :raises ValueError: If the SQL is malformed.
+        """
+        if not sql or not sql.strip():
+            return None
+
+        result = SqlCleaner.clean(sql)
+        if result.sql is None:
+            return None
+
+        self._is_replace = result.is_replace
+        self._cte_name_map = result.cte_name_map
+
+        ast, self._dialect = DialectParser().parse(result.sql)
+        return ast
+"""SQL dialect detection, parsing, and parse-quality validation.
+
+Combines dialect heuristics (which sqlglot dialect to try), the actual
+``sqlglot.parse()`` call, and degraded-result detection into a single
+class so that callers only need to call :meth:`DialectParser.parse`.
+"""
+
+import logging
+from typing import Any
+
+import sqlglot
+from sqlglot import exp
+from sqlglot.dialects.dialect import Dialect, DialectType
+from sqlglot.dialects.redshift import Redshift
+from sqlglot.dialects.tsql import TSQL
+from sqlglot.errors import ParseError, TokenError
+from sqlglot.parsers.redshift import RedshiftParser
+from sqlglot.tokens import Tokenizer as BaseTokenizer
+
+from sql_metadata.comments import _has_hash_variables
+from sql_metadata.exceptions import InvalidQueryDefinition
+
+#: Table names that indicate a degraded parse result.
+_BAD_TABLE_NAMES = frozenset({"IGNORE", ""})
+
+#: SQL keywords that should not appear as bare column names.
+_BAD_COLUMN_NAMES = frozenset({"UNIQUE", "DISTINCT", "SELECT", "FROM", "WHERE"})
+
+
+# ---------------------------------------------------------------------------
+# Custom dialect classes
+# ---------------------------------------------------------------------------
+
+
+class HashVarDialect(Dialect):
+    """Custom sqlglot dialect that treats ``#WORD`` as identifiers.
+
+    MSSQL uses ``#`` to prefix temporary table names (e.g. ``#temp``)
+    and some template engines use ``#VAR#`` placeholders.  The default
+    sqlglot tokenizer treats ``#`` as an unknown single-character token;
+    this dialect moves it into ``VAR_SINGLE_TOKENS`` so it becomes part
+    of a ``VAR`` token instead.
+    """
+
+    class Tokenizer(BaseTokenizer):
+        """Tokenizer subclass that includes ``#`` in variable tokens.
+
+        Removes ``#`` from ``SINGLE_TOKENS`` and adds it to
+        ``VAR_SINGLE_TOKENS`` so that ``#temp`` is lexed as a single
+        ``VAR`` token instead of ``#`` + ``temp``.
+        """
+
+        SINGLE_TOKENS = {**BaseTokenizer.SINGLE_TOKENS}
+        SINGLE_TOKENS.pop("#", None)
+        VAR_SINGLE_TOKENS = {*BaseTokenizer.VAR_SINGLE_TOKENS, "#"}
+
+
+class _RedshiftAppendParser(RedshiftParser):
+    """Redshift parser extended with ``ALTER TABLE … APPEND FROM``.
+
+    Adds an ``APPEND`` entry to ``ALTER_PARSERS`` so that the Redshift-
+    specific ``ALTER TABLE t APPEND FROM src`` syntax produces a proper
+    ``exp.Alter`` node instead of degrading to ``exp.Command``.
+    """
+
+    def _parse_alter_table_append(self) -> "exp.Expr | None":
+        """Parse the ``FROM <table>`` portion of an ``APPEND FROM`` clause.
+
+        :returns: The parsed table expression, or ``None``.
+        :rtype: exp.Expr | None
+        """
+        self._match_text_seq("FROM")
+        return self._parse_table()
+
+    ALTER_PARSERS = {
+        **RedshiftParser.ALTER_PARSERS,
+        "APPEND": lambda self: self._parse_alter_table_append(),
+    }
+
+
+class RedshiftAppendDialect(Redshift):
+    """Redshift dialect extended with ``ALTER TABLE ... APPEND FROM`` support.
+
+    Redshift's ``APPEND FROM`` syntax is not natively supported by sqlglot,
+    which causes the statement to degrade to ``exp.Command``.  This dialect
+    adds an ``APPEND`` entry to ``ALTER_PARSERS`` so the statement is parsed
+    as a proper ``exp.Alter`` with ``exp.Table`` nodes.
+    """
+
+    Parser = _RedshiftAppendParser
+
+
+class BracketedTableDialect(TSQL):
+    """TSQL dialect for queries containing ``[bracketed]`` identifiers.
+
+    sqlglot's TSQL dialect correctly interprets square-bracket quoting,
+    which the default dialect does not.  This thin subclass exists so
+    that ``TableExtractor`` can ``isinstance``-check to enable
+    bracket-preserving table name construction.
+    """
+
+
+# ---------------------------------------------------------------------------
+# DialectParser
+# ---------------------------------------------------------------------------
+
+
+class DialectParser:
+    """Detect the appropriate sqlglot dialect and parse SQL into an AST.
+
+    SQL varies across database engines — back-ticks (MySQL), square
+    brackets (TSQL), ``#temp`` tables (MSSQL), ``LATERAL VIEW`` (Hive),
+    etc.  A single sqlglot dialect cannot handle all of them, so this
+    class first inspects the raw SQL for dialect markers, then tries
+    candidate dialects in order and picks the first result that passes
+    quality checks.
+    """
+
+    def parse(self, clean_sql: str) -> tuple[exp.Expression, DialectType]:
+        """Parse *clean_sql* into a sqlglot AST, returning ``(ast, dialect)``.
+
+        Entry point for the two-phase process: first
+        :meth:`_detect_dialects` builds a priority-ordered list of
+        candidate dialects from syntactic markers in the SQL, then
+        :meth:`_try_dialects` attempts each one and returns the first
+        non-degraded result.
+
+        :param clean_sql: Preprocessed SQL string produced by
+            :class:`~sql_metadata.sql_cleaner.SqlCleaner` (comments
+            stripped, outer parentheses removed, CTE names normalised).
+        :returns: 2-tuple of ``(ast_root_node, winning_dialect)``.
+        :raises InvalidQueryDefinition: If every candidate dialect
+            fails to produce a usable AST.
+        """
+        dialects = self._detect_dialects(clean_sql)
+        return self._try_dialects(clean_sql, dialects)
+
+    # -- dialect detection --------------------------------------------------
+
+    @staticmethod
+    def _detect_dialects(sql: str) -> list[Any]:
+        """Build a priority-ordered list of sqlglot dialects for *sql*.
+
+        Scans the SQL string for syntactic markers that reveal which
+        database engine produced it and returns the most likely dialect
+        first.  Every list includes at least one fallback so that the
+        subsequent :meth:`_try_dialects` loop always has alternatives.
+
+        Heuristics (checked in order, first match wins):
+
+        * ``#WORD`` patterns → :class:`HashVarDialect` (MSSQL ``#temp``
+          tables or ``#VAR#`` template placeholders).
+        * Back-tick quoting → ``"mysql"`` (MySQL-style identifiers).
+        * ``LATERAL VIEW`` → ``"spark"`` (Hive/Spark explode syntax).
+        * Square brackets or ``TOP`` keyword →
+          :class:`BracketedTableDialect` (TSQL bracket-quoted names).
+        * ``UNIQUE`` keyword → default, ``"mysql"``, ``"oracle"``
+          (ambiguous across engines).
+        * ``APPEND FROM`` → :class:`RedshiftAppendDialect` (Redshift
+          ``ALTER TABLE … APPEND FROM`` not natively supported).
+        * No markers → default dialect with ``"mysql"`` fallback.
+
+        :param sql: Cleaned SQL string.
+        :returns: Ordered list of dialect identifiers or classes to
+            attempt.
+        """
+        upper = sql.upper()
+        if _has_hash_variables(sql):
+            return [HashVarDialect, None, "mysql"]
+        if "`" in sql:
+            return ["mysql", None]
+        if "LATERAL VIEW" in upper:
+            return ["spark", None, "mysql"]
+        if "[" in sql or " TOP " in upper:
+            return [BracketedTableDialect, None, "mysql"]
+        if " UNIQUE " in upper:
+            return [None, "mysql", "oracle"]
+        if "APPEND FROM" in upper:
+            return [RedshiftAppendDialect, None, "mysql"]
+        return [None, "mysql"]
+
+    # -- parsing ------------------------------------------------------------
+
+    def _try_dialects(
+        self, clean_sql: str, dialects: list[Any]
+    ) -> tuple[exp.Expression, DialectType]:
+        """Try each candidate dialect in order and return the first good result.
+
+        Iterates over *dialects*, calling :meth:`_parse_with_dialect` for
+        each.  A result is accepted immediately if it is the last dialect
+        in the list (best-effort) or if :meth:`_is_degraded` reports no
+        quality issues.  Degraded results from non-last dialects are
+        skipped so the next candidate gets a chance.
+
+        :param clean_sql: Preprocessed SQL string.
+        :param dialects: Priority-ordered list from :meth:`_detect_dialects`.
+        :returns: 2-tuple of ``(ast_root_node, winning_dialect)``.
+        :raises InvalidQueryDefinition: If the last dialect raises a
+            parse error, or if no dialect produces a usable AST.
+        """
+        for dialect in dialects:
+            try:
+                result = self._parse_with_dialect(clean_sql, dialect)
+                if result is None:
+                    continue
+                is_last = dialect == dialects[-1]
+                if not is_last and self._is_degraded(result, clean_sql):
+                    continue
+                return result, dialect
+            except (ParseError, TokenError):
+                if dialect is not None and dialect == dialects[-1]:
+                    raise InvalidQueryDefinition(
+                        "Query could not be parsed — SQL syntax error"
+                    )
+                continue
+
+        raise InvalidQueryDefinition(
+            "Query could not be parsed — no dialect could handle this SQL"
+        )
+
+    @staticmethod
+    def _parse_with_dialect(clean_sql: str, dialect: Any) -> exp.Expression | None:
+        """Parse *clean_sql* with a single sqlglot dialect.
+
+        Uses ``ErrorLevel.WARN`` so that sqlglot returns a best-effort
+        AST instead of raising on the first syntax problem — the caller
+        decides whether the result is good enough via
+        :meth:`_is_degraded`.
+
+        The sqlglot logger is temporarily raised to ``CRITICAL`` during
+        the parse call because ``WARN`` mode emits noisy warnings for
+        every token it cannot handle.  Since :meth:`_try_dialects`
+        intentionally tries multiple dialects expecting some to produce
+        degraded results, those warnings are expected and would mislead
+        end-users if left visible.
+
+        :param clean_sql: Preprocessed SQL string.
+        :param dialect: A sqlglot dialect identifier, class, or ``None``
+            for the default dialect.
+        :returns: The root AST node, or ``None`` if sqlglot could not
+            produce any result.
+        """
+        logger = logging.getLogger("sqlglot")
+        old_level = logger.level
+        logger.setLevel(logging.CRITICAL)
+        try:
+            results = sqlglot.parse(
+                clean_sql,
+                dialect=dialect,
+                error_level=sqlglot.ErrorLevel.WARN,
+            )
+        finally:
+            logger.setLevel(old_level)
+
+        if not results or results[0] is None:
+            return None
+        return results[0]  # type: ignore[return-value]
+
+    # -- quality checks -----------------------------------------------------
+
+    def _is_degraded(self, result: exp.Expression, clean_sql: str) -> bool:
+        """Return ``True`` when the parse result is low quality.
+
+        A degraded result means the dialect parsed the SQL without
+        raising, but the AST is suspicious — either the whole statement
+        collapsed into an opaque ``exp.Command`` (when it should not
+        have) or :meth:`_has_parse_issues` found placeholder-like table
+        or column names.  When ``True``, :meth:`_try_dialects` skips
+        this dialect and moves on to the next candidate.
+
+        :param result: Root AST node from :meth:`_parse_with_dialect`.
+        :param clean_sql: Original cleaned SQL (needed to check whether
+            ``exp.Command`` is expected).
+        :returns: ``True`` if the result should be discarded in favour
+            of the next dialect.
+        """
+        if isinstance(result, exp.Command) and not self._is_expected_command(clean_sql):
+            return True
+        return self._has_parse_issues(result)
+
+    @staticmethod
+    def _is_expected_command(sql: str) -> bool:
+        """Return ``True`` when *sql* legitimately parses as ``exp.Command``.
+
+        Some dialect-specific DDL (e.g. Hive ``CREATE FUNCTION … USING
+        JAR … WITH SERDEPROPERTIES``) is not supported by any sqlglot
+        dialect and always degrades to ``exp.Command``.  This method
+        whitelists those known cases so :meth:`_is_degraded` does not
+        reject them.
+
+        :param sql: Cleaned SQL string.
+        :returns: ``True`` if ``exp.Command`` is the expected result.
+        """
+        upper = sql.strip().upper()
+        return upper.startswith("CREATE FUNCTION")
+
+    @staticmethod
+    def _has_parse_issues(ast: exp.Expression) -> bool:
+        """Walk the AST looking for signs of a degraded or incorrect parse.
+
+        When sqlglot misinterprets a query it often places SQL keywords
+        (``UNIQUE``, ``DISTINCT``, etc.) into column or table name
+        positions, or produces table nodes with empty names.  This
+        method scans all :class:`~sqlglot.exp.Table` and
+        :class:`~sqlglot.exp.Column` nodes for those telltale patterns.
+
+        :param ast: Root AST node to inspect.
+        :returns: ``True`` if suspicious nodes were found.
+        """
+        for table in ast.find_all(exp.Table):
+            if table.name in _BAD_TABLE_NAMES:
+                return True
+        for col in ast.find_all(exp.Column):
+            if col.name.upper() in _BAD_COLUMN_NAMES and not col.table:
+                return True
+        return False
+sql_metadata/query_type_extractor.py:9:import logging
+sql_metadata/query_type_extractor.py:18:logger = logging.getLogger(__name__)
+sql_metadata/query_type_extractor.py:98:        logger.error("Not supported query type: %s", shorten_query)
+sql_metadata/generalizator.py:20:    for grouping structurally identical queries in monitoring and logging
+sql_metadata/comments.py:11:  included) for inspection or logging.
+sql_metadata/dialect_parser.py:8:import logging
+sql_metadata/dialect_parser.py:230:        The sqlglot logger is temporarily raised to ``CRITICAL`` during
+sql_metadata/dialect_parser.py:231:        the parse call because ``WARN`` mode emits noisy warnings for
+sql_metadata/dialect_parser.py:234:        degraded results, those warnings are expected and would mislead
+sql_metadata/dialect_parser.py:243:        logger = logging.getLogger("sqlglot")
+sql_metadata/dialect_parser.py:244:        old_level = logger.level
+sql_metadata/dialect_parser.py:245:        logger.setLevel(logging.CRITICAL)
+sql_metadata/dialect_parser.py:253:            logger.setLevel(old_level)
+sql_metadata/parser.py:14:import logging
+sql_metadata/parser.py:42:    :param disable_logging: If ``True``, suppress all log output.
+sql_metadata/parser.py:43:    :type disable_logging: bool
+sql_metadata/parser.py:46:    def __init__(self, sql: str = "", disable_logging: bool = False) -> None:
+sql_metadata/parser.py:47:        self._logger = logging.getLogger(self.__class__.__name__)
+sql_metadata/parser.py:48:        self._logger.disabled = disable_logging
+[?2004h(testbed) root@f495044e635d:/testbed# cat > /tmp/t.py <<'EOF'
+[?2004l[?2004h> import logging, warnings
+[?2004l[?2004h> logging.basicConfig(level=logging.DEBUG)
+[?2004l[?2004h> warnings.simplefilter("always")
+[?2004l[?2004h> from sql_metadata import Parser
+[?2004l[?2004h> q = "SELECT A.id, (SELECT STUFF((SELECT ',' + B.[name] FROM tb B WHERE B.[id] = A.id FOR XML PATH('')), 1, 1, '')) AS names FROM ta A"
+[?2004l[?2004h> p = Parser(q)
+[?2004l[?2004h> print(p.tables, p.columns, p.columns_aliases)
+[?2004l[?2004h> EOF
+[?2004l[?2004h(testbed) root@f495044e635d:/testbed# python /tmp/t.py
+[?2004lgrep -n "\.sql(\|dialect" sql_metadata/column_extractor.py sql_metadata/nested_resolver.py sql_metadata/utils.py sql_metadata/parser.py | head -60
+WARNING:sqlglot:Unsupported query option.
+WARNING:sqlglot:Unsupported query option.
+WARNING:sqlglot:Unsupported query option.
+['tb', 'ta'] ['ta.id', 'tb.name', 'tb.id'] {'names': ['tb.name', 'tb.id', 'ta.id']}
+[?2004h(testbed) root@f495044e635d:/testbed# grep -n "\.sql(\|dialect" sql_metadata/column_extractor.py sql_metadata/nested_resolver.py sql_metadata/utils.py sql_metadata/parser.py | head -60
+[?2004lsql_metadata/column_extractor.py:785:        (used by some dialects for temp-table markers).
+sql_metadata/column_extractor.py:992:        used by some dialects (e.g. ClickHouse's
+sql_metadata/nested_resolver.py:44:            f"{self.sql(e, 'this')} DIV {self.sql(e, 'expression')}"
+sql_metadata/nested_resolver.py:58:            return f"IFNULL({self.sql(args[0])}, {self.sql(args[1])})"
+sql_metadata/nested_resolver.py:59:        args_sql = ", ".join(self.sql(a) for a in args)
+sql_metadata/nested_resolver.py:70:            f"DATE_ADD({self.sql(expression, 'this')}, "
+sql_metadata/nested_resolver.py:71:            f"{self.sql(expression, 'expression')})"
+sql_metadata/nested_resolver.py:82:            f"DATE_SUB({self.sql(expression, 'this')}, "
+sql_metadata/nested_resolver.py:83:            f"{self.sql(expression, 'expression')})"
+sql_metadata/nested_resolver.py:96:        this = self.sql(expression, "this")
+sql_metadata/nested_resolver.py:105:                left = self.sql(expr_node, "this")
+sql_metadata/nested_resolver.py:107:        return f"DATE_ADD({this}, {self.sql(expression, 'expression')})"
+sql_metadata/nested_resolver.py:122:            return f"{self.sql(child, 'this')} IS NOT NULL"
+sql_metadata/nested_resolver.py:124:            return f"{self.sql(child, 'this')} NOT IN ({self.expressions(child)})"
+sql_metadata/parser.py:5:* :class:`~ast_parser.ASTParser` — AST construction and dialect detection.
+sql_metadata/parser.py:151:        Uses the sqlglot tokenizer (dialect-aware) and strips backtick and
+sql_metadata/parser.py:321:            dialect=self._ast_parser.dialect,
+sql_metadata/parser.py:428:        (e.g. dialect-specific syntax), falls back to regex matching on the
+[?2004h(testbed) root@f495044e635d:/testbed# grep -n 'Generator\|generate\|dialect\|logging' sql_metadata/nested_resolver.py
+[?2004l18:from sqlglot.generator import Generator
+30:class _PreservingGenerator(Generator):
+41:        **Generator.TRANSFORMS,
+169:       via :class:`_PreservingGenerator`.
+253:        subqueries (e.g. ``WHERE id IN (SELECT …)``) get auto-generated
+681:        return _PreservingGenerator().generate(body, copy=False)
+710:                # e.g. WHERE id IN (SELECT 1) — auto-generate name
+[?2004h(testbed) root@f495044e635d:/testbed# sed -n 1,35p sql_metadata/nested_resolver.py; sed -n 655,690p sql_metadata/nested_resolver.py
+[?2004l"""Nested column resolution and CTE/subquery body extraction.
+
+The :class:`NestedResolver` class owns the complete "look inside nested
+queries" concern: rendering CTE/subquery AST nodes back to SQL, parsing
+those bodies with sub-:class:`Parser` instances, and resolving
+``subquery.column`` references to actual columns.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from sql_metadata.parser import Parser
+
+from sqlglot import exp
+from sqlglot.generator import Generator
+
+from sql_metadata.utils import (
+    UniqueList,
+    last_segment,
+)
+
+# ---------------------------------------------------------------------------
+# Custom SQL generator — preserves function signatures
+# ---------------------------------------------------------------------------
+
+
+class _PreservingGenerator(Generator):
+    """Custom SQL generator that preserves function signatures.
+
+    sqlglot normalises certain functions when rendering SQL (e.g.
+    ``IFNULL`` → ``COALESCE``, ``DIV`` → ``CAST(… / … AS INT)``).
+    This generator overrides those transformations so that the output
+
+            WITH a AS (SELECT 1), b AS (SELECT 2) SELECT * FROM a, b
+
+        Returns two ``exp.CTE`` nodes (for ``a`` and ``b``).
+        """
+        if self._cached_cte_nodes is None:
+            self._cached_cte_nodes = list(self._ast.find_all(exp.CTE))
+        return self._cached_cte_nodes
+
+    # -------------------------------------------------------------------
+    # Body extraction helpers
+    # -------------------------------------------------------------------
+
+    @staticmethod
+    def _body_sql(node: exp.Expression) -> str:
+        """Render an AST node to SQL, stripping identifier quoting.
+
+        Example SQL::
+
+            WITH cte AS (SELECT "id" FROM "users") ...
+
+        Renders the CTE body as ``SELECT id FROM users`` (quotes stripped).
+        """
+        body = node.copy()
+        for ident in body.find_all(exp.Identifier):
+            ident.set("quoted", False)
+        return _PreservingGenerator().generate(body, copy=False)
+
+    @staticmethod
+    def _walk_subqueries(
+        node: exp.Expression,
+        names: list[str],
+        bodies: dict[str, str],
+        counter: int,
+    ) -> int:
+        """Post-order walk collecting subquery names and bodies.
+[?2004h(testbed) root@f495044e635d:/testbed# cd /testbed && python - <<'EOF'
+[?2004l[?2004h> p='sql_metadata/nested_resolver.py'
+[?2004l[?2004h> s=open(p).read()
+[?2004l[?2004h> s=s.replace("from sqlglot import exp\nfrom sqlglot.generator import Generator","from sqlglot import exp\nfrom sqlglot.errors import ErrorLevel\nfrom sqlglot.generator import Generator")
+[?2004l[?2004h> s=s.replace("return _PreservingGenerator().generate(body, copy=False)","# Unsupported-feature warnings (e.g. T-SQL FOR XML) are irrelevant here.\n        return _PreservingGenerator(unsupported_level=ErrorLevel.IGNORE).generate(\n            body, copy=False\n        )")
+[?2004l[?2004h> open(p,'w').write(s)
+[?2004l[?2004h> EOF
+[?2004l[?2004h(testbed) root@f495044e635d:/testbed# git diff --stat; python /tmp/t.py
+[?2004l sql_metadata/nested_resolver.py | 6 [32m+++++[m[31m-[m
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[7m--More--[K(END)[27m[K
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[7m--More--[K(END)[27m[K
+...skipping 1 line
+WARNING:sqlglot:Unsupported query option.
+['tb', 'ta'] ['ta.id', 'tb.name', 'tb.id'] {'names': ['tb.name', 'tb.id', 'ta.id']}
+[?2004h(testbed) root@f495044e635d:/testbed#  -q 2>&1 | tail -5
+[?2004lbash: -q: command not found
+[?2004h(testbed) root@f495044e635d:/testbed# cat > /tmp/t2.py <<'EOF'
+[?2004l[?2004h> import logging, traceback
+[?2004l[?2004h> class H(logging.Handler):
+[?2004l[?2004h>     def emit(self, r):
+[?2004l[?2004h>         print("WARN:", r.getMessage())
+[?2004l[?2004h>         traceback.print_stack()
+[?2004l[?2004h> logging.getLogger("sqlglot").addHandler(H())
+[?2004l[?2004h> from sql_metadata import Parser
+[?2004l[?2004h> q = "SELECT A.id, (SELECT STUFF((SELECT ',' + B.[name] FROM tb B WHERE B.[id] = A.id FOR XML PATH('')), 1, 1, '')) AS names FROM ta A"
+[?2004l[?2004h> p = Parser(q)
+[?2004l[?2004h> print(p.tables, p.columns, p.columns_aliases)
+[?2004l[?2004h> EOF
+[?2004l[?2004h(testbed) root@f495044e635d:/testbed# python /tmp/t2.py 2>&1 | grep -v '^    ' | tail -30
+[?2004l  File "/tmp/t2.py", line 10, in <module>
+  File "/testbed/sql_metadata/parser.py", line 194, in columns
+  File "/testbed/sql_metadata/column_extractor.py", line 285, in extract
+  File "/testbed/sql_metadata/column_extractor.py", line 379, in _walk
+  File "/testbed/sql_metadata/column_extractor.py", line 404, in _walk_children
+  File "/testbed/sql_metadata/column_extractor.py", line 469, in _process_child_key
+  File "/testbed/sql_metadata/column_extractor.py", line 529, in _handle_select_exprs
+  File "/testbed/sql_metadata/column_extractor.py", line 578, in _handle_alias
+  File "/testbed/sql_metadata/column_extractor.py", line 379, in _walk
+  File "/testbed/sql_metadata/column_extractor.py", line 405, in _walk_children
+  File "/testbed/sql_metadata/column_extractor.py", line 499, in _recurse_child
+  File "/testbed/sql_metadata/column_extractor.py", line 379, in _walk
+  File "/testbed/sql_metadata/column_extractor.py", line 404, in _walk_children
+  File "/testbed/sql_metadata/column_extractor.py", line 469, in _process_child_key
+  File "/testbed/sql_metadata/column_extractor.py", line 544, in _handle_select_exprs
+  File "/opt/conda/envs/testbed/lib/python3.13/site-packages/sqlglot/expressions/core.py", line 1212, in __str__
+  File "/opt/conda/envs/testbed/lib/python3.13/site-packages/sqlglot/expressions/core.py", line 1225, in sql
+  File "/opt/conda/envs/testbed/lib/python3.13/site-packages/sqlglot/dialects/dialect.py", line 1129, in generate
+  File "/opt/conda/envs/testbed/lib/python3.13/site-packages/sqlglot/generator.py", line 943, in generate
+  File "/opt/conda/envs/testbed/lib/python3.13/logging/__init__.py", line 1532, in warning
+  File "/opt/conda/envs/testbed/lib/python3.13/logging/__init__.py", line 1665, in _log
+  File "/opt/conda/envs/testbed/lib/python3.13/logging/__init__.py", line 1681, in handle
+  File "/opt/conda/envs/testbed/lib/python3.13/logging/__init__.py", line 1737, in callHandlers
+  File "/opt/conda/envs/testbed/lib/python3.13/logging/__init__.py", line 1027, in handle
+  File "/tmp/t2.py", line 5, in emit
+WARN: Unsupported query option.
+['tb', 'ta'] ['ta.id', 'tb.name', 'tb.id'] {'names': ['tb.name', 'tb.id', 'ta.id']}
+[?2004h(testbed) root@f495044e635d:/testbed# sed -n 530,550p sql_metadata/column_extractor.py; grep -n 'str(' sql_metadata/column_extractor.py
+[?2004l                out.append(expr.alias)
+            elif isinstance(expr, exp.Star):
+                # e.g. SELECT *
+                self._collector.add_column("*", clause)
+                out.append("*")
+            elif isinstance(expr, exp.Column):
+                # e.g. SELECT t.col_name
+                self._handle_column(expr, clause)
+                out.append(self._column_full_name(expr))
+            else:
+                # e.g. SELECT COALESCE(a, b) — function/expression without alias
+                cols = self._flat_columns(expr)
+                for col in cols:
+                    self._collector.add_column(col, clause)
+                out.append(cols[0] if len(cols) == 1 else str(expr))
+
+    def _handle_alias(self, alias_node: exp.Alias, clause: str, depth: int) -> None:
+        """Process an ``Alias`` node from a SELECT expression list.
+
+        Handles three cases:
+
+544:                out.append(cols[0] if len(cols) == 1 else str(expr))
+686:                name = col_id.name if hasattr(col_id, "name") else str(col_id)
+[?2004h(testbed) root@f495044e635d:/testbed# cd /testbed && grep -n '^from\|^import' sql_metadata/column_extractor.py | head -20
+[?2004l14:from dataclasses import dataclass
+15:from typing import Any
+17:from sqlglot import exp
+19:from sql_metadata.exceptions import InvalidQueryDefinition
+20:from sql_metadata.utils import UniqueList, last_segment
+[?2004h(testbed) root@f495044e635d:/testbed# python - <<'EOF'
+[?2004l[?2004h> p='sql_metadata/column_extractor.py'
+[?2004l[?2004h> s=open(p).read()
+[?2004l[?2004h> s=s.replace("else str(expr))","else expr.sql(unsupported_level=ErrorLevel.IGNORE))")
+[?2004l[?2004h> s=s.replace("from sqlglot import exp\n","from sqlglot import exp\nfrom sqlglot.errors import ErrorLevel\n",1)
+[?2004l[?2004h> open(p,'w').write(s)
+[?2004l[?2004h> EOF
+[?2004l[?2004h(testbed) root@f495044e635d:/testbed# git diff sql_metadata/column_extractor.py
+[?2004l[1mdiff --git a/sql_metadata/column_extractor.py b/sql_metadata/column_extractor.py[m
+[1mindex 5c3fee4..ef569eb 100644[m
+[1m--- a/sql_metadata/column_extractor.py[m
+[1m+++ b/sql_metadata/column_extractor.py[m
+[36m@@ -15,6 +15,7 @@[m [mfrom dataclasses import dataclass[m
+ from typing import Any[m
+ [m
+ from sqlglot import exp[m
+[32m+[m[32mfrom sqlglot.errors import ErrorLevel[m
+ [m
+ from sql_metadata.exceptions import InvalidQueryDefinition[m
+ from sql_metadata.utils import UniqueList, last_segment[m
+[36m@@ -541,7 +542,7 @@[m [mclass ColumnExtractor:[m
+                 cols = self._flat_columns(expr)[m
+                 for col in cols:[m
+                     self._collector.add_column(col, clause)[m
+[31m-                out.append(cols[0] if len(cols) == 1 else str(expr))[m
+[32m+[m[32m                out.append(cols[0] if len(cols) == 1 else expr.sql(unsupported_level=ErrorLevel.IGNORE))[m
+ [m
+     def _handle_alias(self, alias_node: exp.Alias, clause: str, depth: int) -> None:[m
+         """Process an ``Alias`` node from a SELECT expression list.[m
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[7m--More--[K(END)[27m[K/tmp/t.py
+Pattern not found
+[K[?2004h(testbed) root@f495044e635d:/testbed# python -m pytest -q 2>&1 | tail -5
+[?2004l........................................................................ [ 27%]
+........................................................................ [ 54%]
+........................................................................ [ 81%]
+..................................................                       [100%]
+266 passed in 3.00s
+[?2004h(testbed) root@f495044e635d:/testbed# cd /testbed && python /tmp/t.py 2>&1 | tail -5; python /tmp/t2.py 2>&1 | grep -c WARN
+[?2004l['tb', 'ta'] ['ta.id', 'tb.name', 'tb.id'] {'names': ['tb.name', 'tb.id', 'ta.id']}
+0
+[?2004h(testbed) root@f495044e635d:/testbed# python - <<'EOF'
+[?2004l[?2004h> p='sql_metadata/column_extractor.py'
+[?2004l[?2004h> s=open(p).read()
+[?2004l[?2004h> old="                out.append(cols[0] if len(cols) == 1 else expr.sql(unsupported_level=ErrorLevel.IGNORE))\n"
+[?2004l[?2004h> new="                out.append(\n                    cols[0]\n                    if len(cols) == 1\n                    else expr.sql(unsupported_level=ErrorLevel.IGNORE)\n                )\n"
+[?2004l[?2004h> assert old in s
+[?2004l[?2004h> open(p,'w').write(s.replace(old,new))
+[?2004l[?2004h> EOF
+[?2004l[?2004h(testbed) root@f495044e635d:/testbed# git diff --stat; python -m pytest -q 2>&1 | tail -3
+[?2004l sql_metadata/column_extractor.py | 7 [32m++++++[m[31m-[m
+ sql_metadata/nested_resolver.py  | 6 [32m+++++[m[31m-[m
+ 2 files changed, 11 insertions(+), 2 deletions(-)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[7m--More--[K(END)[27m[Kcd /testbed && export GIT_PAGER=cat && python -m pytest -q 2>&1 | tail -3 && git diff --stat
+........................................................................ [ 81%]
+..................................................                       [100%]
+266 passed in 3.72s
+[?2004h(testbed) root@f495044e635d:/testbed# cd /testbed && export GIT_PAGER=cat && python -m pytest -q 2>&1 | tail -3 && git diff --stat
+[?2004l........................................................................ [ 81%]
+..................................................                       [100%]
+266 passed in 1.76s
+ sql_metadata/column_extractor.py | 7 [32m++++++[m[31m-[m
+ sql_metadata/nested_resolver.py  | 6 [32m+++++[m[31m-[m
+ 2 files changed, 11 insertions(+), 2 deletions(-)
+[?2004h(testbed) root@f495044e635d:/testbed# cat > /tmp/t3.py <<'EOF'
+[?2004l[?2004h> import logging, warnings
+[?2004l[?2004h> n=[]
+[?2004l[?2004h> class H(logging.Handler):
+[?2004l[?2004h>     def emit(self, r): n.append(r.getMessage())
+[?2004l[?2004h> logging.getLogger().addHandler(H())
+[?2004l[?2004h> logging.getLogger('sqlglot').addHandler(H())
+[?2004l[?2004h> warnings.simplefilter('error')
+[?2004l[?2004h> from sql_metadata import Parser
+[?2004l[?2004h> for q in ["SELECT A.id, (SELECT ',' + B.[id] FROM tb B WHERE B.[id] = A.id FOR XML PATH('')) AS x FROM ta A",
+[?2004l[?2004h>           "SELECT A.id, (SELECT ',' + B.id FROM tb B WHERE B.id = A.id FOR XML PATH('')) AS x FROM ta A"]:
+[?2004l[?2004h>     p = Parser(q)
+[?2004l[?2004h>     print(p.tables, p.columns, p.columns_aliases, p.subqueries_names, p.subqueries, p.query_type)
+[?2004l[?2004h> print('warnings:', n)
+[?2004l[?2004h> EOF
+[?2004l[?2004h(testbed) root@f495044e635d:/testbed# python /tmp/t3.py
+[?2004l['tb', 'ta'] ['ta.id', 'tb.id'] {'x': 'tb.id'} ['subquery_1'] {'subquery_1': "SELECT ',' + B.id FROM tb AS B WHERE B.id = A.id"} QueryType.SELECT
+['tb'] ['A.id', 'tb.id'] {} ['subquery_1'] {'subquery_1': "SELECT ',' + B.id FROM tb AS B WHERE B.id = A.id"} QueryType.SELECT
+warnings: []
+[?2004h(testbed) root@f495044e635d:/testbed# cd /testbed && git stash -q && python -c "from sql_metadata import Parser; p=Parser(\"SELECT A.id, (SELECT ',' + B.id FROM tb B WHERE B.id = A.id FOR XML PATH('')) AS x FROM ta A\"); print(p.tables, p.columns)" 2>&1 | tail -3; git stash pop -q && git diff --stat
+[?2004l['tb'] ['A.id', 'tb.id']
+ sql_metadata/column_extractor.py | 7 [32m++++++[m[31m-[m
+ sql_metadata/nested_resolver.py  | 6 [32m+++++[m[31m-[m
+ 2 files changed, 11 insertions(+), 2 deletions(-)
+[?2004h(testbed) root@f495044e635d:/testbed# 

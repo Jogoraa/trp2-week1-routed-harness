@@ -1,0 +1,43 @@
+{
+  "config": "D",
+  "task_id": "macbre__sql-metadata-625_interfa",
+  "policy_version": "1.4.1",
+  "engine": "rules",
+  "routing": "on",
+  "calls": 18,
+  "failed_calls": 1,
+  "subtasks": 0,
+  "model_switches": 2,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 17,
+      "prompt_tokens": 308909,
+      "output_tokens": 8546,
+      "cost_usd": 0.010441
+    },
+    {
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "calls": 1,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": 0
+    }
+  ],
+  "cost_usd": 0.010441,
+  "cost_split_usd": {
+    "cached_input": 0.002821,
+    "uncached_input": 0.003347,
+    "output": 0.004273,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.9133,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.198064,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 141,
+  "wall_clock_s": 126
+}

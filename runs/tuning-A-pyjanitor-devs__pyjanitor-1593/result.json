@@ -1,0 +1,44 @@
+{
+    "schema_version": 1,
+    "id": "f304caa4-e5c6-4bda-9c7d-ad21a92f2d06",
+    "started_at": "2026-12-08T07:02:41.240596",
+    "updated_at": "2026-12-08T07:22:36.556977",
+    "finished_at": "2026-12-08T07:22:36.556977",
+    "n_total_trials": 3,
+    "stats": {
+        "n_completed_trials": 3,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "pi__claude-sonnet-5-5__swe-rebench/swe-rebench-leaderboard": {
+                "n_trials": 3,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 0.0
+                    }
+                ],
+                "pass_at_k": {
+                    "2": 0.0
+                },
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "pyjanitor-devs__pyjanitor-1593__R3Rjc5E",
+                            "pyjanitor-devs__pyjanitor-1593__UNGEXVs",
+                            "pyjanitor-devs__pyjanitor-1593__mJanVxC"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 475950,
+        "n_cache_tokens": 422625,
+        "n_output_tokens": 13898,
+        "cost_usd": 0.314522
+    }
+}

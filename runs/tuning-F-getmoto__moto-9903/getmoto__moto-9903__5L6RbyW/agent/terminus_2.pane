@@ -1,0 +1,316 @@
+[?2004h(testbed) root@f492baafcc27:/testbed# asciinema rec --stdin /logs/agent/recording.cast
+[?2004l[0;32masciinema: recording asciicast to /logs/agent/recording.cast[0m
+[0;32masciinema: press <ctrl-d> or type "exit" when you're done[0m
+clear
+[?2004h(testbed) root@f492baafcc27:/testbed# clear
+[?2004l[H[J[3J[?2004h(testbed) root@f492baafcc27:/testbed# grep -rn -i "point_in_time\|PointInTime\|continuous_backups" moto/dynamodb | head -30
+[?2004lmoto/dynamodb/responses.py:1445:    def describe_continuous_backups(self) -> ActionResult:
+moto/dynamodb/responses.py:1448:        response = self.dynamodb_backend.describe_continuous_backups(name)
+moto/dynamodb/responses.py:1452:    def update_continuous_backups(self) -> ActionResult:
+moto/dynamodb/responses.py:1454:        point_in_time_spec = self.body["PointInTimeRecoverySpecification"]
+moto/dynamodb/responses.py:1456:        response = self.dynamodb_backend.update_continuous_backups(
+moto/dynamodb/responses.py:1457:            name, point_in_time_spec
+moto/dynamodb/responses.py:1500:    def restore_table_to_point_in_time(self) -> ActionResult:
+moto/dynamodb/responses.py:1504:        restored_table = self.dynamodb_backend.restore_table_to_point_in_time(
+moto/dynamodb/responses.py:1568:    def export_table_to_point_in_time(self) -> ActionResult:
+moto/dynamodb/exceptions.py:342:class PointInTimeRecoveryUnavailable(JsonRESTError):
+moto/dynamodb/exceptions.py:344:        err = ERROR_TYPE_PREFIX + "PointInTimeRecoveryUnavailableException"
+moto/dynamodb/models/__init__.py:22:    PointInTimeRecoveryUnavailable,
+moto/dynamodb/models/__init__.py:726:    def describe_continuous_backups(self, table_name: str) -> dict[str, Any]:
+moto/dynamodb/models/__init__.py:732:        return table.continuous_backups
+moto/dynamodb/models/__init__.py:734:    def update_continuous_backups(
+moto/dynamodb/models/__init__.py:735:        self, table_name: str, point_in_time_spec: dict[str, Any]
+moto/dynamodb/models/__init__.py:743:            point_in_time_spec["PointInTimeRecoveryEnabled"]
+moto/dynamodb/models/__init__.py:744:            and table.continuous_backups["PointInTimeRecoveryDescription"][
+moto/dynamodb/models/__init__.py:745:                "PointInTimeRecoveryStatus"
+moto/dynamodb/models/__init__.py:749:            table.continuous_backups["PointInTimeRecoveryDescription"] = {
+moto/dynamodb/models/__init__.py:750:                "PointInTimeRecoveryStatus": "ENABLED",
+moto/dynamodb/models/__init__.py:754:        elif not point_in_time_spec["PointInTimeRecoveryEnabled"]:
+moto/dynamodb/models/__init__.py:755:            table.continuous_backups["PointInTimeRecoveryDescription"] = {
+moto/dynamodb/models/__init__.py:756:                "PointInTimeRecoveryStatus": "DISABLED"
+moto/dynamodb/models/__init__.py:759:        return table.continuous_backups
+moto/dynamodb/models/__init__.py:815:    def restore_table_to_point_in_time(
+moto/dynamodb/models/__init__.py:1019:            table.continuous_backups["PointInTimeRecoveryDescription"][
+moto/dynamodb/models/__init__.py:1020:                "PointInTimeRecoveryStatus"
+moto/dynamodb/models/__init__.py:1024:            raise PointInTimeRecoveryUnavailable(name=table_arn.split("/")[-1])
+moto/dynamodb/models/table.py:333:        self.continuous_backups: dict[str, Any] = {
+[?2004h(testbed) root@f492baafcc27:/testbed# sed -n 720,762p moto/dynamodb/models/__init__.py; sed -n 325,345p moto/dynamodb/models/table.py; sed -n 1440,1462p moto/dynamodb/responses.py
+[?2004l        if any(code is not None for code, _, _ in errors):
+            # Rollback to the original state, and reraise the errors
+            for table_name in original_table_state:
+                self.tables[table_name] = original_table_state[table_name]
+            raise TransactionCanceledException(errors)
+
+    def describe_continuous_backups(self, table_name: str) -> dict[str, Any]:
+        try:
+            table = self.get_table(table_name)
+        except ResourceNotFoundException:
+            raise TableNotFoundException(table_name)
+
+        return table.continuous_backups
+
+    def update_continuous_backups(
+        self, table_name: str, point_in_time_spec: dict[str, Any]
+    ) -> dict[str, Any]:
+        try:
+            table = self.get_table(table_name)
+        except ResourceNotFoundException:
+            raise TableNotFoundException(table_name)
+
+        if (
+            point_in_time_spec["PointInTimeRecoveryEnabled"]
+            and table.continuous_backups["PointInTimeRecoveryDescription"][
+                "PointInTimeRecoveryStatus"
+            ]
+            == "DISABLED"
+        ):
+            table.continuous_backups["PointInTimeRecoveryDescription"] = {
+                "PointInTimeRecoveryStatus": "ENABLED",
+                "EarliestRestorableDateTime": unix_time(),
+                "LatestRestorableDateTime": unix_time(),
+            }
+        elif not point_in_time_spec["PointInTimeRecoveryEnabled"]:
+            table.continuous_backups["PointInTimeRecoveryDescription"] = {
+                "PointInTimeRecoveryStatus": "DISABLED"
+            }
+
+        return table.continuous_backups
+
+    def get_backup(self, backup_arn: str) -> Backup:
+        if backup_arn not in self.backups:
+            "TimeToLiveStatus": "DISABLED"  # One of 'ENABLING'|'DISABLING'|'ENABLED'|'DISABLED',
+            # 'AttributeName': 'string'  # Can contain this
+        }
+        self.stream_specification: Optional[dict[str, Any]] = {"StreamEnabled": False}
+        self.latest_stream_label: Optional[str] = None
+        self.stream_shard: Optional[StreamShard] = None
+        self.set_stream_specification(streams)
+        self.lambda_event_source_mappings: dict[str, Any] = {}
+        self.continuous_backups: dict[str, Any] = {
+            "ContinuousBackupsStatus": "ENABLED",  # One of 'ENABLED'|'DISABLED', it's enabled by default
+            "PointInTimeRecoveryDescription": {
+                "PointInTimeRecoveryStatus": "DISABLED"  # One of 'ENABLED'|'DISABLED'
+            },
+        }
+        self.sse_specification = sse_specification
+        if self.sse_specification and "KMSMasterKeyId" not in self.sse_specification:
+            self.sse_specification["KMSMasterKeyId"] = self._get_default_encryption_key(
+                account_id, region
+            )
+        self.deletion_protection_enabled = deletion_protection_enabled
+
+
+        self.dynamodb_backend.transact_write_items(transact_items)
+        response: dict[str, Any] = {"ConsumedCapacity": [], "ItemCollectionMetrics": {}}
+        return ActionResult(response)
+
+    def describe_continuous_backups(self) -> ActionResult:
+        name = self.body["TableName"]
+
+        response = self.dynamodb_backend.describe_continuous_backups(name)
+
+        return ActionResult({"ContinuousBackupsDescription": response})
+
+    def update_continuous_backups(self) -> ActionResult:
+        name = self.body["TableName"]
+        point_in_time_spec = self.body["PointInTimeRecoverySpecification"]
+
+        response = self.dynamodb_backend.update_continuous_backups(
+            name, point_in_time_spec
+        )
+
+        return ActionResult({"ContinuousBackupsDescription": response})
+
+    def list_backups(self) -> ActionResult:
+[?2004h(testbed) root@f492baafcc27:/testbed# cat > /tmp/patch.py <<'EOF'
+[?2004l[?2004h> p = "moto/dynamodb/models/__init__.py"
+[?2004l[?2004h> s = open(p).read()
+[?2004l[?2004h> old = '''        if (
+[?2004l[?2004h>             point_in_time_spec["PointInTimeRecoveryEnabled"]
+[?2004l[?2004h>             and table.continuous_backups["PointInTimeRecoveryDescription"][
+[?2004l[?2004h>                 "PointInTimeRecoveryStatus"
+[?2004l[?2004h>             ]
+[?2004l[?2004h>             == "DISABLED"
+[?2004l[?2004h>         ):
+[?2004l[?2004h>             table.continuous_backups["PointInTimeRecoveryDescription"] = {
+[?2004l[?2004h>                 "PointInTimeRecoveryStatus": "ENABLED",
+[?2004l[?2004h>                 "EarliestRestorableDateTime": unix_time(),
+[?2004l[?2004h>                 "LatestRestorableDateTime": unix_time(),
+[?2004l[?2004h>             }
+[?2004l[?2004h> '''
+[?2004l[?2004h> new = '''        pitr_description = table.continuous_backups["PointInTimeRecoveryDescription"]
+[?2004l[?2004h>         if (
+[?2004l[?2004h>             point_in_time_spec["PointInTimeRecoveryEnabled"]
+[?2004l[?2004h>             and pitr_description["PointInTimeRecoveryStatus"] == "DISABLED"
+[?2004l[?2004h>         ):
+[?2004l[?2004h>             table.continuous_backups["PointInTimeRecoveryDescription"] = {
+[?2004l[?2004h>                 "PointInTimeRecoveryStatus": "ENABLED",
+[?2004l[?2004h>                 "RecoveryPeriodInDays": point_in_time_spec.get(
+[?2004l[?2004h>                     "RecoveryPeriodInDays", 35
+[?2004l[?2004h>                 ),
+[?2004l[?2004h>                 "EarliestRestorableDateTime": unix_time(),
+[?2004l[?2004h>                 "LatestRestorableDateTime": unix_time(),
+[?2004l[?2004h>             }
+[?2004l[?2004h>         elif point_in_time_spec["PointInTimeRecoveryEnabled"]:
+[?2004l[?2004h>             if "RecoveryPeriodInDays" in point_in_time_spec:
+[?2004l[?2004h>                 pitr_description["RecoveryPeriodInDays"] = point_in_time_spec[
+[?2004l[?2004h>                     "RecoveryPeriodInDays"
+[?2004l[?2004h>                 ]
+[?2004l[?2004h> '''
+[?2004l[?2004h> assert old in s
+[?2004l[?2004h> open(p, "w").write(s.replace(old, new))
+[?2004l[?2004h> EOF
+[?2004l[?2004h(testbed) root@f492baafcc27:/testbed# python /tmp/patch.py && git diff --stat
+[?2004l moto/dynamodb/models/__init__.py | 14 [32m++++++++++[m[31m----[m
+ 1 file changed, 10 insertions(+), 4 deletions(-)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[7m--More--[K(END)[27m[K/mp/t.py <<'EOF'
+Pattern not found
+[K[?2004h(testbed) root@f492baafcc27:/testbed# import boto3
+[?2004lbash: import: command not found
+[?2004h(testbed) root@f492baafcc27:/testbed# from moto import mock_aws
+[?2004lbash: from: command not found
+[?2004h(testbed) root@f492baafcc27:/testbed# @mock_aws
+[?2004lbash: @mock_aws: command not found
+[?2004h(testbed) root@f492baafcc27:/testbed# def t():
+[?2004lbash: syntax error near unexpected token `('
+[?2004h(testbed) root@f492baafcc27:/testbed#     c = boto3.client("dynamodb", region_name="us-east-1")
+[?2004lbash: syntax error near unexpected token `('
+[?2004h(testbed) root@f492baafcc27:/testbed#     c.create_table(TableName="T", AttributeDefinitions=[{"AttributeName":"a","AttributeType":"S"}], KeySchema=[{"AttributeName":"a","KeyType":"HASH"}], BillingMode="PAY_PER_REQUEST")
+[?2004lbash: syntax error near unexpected token `TableName="T",'
+[?2004h(testbed) root@f492baafcc27:/testbed#     r = c.update_continuous_backups(TableName="T", PointInTimeRecoverySpecification={"PointInTimeRecoveryEnabled": True})
+[?2004lbash: syntax error near unexpected token `('
+[?2004h(testbed) root@f492baafcc27:/testbed#     print(r["ContinuousBackupsDescription"])
+[?2004lbash: syntax error near unexpected token `r["ContinuousBackupsDescription"]'
+[?2004h(testbed) root@f492baafcc27:/testbed#     r = c.update_continuous_backups(TableName="T", PointInTimeRecoverySpecification={"PointInTimeRecoveryEnabled": True, "RecoveryPeriodInDays": 10})
+[?2004lbash: syntax error near unexpected token `('
+[?2004h(testbed) root@f492baafcc27:/testbed#     print(r["ContinuousBackupsDescription"])
+[?2004lbash: syntax error near unexpected token `r["ContinuousBackupsDescription"]'
+[?2004h(testbed) root@f492baafcc27:/testbed#     print(c.describe_continuous_backups(TableName="T")["ContinuousBackupsDescription"])
+[?2004lbash: syntax error near unexpected token `c.describe_continuous_backups'
+[?2004h(testbed) root@f492baafcc27:/testbed# t()
+[?2004l[?2004h> EOF
+[?2004lbash: syntax error near unexpected token `EOF'
+[?2004h(testbed) root@f492baafcc27:/testbed# python /tmp/t.py
+[?2004lpython: can't open file '/tmp/t.py': [Errno 2] No such file or directory
+[?2004h(testbed) root@f492baafcc27:/testbed# python -m pytest tests/test_dynamodb -q -x -k "backup or point_in_time" 2>&1 | tail -5
+[?2004l[36m[1m=========================== short test summary info ============================[0m
+[31mERROR[0m tests/test_dynamodb/test_server.py
+[31m!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!![0m
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+[31m[33m658 deselected[0m, [33m1 warning[0m, [31m[1m1 error[0m[31m in 2.61s[0m[0m
+[?2004h(testbed) root@f492baafcc27:/testbed# clear; git diff
+[?2004l[H[J[3J[1mdiff --git a/moto/dynamodb/models/__init__.py b/moto/dynamodb/models/__init__.py[m
+[1mindex 126099732..ec7accb9d 100644[m
+[1m--- a/moto/dynamodb/models/__init__.py[m
+[1m+++ b/moto/dynamodb/models/__init__.py[m
+[36m@@ -739,18 +739,24 @@[m [mclass DynamoDBBackend(BaseBackend):[m
+         except ResourceNotFoundException:[m
+             raise TableNotFoundException(table_name)[m
+ [m
+[32m+[m[32m        pitr_description = table.continuous_backups["PointInTimeRecoveryDescription"][m
+         if ([m
+             point_in_time_spec["PointInTimeRecoveryEnabled"][m
+[31m-            and table.continuous_backups["PointInTimeRecoveryDescription"][[m
+[31m-                "PointInTimeRecoveryStatus"[m
+[31m-            ][m
+[31m-            == "DISABLED"[m
+[32m+[m[32m            and pitr_description["PointInTimeRecoveryStatus"] == "DISABLED"[m
+         ):[m
+             table.continuous_backups["PointInTimeRecoveryDescription"] = {[m
+                 "PointInTimeRecoveryStatus": "ENABLED",[m
+[32m+[m[32m                "RecoveryPeriodInDays": point_in_time_spec.get([m
+[32m+[m[32m                    "RecoveryPeriodInDays", 35[m
+[32m+[m[32m                ),[m
+                 "EarliestRestorableDateTime": unix_time(),[m
+                 "LatestRestorableDateTime": unix_time(),[m
+             }[m
+[32m+[m[32m        elif point_in_time_spec["PointInTimeRecoveryEnabled"]:[m
+[32m+[m[32m            if "RecoveryPeriodInDays" in point_in_time_spec:[m
+[32m+[m[32m                pitr_description["RecoveryPeriodInDays"] = point_in_time_spec[[m
+[32m+[m[32m                    "RecoveryPeriodInDays"[m
+[32m+[m[32m                ][m
+         elif not point_in_time_spec["PointInTimeRecoveryEnabled"]:[m
+             table.continuous_backups["PointInTimeRecoveryDescription"] = {[m
+                 "PointInTimeRecoveryStatus": "DISABLED"[m
+
+
+
+
+
+
+[7m--More--[K(END)[27m[K[7m--More--[K(END)[27m[K
+...skipping 39 lines
+[?2004h(testbed) root@f492baafcc27:/testbed# om moto import mock_aws' '@mock_aws' 'def t():' '    c = boto3.client("dynamodb", region_name="us-east-1")' '    c.create_table(TableName="T", AttributeDefinitions=[{"AttributeName":"a","AttributeType":"S"}], KeySchema=[{"AttributeName":"a","KeyType":"HASH"}], BillingMode="PAY_PER_REQUEST")' '    spec = {"PointInTimeRecoveryEnabled": True}' '    r = c.update_continuous_backups(TableName="T", PointInTimeRecoverySpecification=spec)' '    print(r["ContinuousBackupsDescription"])' '    spec["RecoveryPeriodInDays"] = 10' '    r = c.update_continuous_backups(TableName="T", PointInTimeRecoverySpecification=spec)' '    print(r["ContinuousBackupsDescription"])' '    print(c.describe_continuous_backups(TableName="T")["ContinuousBackupsDescription"])' 't()' > /tmp/t.py; python /tmp/t.py
+[?2004lbash: syntax error near unexpected token `('
+[?2004h(testbed) root@f492baafcc27:/testbed# python -m pytest tests/test_dynamodb -q --ignore=tests/test_dynamodb/test_server.py -k "backup or point_in_time" 2>&1 | tail -5
+[?2004l[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m                                                   [100%][0m
+[32m[32m[1m22 passed[0m, [33m658 deselected[0m[32m in 2.68s[0m[0m
+[?2004h(testbed) root@f492baafcc27:/testbed# clear
+[?2004l[H[J[3J[?2004h(testbed) root@f492baafcc27:/testbed# cat > /tmp/t.py <<'EOF'
+[?2004l[?2004h> import boto3
+[?2004l[?2004h> from moto import mock_aws
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> @mock_aws
+[?2004l[?2004h> def t():
+[?2004l[?2004h>     c = boto3.client('dynamodb', region_name='us-east-1')
+[?2004l[?2004h>     c.create_table(
+[?2004l[?2004h>         TableName='T',
+[?2004l[?2004h>         AttributeDefinitions=[{'AttributeName': 'a', 'AttributeType': 'S'}],
+[?2004l[?2004h>         KeySchema=[{'AttributeName': 'a', 'KeyType': 'HASH'}],
+[?2004l[?2004h>         BillingMode='PAY_PER_REQUEST',
+[?2004l[?2004h>     )
+[?2004l[?2004h>     spec = {'PointInTimeRecoveryEnabled': True}
+[?2004l[?2004h>     r = c.update_continuous_backups(TableName='T', PointInTimeRecoverySpecification=spec)
+[?2004l[?2004h>     print(r['ContinuousBackupsDescription'])
+[?2004l[?2004h>     spec['RecoveryPeriodInDays'] = 10
+[?2004l[?2004h>     r = c.update_continuous_backups(TableName='T', PointInTimeRecoverySpecification=spec)
+[?2004l[?2004h>     print(r['ContinuousBackupsDescription'])
+[?2004l[?2004h>     d = c.describe_continuous_backups(TableName='T')
+[?2004l[?2004h>     print(d['ContinuousBackupsDescription'])
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> t()
+[?2004l[?2004h> EOF
+[?2004l[?2004h(testbed) root@f492baafcc27:/testbed# python /tmp/t.py
+[?2004l{'ContinuousBackupsStatus': 'ENABLED', 'PointInTimeRecoveryDescription': {'PointInTimeRecoveryStatus': 'ENABLED', 'RecoveryPeriodInDays': 35, 'EarliestRestorableDateTime': datetime.datetime(2026, 12, 8, 2, 57, 40, 476000, tzinfo=tzlocal()), 'LatestRestorableDateTime': datetime.datetime(2026, 12, 8, 2, 57, 40, 476000, tzinfo=tzlocal())}}
+{'ContinuousBackupsStatus': 'ENABLED', 'PointInTimeRecoveryDescription': {'PointInTimeRecoveryStatus': 'ENABLED', 'RecoveryPeriodInDays': 10, 'EarliestRestorableDateTime': datetime.datetime(2026, 12, 8, 2, 57, 40, 476000, tzinfo=tzlocal()), 'LatestRestorableDateTime': datetime.datetime(2026, 12, 8, 2, 57, 40, 476000, tzinfo=tzlocal())}}
+{'ContinuousBackupsStatus': 'ENABLED', 'PointInTimeRecoveryDescription': {'PointInTimeRecoveryStatus': 'ENABLED', 'RecoveryPeriodInDays': 10, 'EarliestRestorableDateTime': datetime.datetime(2026, 12, 8, 2, 57, 40, 476000, tzinfo=tzlocal()), 'LatestRestorableDateTime': datetime.datetime(2026, 12, 8, 2, 57, 40, 476000, tzinfo=tzlocal())}}
+[?2004h(testbed) root@f492baafcc27:/testbed# 

@@ -1,0 +1,36 @@
+{
+  "config": "E",
+  "task_id": "getmoto__moto-9903",
+  "policy_version": "1.4.1",
+  "engine": "llm",
+  "routing": "on",
+  "calls": 11,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 2,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 11,
+      "prompt_tokens": 78284,
+      "output_tokens": 3350,
+      "cost_usd": 0.003143
+    }
+  ],
+  "cost_usd": 0.003548,
+  "cost_split_usd": {
+    "cached_input": 0.000723,
+    "uncached_input": 0.000745,
+    "output": 0.001675,
+    "engine": 0.000405
+  },
+  "cache_hit_rate": 0.9238,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.064964,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 7857,
+  "wall_clock_s": 59
+}

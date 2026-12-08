@@ -1,0 +1,10 @@
+Copperline router receipt - careamics__careamics-688
+  routing on | engine llm | policy v1.4.1
+  12 model calls, 0 sub-tasks, 0 model switches, 0 effort changes
+  model mix:
+    anthropic/claude-haiku-5-5           12 calls  $0.0052
+  cost: $0.0055  (cached input $0.0012, uncached input $0.0021, output $0.0019, decision engine $0.0003)
+  cache hit rate: 87.8%
+  pinned to anthropic/claude-sonnet-5-5: ~$0.0923  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 6414 ms | task wall clock 309 s
+  turn routing off: /route off

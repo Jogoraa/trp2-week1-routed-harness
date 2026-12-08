@@ -1,0 +1,44 @@
+{
+    "schema_version": 1,
+    "id": "09ac5a39-a862-4dbf-93f7-c810bb9718ce",
+    "started_at": "2026-12-08T01:49:34.887028",
+    "updated_at": "2026-12-08T03:21:03.029812",
+    "finished_at": "2026-12-08T03:21:03.029812",
+    "n_total_trials": 3,
+    "stats": {
+        "n_completed_trials": 3,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "pi__claude-sonnet-5-5__swe-rebench/swe-rebench-leaderboard": {
+                "n_trials": 3,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 1.0
+                    }
+                ],
+                "pass_at_k": {
+                    "2": 1.0
+                },
+                "reward_stats": {
+                    "reward": {
+                        "1.0": [
+                            "huggingface__trl-5135__WeM9QAg",
+                            "huggingface__trl-5135__CCTA53E",
+                            "huggingface__trl-5135__kpcp9oB"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 168276,
+        "n_cache_tokens": 147335,
+        "n_output_tokens": 5916,
+        "cost_usd": 0.12622
+    }
+}

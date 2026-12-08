@@ -1,0 +1,32 @@
+Skipping image OS validation for hb__07f47991ac87247793b605d1684df53c: docker inspect returned 1
+Parser warnings: - Extra text detected before JSON object
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Parser warnings: - Command 1 should end with newline when followed by another command. Otherwise the two commands will be concatenated together on the same line.
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Parser warnings: - No valid JSON object found
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Parser warnings: - Extra text detected before JSON object
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Parser warnings: - Extra text detected before JSON object
+- Extra text detected after JSON object
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Parser warnings: - No valid JSON object found
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Parser warnings: - Extra text detected before JSON object
+- Command 1 should end with newline when followed by another command. Otherwise the two commands will be concatenated together on the same line.
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Parser warnings: - Extra text detected before JSON object
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Parser warnings: - Extra text detected before JSON object
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Parser warnings: - Extra text detected before JSON object
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Trajectory dumped to D:\Docs\Tenacious\trp2-week1-routed-harness\jobs\tuning-F-huggingface__trl-5135\huggingface__trl-5135__G228zng\agent\trajectory.json
+Collecting main service artifacts

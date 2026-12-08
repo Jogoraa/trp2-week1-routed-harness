@@ -1,0 +1,44 @@
+{
+    "schema_version": 1,
+    "id": "fa127884-6e59-4bf6-9611-7bdad128a17f",
+    "started_at": "2026-12-08T06:15:22.392383",
+    "updated_at": "2026-12-08T06:30:12.375056",
+    "finished_at": "2026-12-08T06:30:12.375056",
+    "n_total_trials": 3,
+    "stats": {
+        "n_completed_trials": 3,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "pi__copperline-router__swe-rebench/swe-rebench-leaderboard": {
+                "n_trials": 3,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 1.0
+                    }
+                ],
+                "pass_at_k": {
+                    "2": 1.0
+                },
+                "reward_stats": {
+                    "reward": {
+                        "1.0": [
+                            "hiero-ledger__hiero-sdk-python-1__M6Eikqi",
+                            "hiero-ledger__hiero-sdk-python-1__LWZtJHu",
+                            "hiero-ledger__hiero-sdk-python-1__XWAtsMq"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 1389314,
+        "n_cache_tokens": 1241271,
+        "n_output_tokens": 40239,
+        "cost_usd": 0.051035685000000004
+    }
+}

@@ -1,0 +1,36 @@
+{
+  "config": "E",
+  "task_id": "huggingface__trl-5135",
+  "policy_version": "1.4.1",
+  "engine": "llm",
+  "routing": "on",
+  "calls": 12,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 1,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 12,
+      "prompt_tokens": 117509,
+      "output_tokens": 5296,
+      "cost_usd": 0.005528
+    }
+  ],
+  "cost_usd": 0.006567,
+  "cost_split_usd": {
+    "cached_input": 0.001027,
+    "uncached_input": 0.001853,
+    "output": 0.002648,
+    "engine": 0.00104
+  },
+  "cache_hit_rate": 0.8738,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.100241,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 9155,
+  "wall_clock_s": 395
+}

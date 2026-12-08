@@ -1,0 +1,43 @@
+{
+  "config": "D",
+  "task_id": "careamics__careamics-688",
+  "policy_version": "1.4.1",
+  "engine": "rules",
+  "routing": "on",
+  "calls": 12,
+  "failed_calls": 1,
+  "subtasks": 0,
+  "model_switches": 2,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "calls": 6,
+      "prompt_tokens": 33867,
+      "output_tokens": 604,
+      "cost_usd": 0
+    },
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 6,
+      "prompt_tokens": 90473,
+      "output_tokens": 2333,
+      "cost_usd": 0.003652
+    }
+  ],
+  "cost_usd": 0.003652,
+  "cost_split_usd": {
+    "cached_input": 0.000767,
+    "uncached_input": 0.001718,
+    "output": 0.001167,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.6876,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.081478,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 1294,
+  "wall_clock_s": 728
+}

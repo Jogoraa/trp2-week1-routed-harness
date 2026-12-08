@@ -1,0 +1,159 @@
+{
+    "schema_version": 1,
+    "id": "cfc5e6b0-b3fa-4424-97a4-f6b2c1dbbcb5",
+    "task_name": "swe-rebench/hiero-ledger__hiero-sdk-python-1914_interface",
+    "trial_name": "hiero-ledger__hiero-sdk-python-1__xoBwG7j",
+    "trial_uri": "file:///D:/Docs/Tenacious/trp2-week1-routed-harness/jobs/tuning-F-hiero-ledger__hiero-sdk-python-1914_interface/hiero-ledger__hiero-sdk-python-1__xoBwG7j",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "hiero-ledger__hiero-sdk-python-1914_interface",
+        "ref": "sha256:44f4c6fabec4c77f661a5f8b9dab1a5ecfe9870feabf05212c94a0ff6481ec7b"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "851e28d98c7c57e44cd538f6784415ed21db83ef1a85c71dd89d9e1928940310",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/hiero-ledger__hiero-sdk-python-1914_interface",
+            "ref": "sha256:44f4c6fabec4c77f661a5f8b9dab1a5ecfe9870feabf05212c94a0ff6481ec7b",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "hiero-ledger__hiero-sdk-python-1__xoBwG7j",
+        "trials_dir": "D:\\Docs\\Tenacious\\trp2-week1-routed-harness\\jobs\\tuning-F-hiero-ledger__hiero-sdk-python-1914_interface",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": 5.0,
+        "environment_build_timeout_multiplier": 2.0,
+        "agent": {
+            "name": "terminus-2",
+            "import_path": null,
+            "model_name": "anthropic/claude-sonnet-5-5",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {},
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "2322d8db-aea7-4c1f-8430-bc7c2c33b78b",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "terminus-2",
+        "version": "2.0.0",
+        "model_info": {
+            "name": "claude-sonnet-5-5",
+            "provider": "anthropic"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 385463,
+        "n_cache_tokens": 351026,
+        "n_output_tokens": 16947,
+        "cost_usd": 0.29063110000000003,
+        "model_usage": {
+            "claude-sonnet-5-5": {
+                "n_input_tokens": 385463,
+                "n_cache_tokens": 351026,
+                "n_output_tokens": 16947,
+                "cost_usd": 0.29063110000000003
+            }
+        },
+        "rollout_details": [],
+        "metadata": {
+            "n_episodes": 17,
+            "api_request_times_msec": [
+                4892.178773880005,
+                3421.8008518218994,
+                3262.1335983276367,
+                23399.840116500854,
+                21854.965209960938,
+                2498.6114501953125,
+                7035.481691360474,
+                5745.044231414795,
+                2055.2988052368164,
+                3870.2664375305176,
+                8879.4105052948,
+                6020.596027374268,
+                5600.975751876831,
+                3366.5547370910645,
+                5045.427083969116,
+                2383.1264972686768,
+                2575.007438659668
+            ],
+            "summarization_count": 0
+        }
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-08T03:44:29.214554Z",
+    "finished_at": "2026-12-08T03:51:42.984672Z",
+    "environment_setup": {
+        "started_at": "2026-12-08T03:44:29.506609Z",
+        "finished_at": "2026-12-08T03:45:20.659410Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-08T03:45:20.685899Z",
+        "finished_at": "2026-12-08T03:46:38.752531Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-08T03:46:38.936135Z",
+        "finished_at": "2026-12-08T03:51:24.503766Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-08T03:51:27.862593Z",
+        "finished_at": "2026-12-08T03:51:38.799579Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

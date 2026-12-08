@@ -1,0 +1,10 @@
+Copperline router receipt - scrapy__scrapy-7255
+  routing off | engine rules | policy v1.4.1
+  5 model calls, 0 sub-tasks, 0 model switches, 0 effort changes
+  model mix:
+    anthropic/claude-sonnet-5-5           5 calls  $0.0444
+  cost: $0.0444  (cached input $0.0023, uncached input $0.0237, output $0.0185, decision engine $0.0000)
+  cache hit rate: 70.5%
+  pinned to anthropic/claude-sonnet-5-5: ~$0.0444  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 84 ms | task wall clock 18 s
+  turn routing off: /route off

@@ -1,0 +1,473 @@
+[?2004h(testbed) root@801b3e2bfd3b:/testbed# asciinema rec --stdin /logs/agent/recording.cast
+[?2004l[0;32masciinema: recording asciicast to /logs/agent/recording.cast[0m
+[0;32masciinema: press <ctrl-d> or type "exit" when you're done[0m
+clear
+[?2004h(testbed) root@801b3e2bfd3b:/testbed# clear
+[?2004l[H[J[3J[?2004h(testbed) root@801b3e2bfd3b:/testbed# cd /testbed && git log --oneline | head -3 && ls && grep -rn '%' trl/trainer/*_config.py trl/scripts/utils.py | grep -v '%%' | head -30
+[?2004lc3ead5b5 Fix NameError: name 'importlib' is not defined (#5134)
+b7fa6bf1 Fix import latency [2/N]: Implement native _is_package_available (#5129)
+bb147645 Fix import latency [1/N]: Extract _LazyModule to dedicated module (#5128)
+CITATION.cff	    CONTRIBUTING.md  MANIFEST.in  README.md   VERSION  docker  examples        requirements.txt  tests	trl.egg-info
+CODE_OF_CONDUCT.md  LICENSE	     Makefile	  RELEASE.md  assets   docs    pyproject.toml  scripts		 trl
+trl/trainer/grpo_config.py:858:            if self.generation_batch_size % (self.per_device_train_batch_size * num_processes) != 0:
+trl/trainer/grpo_config.py:878:            if (self.per_device_eval_batch_size * num_processes) % num_generations != 0:
+trl/trainer/grpo_config.py:886:        if self.generation_batch_size % self.num_generations != 0:
+trl/trainer/rloo_config.py:575:            if self.generation_batch_size % (self.per_device_train_batch_size * num_processes) != 0:
+trl/trainer/rloo_config.py:595:            if (self.per_device_eval_batch_size * num_processes) % num_generations != 0:
+trl/trainer/rloo_config.py:603:        if self.generation_batch_size % self.num_generations != 0:
+trl/scripts/utils.py:222:    FORMAT = "%(message)s"
+trl/scripts/utils.py:231:    logging.basicConfig(format=FORMAT, datefmt="[%X]", handlers=[handler], level=logging.ERROR)
+[?2004h(testbed) root@801b3e2bfd3b:/testbed# cd /testbed && git log --oneline | head -3 && ls
+[?2004lc3ead5b5 Fix NameError: name 'importlib' is not defined (#5134)
+b7fa6bf1 Fix import latency [2/N]: Implement native _is_package_available (#5129)
+bb147645 Fix import latency [1/N]: Extract _LazyModule to dedicated module (#5128)
+CITATION.cff	    CONTRIBUTING.md  MANIFEST.in  README.md   VERSION  docker  examples        requirements.txt  tests	trl.egg-info
+CODE_OF_CONDUCT.md  LICENSE	     Makefile	  RELEASE.md  assets   docs    pyproject.toml  scripts		 trl
+[?2004h(testbed) root@801b3e2bfd3b:/testbed# trl sft --help 2>&1 | tail -5
+[?2004lgrep -n '%' trl/scripts/utils.py | head -30
+grep -n 'class TrlParser' -A 60 trl/scripts/utils.py | head -120
+^Cclear; grep -n 'class TrlParser' trl/scripts/utils.py
+
+[?2004h(testbed) root@801b3e2bfd3b:/testbed# clear; grep -n 'class TrlParser' trl/scripts/utils.py
+[?2004l[H[J[3J241:class TrlParser(HfArgumentParser):
+[?2004h(testbed) root@801b3e2bfd3b:/testbed# clear; sed -n 235,380p trl/scripts/utils.py
+[?2004l[H[J[3J        logging.warning(f"{filename}:{lineno}: {category.__name__}: {message}")
+
+    # Add the custom warning handler - we need to do that before importing anything to make sure the loggers work well
+    warnings.showwarning = warning_handler
+
+
+class TrlParser(HfArgumentParser):
+    """
+    A subclass of [`transformers.HfArgumentParser`] designed for parsing command-line arguments with dataclass-backed
+    configurations, while also supporting configuration file loading and environment variable management.
+
+    Args:
+        dataclass_types (`DataClassType | Iterable[DataClassType]`, *optional*):
+            Dataclass types to use for argument parsing.
+        **kwargs:
+            Additional keyword arguments passed to the [`transformers.HfArgumentParser`] constructor.
+
+    Examples:
+
+    ```yaml
+    # config.yaml
+    env:
+        VAR1: value1
+    arg1: 23
+    ```
+
+    ```python
+    # main.py
+    import os
+    from dataclasses import dataclass
+    from trl import TrlParser
+
+
+    @dataclass
+    class MyArguments:
+        arg1: int
+        arg2: str = "alpha"
+
+
+    parser = TrlParser(dataclass_types=[MyArguments])
+    training_args = parser.parse_args_and_config()
+
+    print(training_args, os.environ.get("VAR1"))
+    ```
+
+    ```bash
+    $ python main.py --config config.yaml
+    (MyArguments(arg1=23, arg2='alpha'),) value1
+
+    $ python main.py --arg1 5 --arg2 beta
+    (MyArguments(arg1=5, arg2='beta'),) None
+    ```
+    """
+
+    def __init__(
+        self,
+        dataclass_types: DataClassType | Iterable[DataClassType] | None = None,
+        **kwargs,
+    ):
+        # Make sure dataclass_types is an iterable
+        if dataclass_types is None:
+            dataclass_types = []
+        elif not isinstance(dataclass_types, Iterable):
+            dataclass_types = [dataclass_types]
+
+        # Check that none of the dataclasses have the "config" field
+        for dataclass_type in dataclass_types:
+            if "config" in dataclass_type.__dataclass_fields__:
+                raise ValueError(
+                    f"Dataclass {dataclass_type.__name__} has a field named 'config'. This field is reserved for the "
+                    f"config file path and should not be used in the dataclass."
+                )
+
+        super().__init__(dataclass_types=dataclass_types, **kwargs)
+
+    def parse_args_and_config(
+        self,
+        args: Iterable[str] | None = None,
+        return_remaining_strings: bool = False,
+        fail_with_unknown_args: bool = True,
+    ) -> tuple[DataClass, ...]:
+        """
+        Parse command-line args and config file into instances of the specified dataclass types.
+
+        This method wraps [`transformers.HfArgumentParser.parse_args_into_dataclasses`] and also parses the config file
+        specified with the `--config` flag. The config file (in YAML format) provides argument values that replace the
+        default values in the dataclasses. Command line arguments can override values set by the config file. The
+        method also sets any environment variables specified in the `env` field of the config file.
+        """
+        args = list(args) if args is not None else sys.argv[1:]
+        if "--config" in args:
+            # Get the config file path from
+            config_index = args.index("--config")
+            args.pop(config_index)  # remove the --config flag
+            config_path = args.pop(config_index)  # get the path to the config file
+            with open(config_path) as yaml_file:
+                config = yaml.safe_load(yaml_file)
+
+            # Set the environment variables specified in the config file
+            if "env" in config:
+                env_vars = config.pop("env", {})
+                if not isinstance(env_vars, dict):
+                    raise ValueError("`env` field should be a dict in the YAML file.")
+                for key, value in env_vars.items():
+                    os.environ[key] = str(value)
+
+            # Set the defaults from the config values
+            config_remaining_strings = self.set_defaults_with_config(**config)
+        else:
+            config_remaining_strings = []
+
+        # Parse the arguments from the command line
+        output = self.parse_args_into_dataclasses(args=args, return_remaining_strings=return_remaining_strings)
+
+        # Merge remaining strings from the config file with the remaining strings from the command line
+        if return_remaining_strings:
+            args_remaining_strings = output[-1]
+            return output[:-1] + (config_remaining_strings + args_remaining_strings,)
+        elif fail_with_unknown_args and config_remaining_strings:
+            raise ValueError(
+                f"Unknown arguments from config file: {config_remaining_strings}. Please remove them, add them to the "
+                "dataclass, or set `fail_with_unknown_args=False`."
+            )
+        else:
+            return output
+
+    def set_defaults_with_config(self, **kwargs) -> list[str]:
+        """
+        Overrides the parser's default values with those provided via keyword arguments, including for subparsers.
+
+        Any argument with an updated default will also be marked as not required if it was previously required.
+
+        Returns a list of strings that were not consumed by the parser.
+        """
+
+        def apply_defaults(parser, kw):
+            used_keys = set()
+            for action in parser._actions:
+                # Handle subparsers recursively
+                if isinstance(action, argparse._SubParsersAction):
+                    for subparser in action.choices.values():
+                        used_keys.update(apply_defaults(subparser, kw))
+                elif action.dest in kw:
+                    action.default = kw[action.dest]
+                    action.required = False
+                    used_keys.add(action.dest)
+[?2004h(testbed) root@801b3e2bfd3b:/testbed# clear; sed -n 241,300p trl/scripts/utils.py
+[?2004l[H[J[3Jclass TrlParser(HfArgumentParser):
+    """
+    A subclass of [`transformers.HfArgumentParser`] designed for parsing command-line arguments with dataclass-backed
+    configurations, while also supporting configuration file loading and environment variable management.
+
+    Args:
+        dataclass_types (`DataClassType | Iterable[DataClassType]`, *optional*):
+            Dataclass types to use for argument parsing.
+        **kwargs:
+            Additional keyword arguments passed to the [`transformers.HfArgumentParser`] constructor.
+
+    Examples:
+
+    ```yaml
+    # config.yaml
+    env:
+        VAR1: value1
+    arg1: 23
+    ```
+
+    ```python
+    # main.py
+    import os
+    from dataclasses import dataclass
+    from trl import TrlParser
+
+
+    @dataclass
+    class MyArguments:
+        arg1: int
+        arg2: str = "alpha"
+
+
+    parser = TrlParser(dataclass_types=[MyArguments])
+    training_args = parser.parse_args_and_config()
+
+    print(training_args, os.environ.get("VAR1"))
+    ```
+
+    ```bash
+    $ python main.py --config config.yaml
+    (MyArguments(arg1=23, arg2='alpha'),) value1
+
+    $ python main.py --arg1 5 --arg2 beta
+    (MyArguments(arg1=5, arg2='beta'),) None
+    ```
+    """
+
+    def __init__(
+        self,
+        dataclass_types: DataClassType | Iterable[DataClassType] | None = None,
+        **kwargs,
+    ):
+        # Make sure dataclass_types is an iterable
+        if dataclass_types is None:
+            dataclass_types = []
+        elif not isinstance(dataclass_types, Iterable):
+            dataclass_types = [dataclass_types]
+
+        # Check that none of the dataclasses have the "config" field
+[?2004h(testbed) root@801b3e2bfd3b:/testbed# grep -rn 'TrlParser\|add_subparsers\|add_parser\|make_parser' trl/cli/ | head -30
+[?2004lgrep: trl/cli/main.py:17:from ..scripts.utils import TrlParser
+trl/cli/main.py:23:def _build_parser(commands: list[Command]) -> TrlParser:
+trl/cli/main.py:24:    parser = TrlParser(prog="TRL CLI", usage="trl", allow_abbrev=False)
+trl/cli/main.py:25:    subparsers = parser.add_subparsers(help="available commands", dest="command", parser_class=TrlParser)
+trl/cli/commands/base.py:19:from ...scripts.utils import TrlParser
+trl/cli/commands/base.py:26:    parser: TrlParser
+trl/cli/commands/__init__.py:15:from ...scripts.dpo import make_parser as make_dpo_parser
+trl/cli/commands/__init__.py:16:from ...scripts.grpo import make_parser as make_grpo_parser
+trl/cli/commands/__init__.py:17:from ...scripts.kto import make_parser as make_kto_parser
+trl/cli/commands/__init__.py:18:from ...scripts.reward import make_parser as make_reward_parser
+trl/cli/commands/__init__.py:19:from ...scripts.rloo import make_parser as make_rloo_parser
+trl/cli/commands/__init__.py:20:from ...scripts.sft import make_parser as make_sft_parser
+trl/cli/trl/cli/commands/__pycache__/__init__.cpython-312.pyc: binary file matchescommands/env.py:28:        subparsers.add_parser(self.name, help=self.help_text)
+
+trl/cli/commands/vllm_serve.py:18:from ...scripts.vllm_serve import make_parser as make_vllm_serve_parser
+trl/cli/commands/skills.py:29:        self._skills_parser = subparsers.add_parser(self.name, help=self.help_text)
+trl/cli/commands/skills.py:30:        skills_subparsers = self._skills_parser.add_subparsers(dest="skills_command", help="Skills commands")
+trl/cli/commands/training.py:31:        make_parser (`Callable`):
+trl/cli/commands/training.py:35:    def __init__(self, name: str, script_name: str, make_parser: Callable):
+trl/cli/commands/training.py:38:        self._make_parser = make_parser
+trl/cli/commands/training.py:41:        self._make_parser(subparsers)
+grep: trl/cli/__pycache__/main.cpython-312.pyc: binary file matches
+[?2004h(testbed) root@801b3e2bfd3b:/testbed# clear; sed -n 252,285p trl/scripts/utils.py
+[?2004l[H[J[3J    Examples:
+
+    ```yaml
+    # config.yaml
+    env:
+        VAR1: value1
+    arg1: 23
+    ```
+
+    ```python
+    # main.py
+    import os
+    from dataclasses import dataclass
+    from trl import TrlParser
+
+
+    @dataclass
+    class MyArguments:
+        arg1: int
+        arg2: str = "alpha"
+
+
+    parser = TrlParser(dataclass_types=[MyArguments])
+    training_args = parser.parse_args_and_config()
+
+    print(training_args, os.environ.get("VAR1"))
+    ```
+
+    ```bash
+    $ python main.py --config config.yaml
+    (MyArguments(arg1=23, arg2='alpha'),) value1
+
+    $ python main.py --arg1 5 --arg2 beta
+    (MyArguments(arg1=5, arg2='beta'),) None
+[?2004h(testbed) root@801b3e2bfd3b:/testbed# grep -n '^import\|^from' trl/scripts/utils.py
+[?2004l15:import argparse
+16:import importlib
+17:import inspect
+18:import logging
+19:import os
+20:import subprocess
+21:import sys
+22:from collections.abc import Iterable
+23:from dataclasses import dataclass, field
+25:import datasets
+26:import yaml
+27:from datasets import DatasetDict, concatenate_datasets
+28:from transformers import HfArgumentParser
+29:from transformers.hf_argparser import DataClass, DataClassType
+30:from transformers.utils import is_rich_available
+[?2004h(testbed) root@801b3e2bfd3b:/testbed# clear; grep -n 'def \|super()' trl/scripts/utils.py | awk -F: '$1>=241'
+[?2004l[H[J[3J289:    def __init__(
+308:        super().__init__(dataclass_types=dataclass_types, **kwargs)
+310:    def parse_args_and_config(
+361:    def set_defaults_with_config(self, **kwargs) -> list[str]:
+370:        def apply_defaults(parser, kw):
+391:def get_git_commit_hash(package_name):
+414:def get_dataset(mixture_config: DatasetMixtureConfig) -> DatasetDict:
+[?2004h(testbed) root@801b3e2bfd3b:/testbed# grep -n 'Check that none of the dataclasses' -A 25 trl/scripts/utils.py
+[?2004l300:        # Check that none of the dataclasses have the "config" field
+301-        for dataclass_type in dataclass_types:
+302-            if "config" in dataclass_type.__dataclass_fields__:
+303-                raise ValueError(
+304-                    f"Dataclass {dataclass_type.__name__} has a field named 'config'. This field is reserved for the "
+305-                    f"config file path and should not be used in the dataclass."
+306-                )
+307-
+308-        super().__init__(dataclass_types=dataclass_types, **kwargs)
+309-
+310-    def parse_args_and_config(
+311-        self,
+312-        args: Iterable[str] | None = None,
+313-        return_remaining_strings: bool = False,
+314-        fail_with_unknown_args: bool = True,
+315-    ) -> tuple[DataClass, ...]:
+316-        """
+317-        Parse command-line args and config file into instances of the specified dataclass types.
+318-
+319-        This method wraps [`transformers.HfArgumentParser.parse_args_into_dataclasses`] and also parses the config file
+320-        specified with the `--config` flag. The config file (in YAML format) provides argument values that replace the
+321-        default values in the dataclasses. Command line arguments can override values set by the config file. The
+322-        method also sets any environment variables specified in the `env` field of the config file.
+323-        """
+324-        args = list(args) if args is not None else sys.argv[1:]
+325-        if "--config" in args:
+[?2004h(testbed) root@801b3e2bfd3b:/testbed# python - <<'EOF'
+[?2004l(s)
+EOF
+[?2004h> p = "trl/scripts/utils.py"
+[?2004l[?2004h> s = open(p).read()
+[?2004l[?2004h> old = "        super().__init__(dataclass_types=dataclass_types, **kwargs)\n"
+[?2004l[?2004h> new = old + """
+[?2004l[?2004h>         # Escape literal "%" characters in help strings: argparse applies %-formatting to them, so a bare "%" (e.g.
+[?2004l[?2004h>         # in some `transformers` arguments) makes `--help` fail with "TypeError: not enough arguments for format string".
+[?2004l[?2004h>         for action in self._actions:
+[?2004l[?2004h>             if isinstance(action.help, str):
+[?2004l[?2004h>                 action.help = _escape_percent(action.help)
+[?2004l[?2004h> """
+[?2004l[?2004h> assert old in s
+[?2004l[?2004h> s = s.replace(old, new, 1)
+[?2004l[?2004h> helper = '''def _escape_percent(text: str) -> str:
+[?2004l[?2004h>     """
+[?2004l[?2004h>     Escape bare `%` characters so the text can be used as an argparse help string. Already-escaped `%%` and named
+[?2004l[?2004h>     placeholders such as `%(default)s` are left untouched.
+[?2004l[?2004h>     """
+[?2004l[?2004h>     return text.replace("%%", "%").replace("%", "%%").replace("%%(", "%(")
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> '''
+[?2004l[?2004h> s = s.replace("class TrlParser(HfArgumentParser):", helper + "class TrlParser(HfArgumentParser):", 1)
+[?2004l[?2004h> open(p, "w").write(s)
+[?2004l[?2004h> EOF
+[?2004l[?2004h(testbed) root@801b3e2bfd3b:/testbed# git diff --stat; timeout 100 trl sft --help 2>&1 | tail -8
+[?2004l trl/scripts/utils.py | 14 [32m++++++++++++++[m
+ 1 file changed, 14 insertions(+)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[7m--More--[K(END)[27m[Kclear; git --no-pager diff --stat; timeout 100 trl sft --help 2>&1 | tail -8
+  --streaming [STREAMING]
+                        Whether to stream the datasets. If True, the datasets
+                        will be loaded in streaming mode. (default: False)
+  --test_split_size TEST_SPLIT_SIZE, --test-split-size TEST_SPLIT_SIZE
+                        Size of the test split. Refer to the `test_size`
+                        parameter in the `datasets.train_test_split` function
+                        for more details. If None, the dataset will not be
+                        split into train and test sets. (default: None)
+[?2004h(testbed) root@801b3e2bfd3b:/testbed# clear; git --no-pager diff --stat; timeout 100 trl sft --help 2>&1 | tail -8
+[?2004l[H[J[3J trl/scripts/utils.py | 14 [32m++++++++++++++[m
+ 1 file changed, 14 insertions(+)
+  --streaming [STREAMING]
+                        Whether to stream the datasets. If True, the datasets
+                        will be loaded in streaming mode. (default: False)
+  --test_split_size TEST_SPLIT_SIZE, --test-split-size TEST_SPLIT_SIZE
+                        Size of the test split. Refer to the `test_size`
+                        parameter in the `datasets.train_test_split` function
+                        for more details. If None, the dataset will not be
+                        split into train and test sets. (default: None)
+[?2004h(testbed) root@801b3e2bfd3b:/testbed# clear; trl sft --help 2>&1 | grep -c TypeError; trl sft --help 2>&1 | grep -n '%' | head -5; git --no-pager diff | head -50
+[?2004l[H[J[3J0
+280:                        throughput by ~20% and reduces memory by ~60%.
+298:                        at a cost of ~10% slower performance. If None, cache
+diff --git a/trl/scripts/utils.py b/trl/scripts/utils.py
+index b6271b6e..fde980a3 100644
+--- a/trl/scripts/utils.py
++++ b/trl/scripts/utils.py
+@@ -238,6 +238,14 @@ def init_zero_verbose():
+     warnings.showwarning = warning_handler
+ 
+ 
++def _escape_percent(text: str) -> str:
++    """
++    Escape bare `%` characters so the text can be used as an argparse help string. Already-escaped `%%` and named
++    placeholders such as `%(default)s` are left untouched.
++    """
++    return text.replace("%%", "%").replace("%", "%%").replace("%%(", "%(")
++
++
+ class TrlParser(HfArgumentParser):
+     """
+     A subclass of [`transformers.HfArgumentParser`] designed for parsing command-line arguments with dataclass-backed
+@@ -307,6 +315,12 @@ class TrlParser(HfArgumentParser):
+ 
+         super().__init__(dataclass_types=dataclass_types, **kwargs)
+ 
++        # Escape literal "%" characters in help strings: argparse applies %-formatting to them, so a bare "%" (e.g.
++        # in some `transformers` arguments) makes `--help` fail with "TypeError: not enough arguments for format string".
++        for action in self._actions:
++            if isinstance(action.help, str):
++                action.help = _escape_percent(action.help)
++
+     def parse_args_and_config(
+         self,
+         args: Iterable[str] | None = None,
+[?2004h(testbed) root@801b3e2bfd3b:/testbed# 

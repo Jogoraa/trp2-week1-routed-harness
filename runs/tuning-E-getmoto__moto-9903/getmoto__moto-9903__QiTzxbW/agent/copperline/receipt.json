@@ -1,0 +1,43 @@
+{
+  "config": "E",
+  "task_id": "getmoto__moto-9903",
+  "policy_version": "1.4.1",
+  "engine": "llm",
+  "routing": "on",
+  "calls": 12,
+  "failed_calls": 1,
+  "subtasks": 0,
+  "model_switches": 1,
+  "effort_changes": 1,
+  "model_mix": [
+    {
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "calls": 1,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": 0
+    },
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 11,
+      "prompt_tokens": 81969,
+      "output_tokens": 3116,
+      "cost_usd": 0.00332
+    }
+  ],
+  "cost_usd": 0.004221,
+  "cost_split_usd": {
+    "cached_input": 0.000738,
+    "uncached_input": 0.001025,
+    "output": 0.001558,
+    "engine": 0.000901
+  },
+  "cache_hit_rate": 0.8999,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.065392,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 8938,
+  "wall_clock_s": 44
+}

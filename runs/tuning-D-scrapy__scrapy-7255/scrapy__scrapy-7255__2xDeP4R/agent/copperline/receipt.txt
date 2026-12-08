@@ -1,0 +1,11 @@
+Copperline router receipt - scrapy__scrapy-7255
+  routing on | engine rules | policy v1.4.1
+  24 model calls (2 failed), 0 sub-tasks, 3 model switches, 0 effort changes
+  model mix:
+    nvidia/nvidia/nemotron-3-ultra-550b-a55b   11 calls  $0.0000
+    anthropic/claude-haiku-5-5           13 calls  $0.0080
+  cost: $0.0080  (cached input $0.0011, uncached input $0.0040, output $0.0029, decision engine $0.0000)
+  cache hit rate: 71.4%
+  pinned to anthropic/claude-sonnet-5-5: ~$0.1759  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 33 ms | task wall clock 672 s
+  turn routing off: /route off

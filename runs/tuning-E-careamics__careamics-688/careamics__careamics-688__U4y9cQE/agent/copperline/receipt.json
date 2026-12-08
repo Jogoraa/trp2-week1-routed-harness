@@ -1,0 +1,36 @@
+{
+  "config": "E",
+  "task_id": "careamics__careamics-688",
+  "policy_version": "1.4.1",
+  "engine": "llm",
+  "routing": "on",
+  "calls": 18,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 18,
+      "prompt_tokens": 286626,
+      "output_tokens": 5972,
+      "cost_usd": 0.008527
+    }
+  ],
+  "cost_usd": 0.008856,
+  "cost_split_usd": {
+    "cached_input": 0.002634,
+    "uncached_input": 0.002908,
+    "output": 0.002986,
+    "engine": 0.000329
+  },
+  "cache_hit_rate": 0.9188,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.144139,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 7465,
+  "wall_clock_s": 907
+}

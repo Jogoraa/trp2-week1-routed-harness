@@ -1,0 +1,1050 @@
+asciinema rec --stdin /logs/agent/recording.cast
+[?2004h(testbed) root@501573204a4c:/testbed# asciinema rec --stdin /logs/agent/recording.cast
+[?2004l[0;32masciinema: recording asciicast to /logs/agent/recording.cast[0m
+[0;32masciinema: press <ctrl-d> or type "exit" when you're done[0m
+[?2004h(testbed) root@501573204a4c:/testbed# clear
+[?2004l[H[J[3J[?2004h(testbed) root@501573204a4c:/testbed# cd /testbed && git log --oneline | head -3 && grep -n "_ToolAwareContentStreamTranslator" -r . | head
+[?2004lc06cc13 Prepare MTPLX v0.2.0 release
+35f3336 Merge sustained prefill, Pi, and streaming fixes for v0.2.0
+9c04221 Add live server controls for Pi mode
+grep -n "class _ToolAwareContentStreamTranslator" -A120 mtplx/server/openai.py
+./mtplx/server/openai.py:1299:class _ToolAwareContentStreamTranslator:
+./mtplx/server/openai.py:5359:                tool_stream = _ToolAwareContentStreamTranslator(
+[?2004h(testbed) root@501573204a4c:/testbed# grep -n "class _ToolAwareContentStreamTranslator" -A120 mtplx/server/openai.py
+[?2004l1299:class _ToolAwareContentStreamTranslator:
+1300-    """Translate streamed assistant text into OpenAI tool-call deltas when needed."""
+1301-
+1302-    _START_MARKER = "<tool_call"
+1303-
+1304-    def __init__(
+1305-        self,
+1306-        *,
+1307-        tools: list[dict[str, Any]],
+1308-        argument_chunk_chars: int,
+1309-    ) -> None:
+1310-        self._tools = tools
+1311-        self._argument_chunk_chars = max(1, int(argument_chunk_chars))
+1312-        self._pending = ""
+1313-        self._trailing = ""
+1314-        self._mode = "passthrough" if not tools else "undecided"
+1315-        self.tool_calls: list[dict[str, Any]] | None = None
+1316-
+1317-    @property
+1318-    def has_tool_calls(self) -> bool:
+1319-        return bool(self.tool_calls)
+1320-
+1321-    def feed(self, field: str, text: str) -> list[dict[str, Any]]:
+1322-        if not text:
+1323-            return []
+1324-        if field != "content" or self._mode == "passthrough":
+1325-            return [{field: text}]
+1326-        if self._mode == "content":
+1327-            return [{"content": text}]
+1328-        if self._mode == "done":
+1329-            self._trailing += text
+1330-            return []
+1331-
+1332-        self._pending += text
+1333-        if self._mode == "tool":
+1334-            return self._tool_deltas_if_complete(final=False)
+1335-
+1336-        stripped = self._pending.lstrip()
+1337-        if not stripped:
+1338-            return []
+1339-        lowered = stripped.lower()
+1340-        if lowered.startswith(self._START_MARKER):
+1341-            self._mode = "tool"
+1342-            return self._tool_deltas_if_complete(final=False)
+1343-        if self._START_MARKER.startswith(lowered):
+1344-            return []
+1345-
+1346-        self._mode = "content"
+1347-        content = self._pending
+1348-        self._pending = ""
+1349-        return [{"content": content}]
+1350-
+1351-    def finish(self) -> list[dict[str, Any]]:
+1352-        if self._mode == "tool":
+1353-            return self._tool_deltas_if_complete(final=True)
+1354-        if self._mode == "done":
+1355-            if self._trailing.strip():
+1356-                raise _tool_protocol_error("text after tool_call block")
+1357-            return []
+1358-        if self._pending:
+1359-            content = self._pending
+1360-            self._pending = ""
+1361-            self._mode = "content"
+1362-            return [{"content": content}]
+1363-        return []
+1364-
+1365-    def _tool_deltas_if_complete(self, *, final: bool) -> list[dict[str, Any]]:
+1366-        if not final:
+1367-            return []
+1368-        tool_calls = _parse_generated_tool_calls(self._pending, tools=self._tools)
+1369-        if not tool_calls:
+1370-            if final:
+1371-                content = self._pending
+1372-                self._pending = ""
+1373-                self._mode = "content"
+1374-                return [{"content": content}]
+1375-            return []
+1376-        self.tool_calls = tool_calls
+1377-        self._pending = ""
+1378-        self._mode = "done"
+1379-        return list(
+1380-            _stream_tool_call_deltas(
+1381-                tool_calls,
+1382-                argument_chunk_chars=self._argument_chunk_chars,
+1383-            )
+1384-        )
+1385-
+1386-
+1387-def _template_tool_call(tool_call: dict[str, Any]) -> dict[str, Any]:
+1388-    function = tool_call.get("function")
+1389-    if isinstance(function, dict):
+1390-        name = str(function.get("name") or "").strip()
+1391-        arguments = function.get("arguments", {})
+1392-    else:
+1393-        name = str(tool_call.get("name") or "").strip()
+1394-        arguments = tool_call.get("arguments", {})
+1395-    if not name:
+1396-        raise HTTPException(
+1397-            status_code=400, detail="assistant tool_call is missing a name"
+1398-        )
+1399-    arguments_text = _json_object_string(
+1400-        arguments, context=f"assistant tool_call '{name}'"
+1401-    )
+1402-    normalized = {
+1403-        "type": "function",
+1404-        "function": {
+1405-            "name": name,
+1406-            "arguments": json.loads(arguments_text),
+1407-        },
+1408-    }
+1409-    call_id = tool_call.get("id")
+1410-    if call_id:
+1411-        normalized["id"] = str(call_id)
+1412-    return normalized
+1413-
+1414-
+1415-def _message_to_template_dict(
+1416-    message: ChatMessage,
+1417-    *,
+1418-    strip_assistant_reasoning_history: bool,
+1419-) -> dict[str, Any] | None:
+[?2004h(testbed) root@501573204a4c:/testbed# grep -rn "ToolAware" . --include=*.py | head -20
+[?2004l./mtplx/server/openai.py:1299:class _ToolAwareContentStreamTranslator:
+./mtplx/server/openai.py:5359:                tool_stream = _ToolAwareContentStreamTranslator(
+[?2004h(testbed) root@501573204a4c:/testbed# grep -n "class _ToolAwareContentStreamTranslator" -A120 mtplx/server/openai.py
+[?2004l1299:class _ToolAwareContentStreamTranslator:
+1300-    """Translate streamed assistant text into OpenAI tool-call deltas when needed."""
+1301-
+1302-    _START_MARKER = "<tool_call"
+1303-
+1304-    def __init__(
+1305-        self,
+1306-        *,
+1307-        tools: list[dict[str, Any]],
+1308-        argument_chunk_chars: int,
+1309-    ) -> None:
+1310-        self._tools = tools
+1311-        self._argument_chunk_chars = max(1, int(argument_chunk_chars))
+1312-        self._pending = ""
+1313-        self._trailing = ""
+1314-        self._mode = "passthrough" if not tools else "undecided"
+1315-        self.tool_calls: list[dict[str, Any]] | None = None
+1316-
+1317-    @property
+1318-    def has_tool_calls(self) -> bool:
+1319-        return bool(self.tool_calls)
+1320-
+1321-    def feed(self, field: str, text: str) -> list[dict[str, Any]]:
+1322-        if not text:
+1323-            return []
+1324-        if field != "content" or self._mode == "passthrough":
+1325-            return [{field: text}]
+1326-        if self._mode == "content":
+1327-            return [{"content": text}]
+1328-        if self._mode == "done":
+1329-            self._trailing += text
+1330-            return []
+1331-
+1332-        self._pending += text
+1333-        if self._mode == "tool":
+1334-            return self._tool_deltas_if_complete(final=False)
+1335-
+1336-        stripped = self._pending.lstrip()
+1337-        if not stripped:
+1338-            return []
+1339-        lowered = stripped.lower()
+1340-        if lowered.startswith(self._START_MARKER):
+1341-            self._mode = "tool"
+1342-            return self._tool_deltas_if_complete(final=False)
+1343-        if self._START_MARKER.startswith(lowered):
+1344-            return []
+1345-
+1346-        self._mode = "content"
+1347-        content = self._pending
+1348-        self._pending = ""
+1349-        return [{"content": content}]
+1350-
+1351-    def finish(self) -> list[dict[str, Any]]:
+1352-        if self._mode == "tool":
+1353-            return self._tool_deltas_if_complete(final=True)
+1354-        if self._mode == "done":
+1355-            if self._trailing.strip():
+1356-                raise _tool_protocol_error("text after tool_call block")
+1357-            return []
+1358-        if self._pending:
+1359-            content = self._pending
+1360-            self._pending = ""
+1361-            self._mode = "content"
+1362-            return [{"content": content}]
+1363-        return []
+1364-
+1365-    def _tool_deltas_if_complete(self, *, final: bool) -> list[dict[str, Any]]:
+1366-        if not final:
+1367-            return []
+1368-        tool_calls = _parse_generated_tool_calls(self._pending, tools=self._tools)
+1369-        if not tool_calls:
+1370-            if final:
+1371-                content = self._pending
+1372-                self._pending = ""
+1373-                self._mode = "content"
+1374-                return [{"content": content}]
+1375-            return []
+1376-        self.tool_calls = tool_calls
+1377-        self._pending = ""
+1378-        self._mode = "done"
+1379-        return list(
+1380-            _stream_tool_call_deltas(
+1381-                tool_calls,
+1382-                argument_chunk_chars=self._argument_chunk_chars,
+1383-            )
+1384-        )
+1385-
+1386-
+1387-def _template_tool_call(tool_call: dict[str, Any]) -> dict[str, Any]:
+1388-    function = tool_call.get("function")
+1389-    if isinstance(function, dict):
+1390-        name = str(function.get("name") or "").strip()
+1391-        arguments = function.get("arguments", {})
+1392-    else:
+1393-        name = str(tool_call.get("name") or "").strip()
+1394-        arguments = tool_call.get("arguments", {})
+1395-    if not name:
+1396-        raise HTTPException(
+1397-            status_code=400, detail="assistant tool_call is missing a name"
+1398-        )
+1399-    arguments_text = _json_object_string(
+1400-        arguments, context=f"assistant tool_call '{name}'"
+1401-    )
+1402-    normalized = {
+1403-        "type": "function",
+1404-        "function": {
+1405-            "name": name,
+1406-            "arguments": json.loads(arguments_text),
+1407-        },
+1408-    }
+1409-    call_id = tool_call.get("id")
+1410-    if call_id:
+1411-        normalized["id"] = str(call_id)
+1412-    return normalized
+1413-
+1414-
+1415-def _message_to_template_dict(
+1416-    message: ChatMessage,
+1417-    *,
+1418-    strip_assistant_reasoning_history: bool,
+1419-) -> dict[str, Any] | None:
+[?2004h(testbed) root@501573204a4c:/testbed# grep -n "def _parse_generated_tool_calls" -A70 mtplx/server/openai.py
+[?2004l1220:def _parse_generated_tool_calls(
+1221-    text: str,
+1222-    *,
+1223-    tools: list[dict[str, Any]],
+1224-) -> list[dict[str, Any]] | None:
+1225-    if not tools:
+1226-        return None
+1227-    lowered = text.lower()
+1228-    if "<tool_call" not in lowered and "</tool_call>" not in lowered:
+1229-        return None
+1230-    blocks = list(_TOOL_CALL_BLOCK_RE.finditer(text))
+1231-    if not blocks:
+1232-        raise _tool_protocol_error("unclosed <tool_call> block")
+1233-    residue = _TOOL_CALL_BLOCK_RE.sub("", text)
+1234-    if "<tool_call" in residue.lower() or "</tool_call>" in residue.lower():
+1235-        raise _tool_protocol_error("nested or unmatched <tool_call> block")
+1236-    known = {name for tool in tools if (name := _tool_spec_name(tool))}
+1237-    calls: list[dict[str, Any]] = []
+1238-    for index, block_match in enumerate(blocks):
+1239-        block = block_match.group(1).strip()
+1240-        parsed = _parse_json_tool_call(block)
+1241-        if parsed is None:
+1242-            parsed = _parse_xml_tool_call(block)
+1243-        if parsed is None:
+1244-            raise _tool_protocol_error("unsupported tool_call payload format")
+1245-        name, arguments = parsed
+1246-        if name not in known:
+1247-            raise _tool_protocol_error(f"unknown tool '{name}'")
+1248-        calls.append(
+1249-            {
+1250-                "id": f"call_{uuid.uuid4().hex[:24]}",
+1251-                "type": "function",
+1252-                "function": {
+1253-                    "name": name,
+1254-                    "arguments": _json_object_string(
+1255-                        arguments,
+1256-                        context=f"tool_call[{index}]",
+1257-                    ),
+1258-                },
+1259-            }
+1260-        )
+1261-    return calls
+1262-
+1263-
+1264-def _stream_tool_call_deltas(
+1265-    tool_calls: list[dict[str, Any]],
+1266-    *,
+1267-    argument_chunk_chars: int,
+1268-):
+1269-    chunk_size = max(1, int(argument_chunk_chars))
+1270-    for index, tool_call in enumerate(tool_calls):
+1271-        function = tool_call.get("function") if isinstance(tool_call, dict) else None
+1272-        if not isinstance(function, dict):
+1273-            continue
+1274-        name = str(function.get("name") or "")
+1275-        arguments = str(function.get("arguments") or "")
+1276-        yield {
+1277-            "tool_calls": [
+1278-                {
+1279-                    "index": index,
+1280-                    "id": str(tool_call.get("id") or f"call_{index}"),
+1281-                    "type": str(tool_call.get("type") or "function"),
+1282-                    "function": {"name": name, "arguments": ""},
+1283-                }
+1284-            ]
+1285-        }
+1286-        for start in range(0, len(arguments), chunk_size):
+1287-            yield {
+1288-                "tool_calls": [
+1289-                    {
+1290-                        "index": index,
+[?2004h(testbed) root@501573204a4c:/testbed# sed -n 5340,5430p mtplx/server/openai.py
+[?2004l                    "created": created,
+                    "model": model,
+                    "choices": [
+                        {
+                            "index": 0,
+                            "delta": {"role": "assistant"},
+                            "finish_reason": None,
+                        }
+                    ],
+                }
+                yield mark_sse_sent(f"data: {json.dumps(first)}\n\n")
+
+                queue: Queue[tuple[str, Any]] = Queue()
+                cancel_event = Event()
+                decoder = _IncrementalTokenDecoder(state.runtime.tokenizer)
+                splitter = _ThinkingContentStreamSplitter(
+                    thinking_enabled=thinking_enabled
+                )
+                stream_interval = max(1, int(state.args.stream_interval))
+                tool_stream = _ToolAwareContentStreamTranslator(
+                    tools=tool_specs if tools_active else [],
+                    argument_chunk_chars=stream_interval,
+                )
+                pending_stream_tokens: list[int] = []
+                commit_event = Event()
+                commit_state = {
+                    "commit": False,
+                    "assistant_history_content": None,
+                    "assistant_tool_calls": None,
+                    "postcommit_snapshot": None,
+                    "retokenize_inline": False,
+                }
+
+                def on_tokens(new_tokens: list[int]) -> None:
+                    _raise_if_stream_cancelled(cancel_event)
+                    queue.put(
+                        (
+                            "tokens",
+                            {
+                                "tokens": list(new_tokens),
+                                "timestamp_s": time.perf_counter(),
+                            },
+                        )
+                    )
+                    _raise_if_stream_cancelled(cancel_event)
+
+                def worker() -> None:
+                    try:
+                        _raise_if_stream_cancelled(cancel_event)
+                        if session is None:
+                            generated = _run_generation(
+                                state,
+                                prompt_ids,
+                                max_tokens=request.max_tokens,
+                                temperature=request.temperature,
+                                top_p=request.top_p,
+                                top_k=request.top_k,
+                                seed=request.seed,
+                                generation_mode=request_generation_mode,
+                                depth=request_depth,
+                                token_callback=on_tokens,
+                                session_id=session_id,
+                                cache_miss_reason=cache_miss_reason,
+                                session_restore_mode=session_restore_mode,
+                                session_bank=None
+                                if background or cache_bypass
+                                else state.sessions.bank,
+                                session_template_hash=state.template_hash,
+                                session_draft_head_identity=state.draft_head_identity,
+                                session_policy_fingerprint=policy_fingerprint,
+                                background_request=background,
+                                request_observability=request_observability,
+                            )
+                        else:
+                            with session.in_flight_generation():
+                                generated = _run_generation(
+                                    state,
+                                    prompt_ids,
+                                    max_tokens=request.max_tokens,
+                                    temperature=request.temperature,
+                                    top_p=request.top_p,
+                                    top_k=request.top_k,
+                                    seed=request.seed,
+                                    generation_mode=request_generation_mode,
+                                    depth=request_depth,
+                                    token_callback=on_tokens,
+                                    session_id=session_id,
+                                    cache_miss_reason=cache_miss_reason,
+                                    session_restore_mode=session_restore_mode,
+                                    session_bank=state.sessions.bank,
+                                    session_template_hash=state.template_hash,
+[?2004h(testbed) root@501573204a4c:/testbed# grep -n "_TOOL_CALL_BLOCK_RE\|_parse_generated_tool_calls\|tool_stream\." mtplx/server/openai.py | head -50
+[?2004l1040:_TOOL_CALL_BLOCK_RE = re.compile(
+1220:def _parse_generated_tool_calls(
+1230:    blocks = list(_TOOL_CALL_BLOCK_RE.finditer(text))
+1233:    residue = _TOOL_CALL_BLOCK_RE.sub("", text)
+1368:        tool_calls = _parse_generated_tool_calls(self._pending, tools=self._tools)
+5634:                    for delta in tool_stream.feed(field, text):
+5641:                    for delta in tool_stream.finish():
+5670:                    if tool_stream.has_tool_calls:
+5775:                            assistant_tool_calls = tool_stream.tool_calls
+5851:                            if footer and not tool_stream.has_tool_calls:
+5922:            _parse_generated_tool_calls(str(generated["text"]), tools=tool_specs)
+[?2004h(testbed) root@501573204a4c:/testbed# grep -rln "ToolAware\|tool_call" tests | head
+[?2004ltests/test_server_openai.py
+tests/test_openai_bridge.py
+[?2004h(testbed) root@501573204a4c:/testbed# sed -n 1036,1050p mtplx/server/openai.py; sed -n 5620,5690p mtplx/server/openai.py; sed -n 5910,5990p mtplx/server/openai.py
+[?2004l    text = _REASONING_DETAILS_UNCLOSED_RE.sub("", text)
+    return text.strip()
+
+
+_TOOL_CALL_BLOCK_RE = re.compile(
+    r"<tool_call>\s*(.*?)\s*</tool_call>",
+    re.IGNORECASE | re.DOTALL,
+)
+_TOOL_FUNCTION_BLOCK_RE = re.compile(
+    r"^\s*<function=([^>\s]+)>\s*(.*?)\s*</function>\s*$",
+    re.IGNORECASE | re.DOTALL,
+)
+_TOOL_PARAMETER_BLOCK_RE = re.compile(
+    r"<parameter=([^>\s]+)>\s*(.*?)\s*</parameter>",
+    re.IGNORECASE | re.DOTALL,
+                history_content_chunks: list[str] = []
+                streamed_progress_tokens = 0
+                streamed_decode_started_s: float | None = None
+
+                def remember_stream_delta(delta: dict[str, Any]) -> None:
+                    reasoning = delta.get("reasoning_content")
+                    if isinstance(reasoning, str) and reasoning:
+                        history_reasoning_chunks.append(reasoning)
+                    content = delta.get("content")
+                    if isinstance(content, str) and content:
+                        history_content_chunks.append(content)
+
+                def stream_content_delta_chunks(field: str, text: str) -> list[str]:
+                    chunks: list[str] = []
+                    for delta in tool_stream.feed(field, text):
+                        remember_stream_delta(delta)
+                        chunks.append(delta_payload_chunk(delta))
+                    return chunks
+
+                def finish_translated_stream_chunks() -> list[str]:
+                    chunks: list[str] = []
+                    for delta in tool_stream.finish():
+                        remember_stream_delta(delta)
+                        chunks.append(delta_payload_chunk(delta))
+                    return chunks
+
+                def drain_stream_tokens(
+                    tokens: list[int],
+                    *,
+                    force: bool = False,
+                ) -> list[tuple[str, str]]:
+                    pending_stream_tokens.extend(tokens)
+                    chunks: list[tuple[str, str]] = []
+                    while pending_stream_tokens and (
+                        force or len(pending_stream_tokens) >= stream_interval
+                    ):
+                        batch_size = (
+                            len(pending_stream_tokens) if force else stream_interval
+                        )
+                        batch = pending_stream_tokens[:batch_size]
+                        del pending_stream_tokens[:batch_size]
+                        delta = decoder.feed(batch)
+                        chunks.extend(
+                            (field, text)
+                            for field, text in splitter.feed(delta)
+                            if text
+                        )
+                    return chunks
+
+                def streamed_history_content() -> str:
+                    if tool_stream.has_tool_calls:
+                        return ""
+                    reasoning = (
+                        "".join(history_reasoning_chunks)
+                        .replace(THINK_OPEN, "")
+                        .replace(THINK_CLOSE, "")
+                        .strip()
+                    )
+                    content = (
+                        "".join(history_content_chunks)
+                        .replace(THINK_OPEN, "")
+                        .replace(THINK_CLOSE, "")
+                        .strip()
+                    )
+                    pieces: list[str] = []
+                    if reasoning:
+                        pieces.append(f"{THINK_OPEN}\n{reasoning}\n{THINK_CLOSE}")
+                    if content:
+                        pieces.append(content)
+                    return "\n\n".join(pieces)
+
+        def run_nonstream_generation() -> dict[str, Any]:
+            return run_generation_for_response()
+
+        loop = asyncio.get_running_loop()
+        try:
+            generated = await loop.run_in_executor(
+                state.generation_executor,
+                run_nonstream_generation,
+            )
+        except EngineSessionBusy as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        tool_calls = (
+            _parse_generated_tool_calls(str(generated["text"]), tools=tool_specs)
+            if tools_active
+            else None
+        )
+        if tool_calls:
+            generated["finish_reason"] = "tool_calls"
+            await store_postcommit_snapshot(
+                generated,
+                assistant_content="",
+                assistant_tool_calls=tool_calls,
+            )
+            message: dict[str, Any] = {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": tool_calls,
+            }
+            finish_reason = "tool_calls"
+        else:
+            display_text = _display_text(
+                state,
+                generated,
+                thinking_enabled=thinking_enabled,
+            )
+            await store_postcommit_snapshot(
+                generated,
+                assistant_content=display_text,
+            )
+            message = {"role": "assistant", "content": display_text}
+            finish_reason = generated.get("finish_reason", "stop")
+        return JSONResponse(
+            {
+                "id": response_id,
+                "object": "chat.completion",
+                "created": created,
+                "model": model,
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": message,
+                        "finish_reason": finish_reason,
+                    }
+                ],
+                "usage": _usage_payload(generated),
+                "mtplx_stats": _public_mtplx_stats(generated),
+            }
+        )
+
+    @app.post("/v1/messages")
+    async def anthropic_messages(
+        raw_request: Request, request: AnthropicMessagesRequest
+    ) -> Any:
+        if not request.messages:
+            raise HTTPException(status_code=400, detail="messages must not be empty")
+        chat_request = _anthropic_to_chat_request(request)
+        chat_request.stream = bool(request.stream)
+        response = await chat_completions(raw_request, chat_request)
+        if request.stream:
+            if not isinstance(response, StreamingResponse):
+                return response
+            return StreamingResponse(
+                _anthropic_stream_from_openai_sse(
+                    response.body_iterator,
+                    model=request.model or state.model_id,
+                ),
+                media_type="text/event-stream",
+            )
+        if not isinstance(response, JSONResponse):
+            return response
+        try:
+[?2004h(testbed) root@501573204a4c:/testbed# cat > /tmp/patch.py <<'EOF'
+[?2004lx >= 0:
+            before = self._pending[:index]
+            self._pending = self._pending[index:]
+            self._mode = "tool"
+            deltas: list[dict[str, Any]] = []
+            if before and (self._emitted_content or before.strip()):
+                self._emitted_content = True
+                deltas.append({"content": before})
+            deltas.extend(self._tool_deltas_if_complete(final=False))
+            return deltas
+
+        if not self._emitted_content and not self._pending.strip():
+            return []
+
+        # Hold back a trailing fragment that could be the start of a marker.
+        hold = 0
+        max_hold = min(len(lowered), len(self._START_MARKER) - 1)
+        for size in range(max_hold, 0, -1):
+            if self._START_MARKER.startswith(lowered[-size:]):
+                hold = size
+                break
+        emit_len = len(self._pending) - hold
+        if emit_len <= 0:
+            return []
+        content = self._pending[:emit_len]
+        self._pending = self._pending[emit_len:]
+        self._mode = "content"
+        self._emitted_content = True
+        return [{"content": content}]
+
+    def finish(self) -> list[dict[str, Any]]:
+        if self._mode == "tool":
+            return self._tool_deltas_if_complete(final=True)
+        if self._mode == "done":
+            if self._trailing.strip():
+                raise _tool_protocol_error("text after tool_call block")
+            return []
+        if self._pending:
+            content = self._pending
+            self._pending = ""
+            self._mode = "content"
+            self._emitted_content = True
+            return [{"content": content}]
+        return []
+
+'''
+s = s[:start] + new + s[end:]
+old = '        self._trailing = ""\n        self._mode = "passthrough" if not tools else "undecided"\n'
+assert old in s
+s = s.replace(old, '        self._trailing = ""\n        self._emitted_content = False\n        self._mode = "passthrough" if not tools else "undecided"\n')
+open(p, "w").write(s)
+EOF
+python /tmp/patch.py && git diff [?2004h> p = "mtplx/server/openai.py"
+[?2004l[?2004h> s = open(p).read()
+[?2004l[?2004h> start = s.index("    def feed(self, field: str, text: str) -> list[dict[str, Any]]:\n        if not text:\n            return []\n        if field != \"content\" or self._mode == \"passthrough\"")
+[?2004l[?2004h> end = s.index("    def _tool_deltas_if_complete(self, *, final: bool)")
+[?2004l[?2004h> new = '''    def feed(self, field: str, text: str) -> list[dict[str, Any]]:
+[?2004l[?2004h>         if not text:
+[?2004l[?2004h>             return []
+[?2004l[?2004h>         if field != "content" or self._mode == "passthrough":
+[?2004l[?2004h>             return [{field: text}]
+[?2004l[?2004h>         if self._mode == "done":
+[?2004l[?2004h>             self._trailing += text
+[?2004l[?2004h>             return []
+[?2004l[?2004h> 
+[?2004l[?2004h>         self._pending += text
+[?2004l[?2004h>         if self._mode == "tool":
+[?2004l[?2004h>             return self._tool_deltas_if_complete(final=False)
+[?2004l[?2004h> 
+[?2004l[?2004h>         # undecided/content: scan for a <tool_call marker anywhere so preamble
+[?2004l[?2004h>         # text followed by tool calls is translated correctly.
+[?2004l[?2004h>         lowered = self._pending.lower()
+[?2004l[?2004h>         index = lowered.find(self._START_MARKER)
+[?2004l[?2004h>         if index >= 0:
+[?2004l[?2004h>             before = self._pending[:index]
+[?2004l[?2004h>             self._pending = self._pending[index:]
+[?2004l[?2004h>             self._mode = "tool"
+[?2004l[?2004h>             deltas: list[dict[str, Any]] = []
+[?2004l[?2004h>             if before and (self._emitted_content or before.strip()):
+[?2004l[?2004h>                 self._emitted_content = True
+[?2004l[?2004h>                 deltas.append({"content": before})
+[?2004l[?2004h>             deltas.extend(self._tool_deltas_if_complete(final=False))
+[?2004l[?2004h>             return deltas
+[?2004l[?2004h> 
+[?2004l[?2004h>         if not self._emitted_content and not self._pending.strip():
+[?2004l[?2004h>             return []
+[?2004l[?2004h> 
+[?2004l[?2004h>         # Hold back a trailing fragment that could be the start of a marker.
+[?2004l[?2004h>         hold = 0
+[?2004l[?2004h>         max_hold = min(len(lowered), len(self._START_MARKER) - 1)
+[?2004l[?2004h>         for size in range(max_hold, 0, -1):
+[?2004l[?2004h>             if self._START_MARKER.startswith(lowered[-size:]):
+[?2004l[?2004h>                 hold = size
+[?2004l[?2004h>                 break
+[?2004l[?2004h>         emit_len = len(self._pending) - hold
+[?2004l[?2004h>         if emit_len <= 0:
+[?2004l[?2004h>             return []
+[?2004l[?2004h>         content = self._pending[:emit_len]
+[?2004l[?2004h>         self._pending = self._pending[emit_len:]
+[?2004l[?2004h>         self._mode = "content"
+[?2004l[?2004h>         self._emitted_content = True
+[?2004l[?2004h>         return [{"content": content}]
+[?2004l[?2004h> 
+[?2004l[?2004h>     def finish(self) -> list[dict[str, Any]]:
+[?2004l[?2004h>         if self._mode == "tool":
+[?2004l[?2004h>             return self._tool_deltas_if_complete(final=True)
+[?2004l[?2004h>         if self._mode == "done":
+[?2004l[?2004h>             if self._trailing.strip():
+[?2004l[?2004h>                 raise _tool_protocol_error("text after tool_call block")
+[?2004l[?2004h>             return []
+[?2004l[?2004h>         if self._pending:
+[?2004l[?2004h>             content = self._pending
+[?2004l[?2004h>             self._pending = ""
+[?2004l[?2004h>             self._mode = "content"
+[?2004l[?2004h>             self._emitted_content = True
+[?2004l[?2004h>             return [{"content": content}]
+[?2004l[?2004h>         return []
+[?2004l[?2004h> 
+[?2004l[?2004h> '''
+[?2004l[?2004h> s = s[:start] + new + s[end:]
+[?2004l[?2004h> old = '        self._trailing = ""\n        self._mode = "passthrough" if not tools else "undecided"\n'
+[?2004l[?2004h> assert old in s
+[?2004l[?2004h> s = s.replace(old, '        self._trailing = ""\n        self._emitted_content = False\n        self._mode = "passthrough" if not tools else "undecided"\n')
+[?2004l[?2004h> open(p, "w").write(s)
+[?2004l[?2004h> EOF
+[?2004l[?2004h(testbed) root@501573204a4c:/testbed# python /tmp/patch.py && git diff --stat
+[?2004l mtplx/server/openai.py | 41 [32m++++++++++++++++++++++++++++++[m[31m-----------[m
+ 1 file changed, 30 insertions(+), 11 deletions(-)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[7m--More--[K(END)[27m[K/mp/t.py <<'EOF'
+Pattern not found
+[K[?2004h(testbed) root@501573204a4c:/testbed# from mtplx.server.openai import _ToolAwareContentStreamTranslator as T
+[?2004lbash: from: command not found
+[?2004h(testbed) root@501573204a4c:/testbed# tools=[{"type":"function","function":{"name":"grep","parameters":{"type":"object","properties":{"pattern":{"type":"string"}}}}}]
+[?2004l[?2004h(testbed) root@501573204a4c:/testbed# txt="I'll investigate.\n\n<tool_call>\n<function=grep>\n<parameter=pattern>\nmountain\n</parameter>\n</function>\n</tool_call>\n"
+[?2004l[?2004h(testbed) root@501573204a4c:/testbed# for n in (1,3,7,1000):
+[?2004lbash: syntax error near unexpected token `('
+[?2004h(testbed) root@501573204a4c:/testbed#     t=T(tools=tools,argument_chunk_chars=50); out=[]
+[?2004lbash: syntax error near unexpected token `('
+[?2004h(testbed) root@501573204a4c:/testbed#     for i in range(0,len(txt),n): out+=t.feed("content",txt[i:i+n])
+[?2004lbash: syntax error near unexpected token `('
+[?2004h(testbed) root@501573204a4c:/testbed#     out+=t.finish()
+[?2004lbash: syntax error near unexpected token `('
+[?2004h(testbed) root@501573204a4c:/testbed#     print(n,"".join(d["content"] for d in out if "content" in d).__repr__(),t.tool_calls and t.tool_calls[0]["function"])
+[?2004lbash: syntax error near unexpected token `n,"".join'
+[?2004h(testbed) root@501573204a4c:/testbed# t=T(tools=tools,argument_chunk_chars=50)
+[?2004lbash: syntax error near unexpected token `('
+[?2004h(testbed) root@501573204a4c:/testbed# print(t.feed("content","a < b"),t.feed("content"," <tool"),t.finish())
+[?2004lbash: syntax error near unexpected token `t.feed'
+[?2004h(testbed) root@501573204a4c:/testbed# EOF
+[?2004lbash: EOF: command not found
+[?2004h(testbed) root@501573204a4c:/testbed# python /tmp/t.py
+[?2004lpython: can't open file '/tmp/t.py': [Errno 2] No such file or directory
+[?2004h(testbed) root@501573204a4c:/testbed# clear; git diff | head -120
+[?2004l[H[J[3Jdiff --git a/mtplx/server/openai.py b/mtplx/server/openai.py
+index 002afe8..6a5f6d7 100644
+--- a/mtplx/server/openai.py
++++ b/mtplx/server/openai.py
+@@ -1311,6 +1311,7 @@ class _ToolAwareContentStreamTranslator:
+         self._argument_chunk_chars = max(1, int(argument_chunk_chars))
+         self._pending = ""
+         self._trailing = ""
++        self._emitted_content = False
+         self._mode = "passthrough" if not tools else "undecided"
+         self.tool_calls: list[dict[str, Any]] | None = None
+ 
+@@ -1323,8 +1324,6 @@ class _ToolAwareContentStreamTranslator:
+             return []
+         if field != "content" or self._mode == "passthrough":
+             return [{field: text}]
+-        if self._mode == "content":
+-            return [{"content": text}]
+         if self._mode == "done":
+             self._trailing += text
+             return []
+@@ -1333,19 +1332,38 @@ class _ToolAwareContentStreamTranslator:
+         if self._mode == "tool":
+             return self._tool_deltas_if_complete(final=False)
+ 
+-        stripped = self._pending.lstrip()
+-        if not stripped:
+-            return []
+-        lowered = stripped.lower()
+-        if lowered.startswith(self._START_MARKER):
++        # undecided/content: scan for a <tool_call marker anywhere so preamble
++        # text followed by tool calls is translated correctly.
++        lowered = self._pending.lower()
++        index = lowered.find(self._START_MARKER)
++        if index >= 0:
++            before = self._pending[:index]
++            self._pending = self._pending[index:]
+             self._mode = "tool"
+-            return self._tool_deltas_if_complete(final=False)
+-        if self._START_MARKER.startswith(lowered):
++            deltas: list[dict[str, Any]] = []
++            if before and (self._emitted_content or before.strip()):
++                self._emitted_content = True
++                deltas.append({"content": before})
++            deltas.extend(self._tool_deltas_if_complete(final=False))
++            return deltas
++
++        if not self._emitted_content and not self._pending.strip():
+             return []
+ 
++        # Hold back a trailing fragment that could be the start of a marker.
++        hold = 0
++        max_hold = min(len(lowered), len(self._START_MARKER) - 1)
++        for size in range(max_hold, 0, -1):
++            if self._START_MARKER.startswith(lowered[-size:]):
++                hold = size
++                break
++        emit_len = len(self._pending) - hold
++        if emit_len <= 0:
++            return []
++        content = self._pending[:emit_len]
++        self._pending = self._pending[emit_len:]
+         self._mode = "content"
+-        content = self._pending
+-        self._pending = ""
++        self._emitted_content = True
+         return [{"content": content}]
+ 
+     def finish(self) -> list[dict[str, Any]]:
+@@ -1359,6 +1377,7 @@ class _ToolAwareContentStreamTranslator:
+             content = self._pending
+             self._pending = ""
+             self._mode = "content"
++            self._emitted_content = True
+             return [{"content": content}]
+         return []
+ 
+[?2004h(testbed) root@501573204a4c:/testbed# clear; cat > /tmp/t.py <<'EOF'
+[?2004l[?2004h> from mtplx.server.openai import _ToolAwareContentStreamTranslator as T
+[?2004l[?2004h> tools=[{"type":"function","function":{"name":"grep","parameters":{"type":"object","properties":{"pattern":{"type":"string"}}}}}]
+[?2004l[?2004h> txt="I'll investigate.\n\n<tool_call>\n<function=grep>\n<parameter=pattern>\nmountain\n</parameter>\n</function>\n</tool_call>\n"
+[?2004l[?2004h> for n in (1,3,7,1000):
+[?2004l[?2004h>     t=T(tools=tools,argument_chunk_chars=50)
+[?2004l[?2004h>     out=[]
+[?2004l[?2004h>     for i in range(0,len(txt),n):
+[?2004l[?2004h>         out+=t.feed("content",txt[i:i+n])
+[?2004l[?2004h>     out+=t.finish()
+[?2004l[?2004h>     print(n,repr("".join(d["content"] for d in out if "content" in d)),t.tool_calls and t.tool_calls[0]["function"])
+[?2004l[?2004h> t=T(tools=tools,argument_chunk_chars=50)
+[?2004l[?2004h> print(t.feed("content","a < b"),t.feed("content"," <tool"),t.finish())
+[?2004l[?2004h> EOF
+[?2004l[H[J[3J[?2004h(testbed) root@501573204a4c:/testbed# python /tmp/t.py
+[?2004l1 "I'll investigate.\n\n" {'name': 'grep', 'arguments': '{"pattern":"mountain"}'}
+3 "I'll investigate.\n\n" {'name': 'grep', 'arguments': '{"pattern":"mountain"}'}
+7 "I'll investigate.\n\n" {'name': 'grep', 'arguments': '{"pattern":"mountain"}'}
+1000 "I'll investigate.\n\n" {'name': 'grep', 'arguments': '{"pattern":"mountain"}'}
+[{'content': 'a < b'}] [{'content': ' '}] [{'content': '<tool'}]
+[?2004h(testbed) root@501573204a4c:/testbed# grep -n "ToolAware" tests/*.py | head -5; grep -n "^import\|^from" tests/test_server_openai.py | head -20
+[?2004l1:from concurrent.futures import Future, ThreadPoolExecutor
+2:import json
+3:from pathlib import Path
+4:import time
+5:from threading import Lock
+6:from types import SimpleNamespace
+8:import pytest
+11:from fastapi.testclient import TestClient
+13:from mtplx.profiles import get_profile
+14:from mtplx.server import openai
+15:from mtplx.server.openai import _RateLimiter, create_app, parse_args
+[?2004h(testbed) root@501573204a4c:/testbed# clear; cat >> tests/test_server_openai.py <<'EOF'
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> _MIXED_TOOLS = [
+[?2004l[?2004h>     {
+[?2004l[?2004h>         "type": "function",
+[?2004l[?2004h>         "function": {
+[?2004l[?2004h>             "name": "grep",
+[?2004l[?2004h>             "parameters": {"type": "object", "properties": {"pattern": {"type": "string"}}},
+[?2004l[?2004h>         },
+[?2004l[?2004h>     }
+[?2004l[?2004h> ]
+[?2004l[?2004h> _MIXED_CALL = (
+[?2004l[?2004h>     "<tool_call>\n<function=grep>\n<parameter=pattern>\nmountain\n</parameter>\n"
+[?2004l[?2004h>     "</function>\n</tool_call>\n"
+[?2004l[?2004h> )
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def _run_translator(text, chunk):
+[?2004l[?2004h>     translator = openai._ToolAwareContentStreamTranslator(
+[?2004l[?2004h>         tools=_MIXED_TOOLS, argument_chunk_chars=50
+[?2004l[?2004h>     )
+[?2004l[?2004h>     deltas = []
+[?2004l[?2004h>     for i in range(0, len(text), chunk):
+[?2004l[?2004h>         deltas.extend(translator.feed("content", text[i : i + chunk]))
+[?2004l[?2004h>     deltas.extend(translator.finish())
+[?2004l[?2004h>     content = "".join(d["content"] for d in deltas if "content" in d)
+[?2004l[?2004h>     return translator, deltas, content
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> @pytest.mark.parametrize("chunk", [1, 3, 7, 1000])
+[?2004l[?2004h> def test_stream_translator_preamble_then_tool_call(chunk):
+[?2004l[?2004h>     text = "I'll investigate.\n\n" + _MIXED_CALL
+[?2004l[?2004h>     translator, deltas, content = _run_translator(text, chunk)
+[?2004l[?2004h>     assert content == "I'll investigate.\n\n"
+[?2004l[?2004h>     assert "<tool_call" not in content
+[?2004l[?2004h>     assert translator.has_tool_calls
+[?2004l[?2004h>     assert translator.tool_calls[0]["function"]["name"] == "grep"
+[?2004l[?2004h>     assert any("tool_calls" in d for d in deltas)
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> @pytest.mark.parametrize("chunk", [1, 5, 1000])
+[?2004l[?2004h> def test_stream_translator_tool_only_and_text_only(chunk):
+[?2004l[?2004h>     translator, _, content = _run_translator(_MIXED_CALL, chunk)
+[?2004l[?2004h>     assert content == ""
+[?2004l[?2004h>     assert translator.has_tool_calls
+[?2004l[?2004h>     text = "just text with a < b and <tool"
+[?2004l[?2004h>     translator, _, content = _run_translator(text, chunk)
+[?2004l[?2004h>     assert content == text
+[?2004l[?2004h>     assert not translator.has_tool_calls
+[?2004l[?2004h> EOF
+[?2004l[H[J[3J[?2004h(testbed) root@501573204a4c:/testbed# python -m pytest tests/test_server_openai.py tests/test_openai_bridge.py -q 2>&1 | tail -15
+[?2004l        state.lock = foreground.lock
+        state.begin_foreground = foreground.begin_foreground
+        state.end_foreground = foreground.end_foreground
+        state.has_foreground = foreground.has_foreground
+        state.foreground_count = foreground.foreground_count
+        state.runtime.tokenizer = StreamingTokenizer()
+>       state.sessions = openai.EngineSessionManager(bank=RecordingBank())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: EngineSessionManager.__init__() got an unexpected keyword argument 'bank'
+
+tests/test_server_openai.py:158: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_server_openai.py::test_streaming_session_uses_generation_final_postcommit_without_retokenized_tail
+FAILED tests/test_server_openai.py::test_streaming_unsafe_postcommit_releases_without_blocking_second_request
+FAILED tests/test_server_openai.py::test_streaming_ar_keeps_retokenized_postcommit_path
+[?2004h(testbed) root@501573204a4c:/testbed# clear; git stash -q && python -m pytest tests/test_server_openai.py tests/test_openai_bridge.py -q 2>&1 | tail -5; git stash pop -q && git diff --stat && python -m pytest tests/test_server_openai.py tests/test_openai_bridge.py -q 2>&1 | tail -5
+[?2004l[H[J[3Jtests/test_server_openai.py:158: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_server_openai.py::test_streaming_session_uses_generation_final_postcommit_without_retokenized_tail
+FAILED tests/test_server_openai.py::test_streaming_unsafe_postcommit_releases_without_blocking_second_request
+FAILED tests/test_server_openai.py::test_streaming_ar_keeps_retokenized_postcommit_path
+ mtplx/server/openai.py      | 41 [32m++++++++++++++++++++++++++++++[m[31m-----------[m
+ tests/test_server_openai.py | 49 [32m+++++++++++++++++++++++++++++++++++++++++++++++++[m
+ 2 files changed, 79 insertions(+), 11 deletions(-)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[7m--More--[K(END)[27m[Kclear; git --no-pager diff --stat; python -m pytest tests/test_server_openai.py tests/test_openai_bridge.py -q 2>&1 | tail -6
+tests/test_server_openai.py:158: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_server_openai.py::test_streaming_session_uses_generation_final_postcommit_without_retokenized_tail
+FAILED tests/test_server_openai.py::test_streaming_unsafe_postcommit_releases_without_blocking_second_request
+FAILED tests/test_server_openai.py::test_streaming_ar_keeps_retokenized_postcommit_path
+[?2004h(testbed) root@501573204a4c:/testbed# clear; git --no-pager diff --stat; python -m pytest tests/test_server_openai.py tests/test_openai_bridge.py -q 2>&1 | tail -6
+[?2004l[H[J[3J mtplx/server/openai.py      | 41 [32m++++++++++++++++++++++++++++++[m[31m-----------[m
+ tests/test_server_openai.py | 49 [32m+++++++++++++++++++++++++++++++++++++++++++++++++[m
+ 2 files changed, 79 insertions(+), 11 deletions(-)
+
+tests/test_server_openai.py:158: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_server_openai.py::test_streaming_session_uses_generation_final_postcommit_without_retokenized_tail
+FAILED tests/test_server_openai.py::test_streaming_unsafe_postcommit_releases_without_blocking_second_request
+FAILED tests/test_server_openai.py::test_streaming_ar_keeps_retokenized_postcommit_path
+[?2004h(testbed) root@501573204a4c:/testbed# clear; git stash -q && python -m pytest tests/test_server_openai.py tests/test_openai_bridge.py -q 2>&1 | tail -5; git stash pop -q; git --no-pager diff --stat
+[?2004l[H[J[3Jtests/test_server_openai.py:158: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_server_openai.py::test_streaming_session_uses_generation_final_postcommit_without_retokenized_tail
+FAILED tests/test_server_openai.py::test_streaming_unsafe_postcommit_releases_without_blocking_second_request
+FAILED tests/test_server_openai.py::test_streaming_ar_keeps_retokenized_postcommit_path
+ mtplx/server/openai.py      | 41 [32m++++++++++++++++++++++++++++++[m[31m-----------[m
+ tests/test_server_openai.py | 49 [32m+++++++++++++++++++++++++++++++++++++++++++++++++[m
+ 2 files changed, 79 insertions(+), 11 deletions(-)
+[?2004h(testbed) root@501573204a4c:/testbed# python -m pytest tests/test_server_openai.py -q -k stream_translator 2>&1 | tail -5
+[?2004l.......                                                                  [100%]
+[?2004h(testbed) root@501573204a4c:/testbed# clear; python -c "from mtplx.server.openai import _parse_generated_tool_calls as p; t=[{'type':'function','function':{'name':'grep','parameters':{'type':'object','properties':{}}}}]; print(p('Let me look.\n\n<tool_call>\n<function=grep>\n<parameter=pattern>\nx\n</parameter>\n</function>\n</tool_call>', tools=t))"
+[?2004l[H[J[3J[{'id': 'call_18d867333ac54496a60a9f6c', 'type': 'function', 'function': {'name': 'grep', 'arguments': '{"pattern":"x"}'}}]
+[?2004h(testbed) root@501573204a4c:/testbed# clear; python -c "from mtplx.server.openai import _parse_generated_tool_calls as p; t=[{'type':'function','function':{'name':'grep','parameters':{'type':'object','properties':{}}}}]; print(p('Let me look.\n\n<tool_call>\n<function=grep>\n<parameter=pattern>\nx\n</parameter>\n</function>\n</tool_call>', tools=t))"
+[?2004l[H[J[3J[{'id': 'call_f538717bc3154905a9bb5950', 'type': 'function', 'function': {'name': 'grep', 'arguments': '{"pattern":"x"}'}}]
+[?2004h(testbed) root@501573204a4c:/testbed# 

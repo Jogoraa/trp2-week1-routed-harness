@@ -1,0 +1,10 @@
+Copperline router receipt - hiero-ledger__hiero-sdk-python-1
+  routing on | engine rules | policy v1.4.1
+  13 model calls, 0 sub-tasks, 0 model switches, 1 effort changes
+  model mix:
+    anthropic/claude-haiku-5-5           13 calls  $0.0180
+  cost: $0.0180  (cached input $0.0045, uncached input $0.0060, output $0.0074, decision engine $0.0000)
+  cache hit rate: 90.5%
+  pinned to anthropic/claude-sonnet-5-5: ~$0.3142  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 634 ms | task wall clock 314 s
+  turn routing off: /route off

@@ -1,0 +1,107 @@
+Updated 2 paths from 8d52745
+============================= test session starts ==============================
+collecting ... collected 38 items
+
+tests/functions/test_complete.py::test_column_None PASSED                [  2%]
+tests/functions/test_complete.py::test_type_sort PASSED                  [  5%]
+tests/functions/test_complete.py::test_fill_value PASSED                 [  7%]
+tests/functions/test_complete.py::test_fill_value_column PASSED          [ 10%]
+tests/functions/test_complete.py::test_fill_value_dict_scalar PASSED     [ 13%]
+tests/functions/test_complete.py::test_type_explicit PASSED              [ 15%]
+tests/functions/test_complete.py::test_all_strings_no_nulls PASSED       [ 18%]
+tests/functions/test_complete.py::test_dict_callable PASSED              [ 21%]
+tests/functions/test_complete.py::test_dict_extension_array XFAIL (C...) [ 23%]
+tests/functions/test_complete.py::test_dict_Index PASSED                 [ 26%]
+tests/functions/test_complete.py::test_complete_Index PASSED             [ 28%]
+tests/functions/test_complete.py::test_complete_Series PASSED            [ 31%]
+tests/functions/test_complete.py::test_complete_callable PASSED          [ 34%]
+tests/functions/test_complete.py::test_single_column PASSED              [ 36%]
+tests/functions/test_complete.py::test_seq_column PASSED                 [ 39%]
+tests/functions/test_complete.py::test_expression PASSED                 [ 42%]
+tests/functions/test_complete.py::test_pandas_dataframe PASSED           [ 44%]
+tests/functions/test_complete.py::test_pandas_multiindex PASSED          [ 47%]
+tests/functions/test_complete.py::test_complete_multiple_groupings PASSED [ 50%]
+tests/functions/test_complete.py::test_fill_value_scalar PASSED          [ 52%]
+tests/functions/test_complete.py::test_dict_seq_callable PASSED          [ 55%]
+tests/functions/test_complete.py::test_dict_seq PASSED                   [ 57%]
+tests/functions/test_complete.py::test_complete_groupby FAILED           [ 60%]
+tests/functions/test_complete.py::test_complete_groupby2 PASSED          [ 63%]
+tests/functions/test_complete.py::test_explicit_scalar PASSED            [ 65%]
+tests/functions/test_complete.py::test_explicit_scalar_cat PASSED        [ 68%]
+tests/functions/test_complete.py::test_explicit_dict PASSED              [ 71%]
+tests/functions/test_complete.py::test_explicit_ PASSED                  [ 73%]
+tests/functions/test_complete.py::test_nulls PASSED                      [ 76%]
+tests/functions/test_complete.py::test_groupby_tuple FAILED              [ 78%]
+tests/functions/test_complete.py::test_complete_groupby3 PASSED          [ 81%]
+tests/functions/test_complete.py::test_MI_1 PASSED                       [ 84%]
+tests/functions/test_expand.py::test_columns_wrong_type PASSED           [ 86%]
+tests/functions/test_expand.py::test_by FAILED                           [ 89%]
+tests/functions/test_expand.py::test_various PASSED                      [ 92%]
+tests/functions/test_expand.py::test_various_sorted PASSED               [ 94%]
+tests/functions/test_expand.py::test_expand_by FAILED                    [ 97%]
+tests/functions/test_expand.py::test_expand_grouped PASSED               [100%]
+
+=================================== FAILURES ===================================
+E   TypeError: complete() got an unexpected keyword argument 'by'
+/opt/conda/envs/testbed/lib/python3.12/site-packages/pandas_flavor/register.py:161: TypeError: complete() got an unexpected keyword argument 'by'
+E   TypeError: complete() got an unexpected keyword argument 'by'
+/opt/conda/envs/testbed/lib/python3.12/site-packages/pandas_flavor/register.py:161: TypeError: complete() got an unexpected keyword argument 'by'
+E   TypeError: expand() got an unexpected keyword argument 'by'
+
+During handling of the above exception, another exception occurred:
+E   AssertionError: Regex pattern did not match.
+      Expected regex: 'The argument to the by parameter.+'
+      Actual message: "expand() got an unexpected keyword argument 'by'"
+/testbed/tests/functions/test_expand.py:35: AssertionError: Regex pattern did not match.
+E   TypeError: expand() got an unexpected keyword argument 'by'
+/opt/conda/envs/testbed/lib/python3.12/site-packages/pandas_flavor/register.py:161: TypeError: expand() got an unexpected keyword argument 'by'
+=============================== warnings summary ===============================
+tests/functions/test_complete.py::test_explicit_
+  /opt/conda/envs/testbed/lib/python3.12/site-packages/pandas_flavor/register.py:161: FutureWarning: This function has been deprecated. Kindly use `jn.select_columns` or `jn.select_rows` instead.
+    return method(self._obj, *args, **kwargs)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/functions/test_complete.py::test_column_None
+PASSED tests/functions/test_complete.py::test_type_sort
+PASSED tests/functions/test_complete.py::test_fill_value
+PASSED tests/functions/test_complete.py::test_fill_value_column
+PASSED tests/functions/test_complete.py::test_fill_value_dict_scalar
+PASSED tests/functions/test_complete.py::test_type_explicit
+PASSED tests/functions/test_complete.py::test_all_strings_no_nulls
+PASSED tests/functions/test_complete.py::test_dict_callable
+PASSED tests/functions/test_complete.py::test_dict_Index
+PASSED tests/functions/test_complete.py::test_complete_Index
+PASSED tests/functions/test_complete.py::test_complete_Series
+PASSED tests/functions/test_complete.py::test_complete_callable
+PASSED tests/functions/test_complete.py::test_single_column
+PASSED tests/functions/test_complete.py::test_seq_column
+PASSED tests/functions/test_complete.py::test_expression
+PASSED tests/functions/test_complete.py::test_pandas_dataframe
+PASSED tests/functions/test_complete.py::test_pandas_multiindex
+PASSED tests/functions/test_complete.py::test_complete_multiple_groupings
+PASSED tests/functions/test_complete.py::test_fill_value_scalar
+PASSED tests/functions/test_complete.py::test_dict_seq_callable
+PASSED tests/functions/test_complete.py::test_dict_seq
+PASSED tests/functions/test_complete.py::test_complete_groupby2
+PASSED tests/functions/test_complete.py::test_explicit_scalar
+PASSED tests/functions/test_complete.py::test_explicit_scalar_cat
+PASSED tests/functions/test_complete.py::test_explicit_dict
+PASSED tests/functions/test_complete.py::test_explicit_
+PASSED tests/functions/test_complete.py::test_nulls
+PASSED tests/functions/test_complete.py::test_complete_groupby3
+PASSED tests/functions/test_complete.py::test_MI_1
+PASSED tests/functions/test_expand.py::test_columns_wrong_type
+PASSED tests/functions/test_expand.py::test_various
+PASSED tests/functions/test_expand.py::test_various_sorted
+PASSED tests/functions/test_expand.py::test_expand_grouped
+XFAIL tests/functions/test_complete.py::test_dict_extension_array - CI failure due to dtype mismatch. Tests successful locally.
+FAILED tests/functions/test_complete.py::test_complete_groupby - TypeError: c...
+FAILED tests/functions/test_complete.py::test_groupby_tuple - TypeError: comp...
+FAILED tests/functions/test_expand.py::test_by - AssertionError: Regex patter...
+FAILED tests/functions/test_expand.py::test_expand_by - TypeError: expand() g...
+======== 4 failed, 33 passed, 1 xfailed, 1 warning in 130.21s (0:02:10) ========
+Updated 2 paths from 8d52745
+SWE-rebench results:
+FAILED

@@ -1,0 +1,36 @@
+{
+  "config": "A",
+  "task_id": "youssofal__mtplx-21",
+  "policy_version": "1.4.1",
+  "engine": "rules",
+  "routing": "off",
+  "calls": 4,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-sonnet-5-5",
+      "calls": 4,
+      "prompt_tokens": 27877,
+      "output_tokens": 1928,
+      "cost_usd": 0.032798
+    }
+  ],
+  "cost_usd": 0.032798,
+  "cost_split_usd": {
+    "cached_input": 0.00234,
+    "uncached_input": 0.011178,
+    "output": 0.01928,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.8395,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.0426,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 8,
+  "wall_clock_s": 15
+}

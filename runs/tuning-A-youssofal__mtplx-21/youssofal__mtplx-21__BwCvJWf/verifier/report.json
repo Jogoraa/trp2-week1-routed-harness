@@ -1,0 +1,18 @@
+{
+  "fail_to_pass": {
+    "tests/test_tool_aware_stream_translator.py::test_mixed_text_then_tool_call_in_one_chunk": "PASSED",
+    "tests/test_tool_aware_stream_translator.py::test_mixed_text_then_tool_call_streamed_in_pieces": "PASSED",
+    "tests/test_tool_aware_stream_translator.py::test_partial_marker_held_across_chunks_in_content_mode": "PASSED",
+    "tests/test_tool_aware_stream_translator.py::test_marker_split_across_three_chunks_after_text": "PASSED"
+  },
+  "pass_to_pass": {
+    "tests/test_tool_aware_stream_translator.py::test_no_tools_passthrough": "PASSED",
+    "tests/test_tool_aware_stream_translator.py::test_pure_text_response": "PASSED",
+    "tests/test_tool_aware_stream_translator.py::test_pure_tool_call_response_streamed_in_pieces": "PASSED",
+    "tests/test_tool_aware_stream_translator.py::test_lookalike_marker_prefix_in_content_does_not_block_emission": "PASSED",
+    "tests/test_tool_aware_stream_translator.py::test_leading_whitespace_before_marker_still_dropped": "PASSED"
+  },
+  "fail_to_pass_ok": true,
+  "pass_to_pass_ok": true,
+  "resolved": true
+}

@@ -1,0 +1,36 @@
+{
+  "config": "E",
+  "task_id": "hiero-ledger__hiero-sdk-python-1",
+  "policy_version": "1.4.1",
+  "engine": "llm",
+  "routing": "on",
+  "calls": 11,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 1,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 11,
+      "prompt_tokens": 525843,
+      "output_tokens": 11194,
+      "cost_usd": 0.017651
+    }
+  ],
+  "cost_usd": 0.018375,
+  "cost_split_usd": {
+    "cached_input": 0.004667,
+    "uncached_input": 0.007386,
+    "output": 0.005597,
+    "engine": 0.000724
+  },
+  "cache_hit_rate": 0.8876,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.310166,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 6312,
+  "wall_clock_s": 182
+}

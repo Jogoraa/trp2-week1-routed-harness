@@ -1,0 +1,10 @@
+Copperline router receipt - huggingface__trl-5135
+  routing on | engine llm | policy v1.4.1
+  3 model calls, 0 sub-tasks, 0 model switches, 0 effort changes
+  model mix:
+    anthropic/claude-haiku-5-5            3 calls  $0.0009
+  cost: $0.0011  (cached input $0.0002, uncached input $0.0001, output $0.0006, decision engine $0.0002)
+  cache hit rate: 93.6%
+  pinned to anthropic/claude-sonnet-5-5: ~$0.0288  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 4164 ms | task wall clock 12 s
+  turn routing off: /route off

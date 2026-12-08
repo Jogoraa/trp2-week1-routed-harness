@@ -1,0 +1,750 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a25383-8c7c-75b1-95e0-23d71851af8a",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "anthropic/copperline-router"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-08T02:37:41.948Z",
+      "source": "user",
+      "message": "Tool-call markup leaks as content when model produces text + <tool_call> in the same response\n## Summary\n\nWhen the model produces **mixed content** (preamble text followed by `<tool_call>` blocks in the same assistant response), v0.2.0's streaming tool-call translator emits the entire response as content text and the tool calls leak through as raw `<tool_call>` markup. OpenAI-compatible clients (opencode, Aider, etc.) see no `delta.tool_calls`, so no tools are dispatched and the agent loop exits without doing any work.\n\nThis appears to be a regression / blind spot in the v0.2.0 streaming fix. The fix correctly handles \"tool-only\" responses but not \"preamble text + tool calls\" responses, which Qwen3.6 27B produces frequently when given long system prompts.\n\n## Reproduction\n\n1. Start MTPLX 0.2.0 with `--profile sustained` against `Youssofal/Qwen3.6-27B-MTPLX-Optimized-Speed`.\n2. Send a chat completion with `tools` array set and a system prompt that nudges the model toward thinking out loud (e.g., \"investigate the codebase\").\n3. Stream the response. Observe `delta.content` containing literal `<tool_call><function=...><parameter=...>...</function></tool_call>` text.\n\n## Captured evidence\n\nReal assistant message content from a `Research mountain implementation` subagent invocation, served via v0.2.0 streaming:\n\n```\nI'll investigate the mountain/terrain implementation systematically by searching for relevant files and patterns.\n\n<tool_call>\n<function=grep>\n<parameter=pattern>\nmountain|Mountain\n</parameter>\n<parameter=path>\n/Users/dan/code-2/mpt/testing/3dworld/src\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=glob>\n<parameter=pattern>\nsrc/objects/*.ts\n</parameter>\n<parameter=path>\n/Users/dan/code-2/mpt/testing/3dworld\n</parameter>\n</function>\n</tool_call>\n... (more tool_call blocks)\n```\n\nThe entire 845-character response was sent as `delta.content` text. Zero `delta.tool_calls` chunks were emitted. opencode's session DB shows 2 text parts and 0 tool parts for that round.\n\n## Root cause (initial investigation)\n\n`mtplx/server/openai.py` line ~1300, class `_ToolAwareContentStreamTranslator`:\n\n```python\ndef feed(self, field: str, text: str) -> list[dict[str, Any]]:\n    ...\n    self._pending += text\n    if self._mode == \"tool\":\n        return self._tool_deltas_if_complete(final=False)\n\n    stripped = self._pending.lstrip()\n    if not stripped:\n        return []\n    lowered = stripped.lower()\n    if lowered.startswith(self._START_MARKER):     # only fires if response STARTS with <tool_call\n        self._mode = \"tool\"\n        return self._tool_deltas_if_complete(final=False)\n    if self._START_MARKER.startswith(lowered):\n        return []\n\n    self._mode = \"content\"                          # \u2190 LOCKED IN, never re-checks for <tool_call later\n    content = self._pending\n    self._pending = \"\"\n    return [{\"content\": content}]\n```\n\nOnce `_mode == \"content\"`, the translator never re-examines the stream for `<tool_call>` markers. So:\n\n- Response that is **purely** `<tool_call>...` \u2192 mode jumps to \"tool\" immediately, parsed correctly. \u2705\n- Response that is **text only** \u2192 mode jumps to \"content\", emitted as text. \u2705\n- Response that is **text then `<tool_call>...`** \u2192 mode jumps to \"content\" on first byte, the later `<tool_call>` is treated as more content. \u274c\n\nThe same issue likely affects the non-streaming path through `_parse_generated_tool_calls` if the model emits text alongside tool calls in the buffered case.\n\n## Suggested fix\n\nTwo reasonable options:\n\n1. In `content` mode, scan incoming text for `<tool_call>` markers. When found, emit text-before-marker as content, transition to `tool` mode, process the marker.\n2. Don't transition to \"content\" mode irreversibly. Keep accumulating into `_pending`; emit content opportunistically only as far as the next-possible `<tool_call>` start is ruled out.\n\nOption 1 is simpler. I have a working patch ready and will open a PR if useful.\n\n## Workaround for users\n\nTighten subagent system prompts to forbid preamble text:\n\n> Your FIRST output MUST be a tool call. Do NOT write any \"Let me investigate...\" text before your first tool call.\n\nThis works but is fragile - any model drift toward chatty responses re-breaks the tool flow.\n\n## Environment\n\n- MTPLX `0.2.0` (commit `c06cc13`)\n- Apple Silicon M5 Max, 128 GB\n- Model: `Youssofal/Qwen3.6-27B-MTPLX-Optimized-Speed`, profile `sustained`, depth 3\n- Client: opencode (latest) with custom `agent` config + per-agent `mtplx-*` providers\n\nHappy to provide a full SSE capture or session DB extract on request.",
+      "extra": {
+        "pi_event_id": "fe8bdc22",
+        "pi_parent_id": "2a1279b4"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-08T02:37:47.514Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_0152DZ8pP7oAEPVRSTvDXjSq",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -n \"_ToolAwareContentStreamTranslator\\|_parse_generated_tool_calls\" -r mtplx | head -30",
+            "timeout": 20
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_0152DZ8pP7oAEPVRSTvDXjSq",
+            "content": "mtplx/server/openai.py:1220:def _parse_generated_tool_calls(\nmtplx/server/openai.py:1299:class _ToolAwareContentStreamTranslator:\nmtplx/server/openai.py:1368:        tool_calls = _parse_generated_tool_calls(self._pending, tools=self._tools)\nmtplx/server/openai.py:5359:                tool_stream = _ToolAwareContentStreamTranslator(\nmtplx/server/openai.py:5922:            _parse_generated_tool_calls(str(generated[\"text\"]), tools=tool_specs)",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 4499,
+        "completion_tokens": 121,
+        "cached_tokens": 4495,
+        "cost_usd": 0.0016675,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 4620
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "96f3c048",
+        "pi_parent_id": "ba36c8cb",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoUvA7nUbUJNCKuM3oT6",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-08T02:37:49.812Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01EdVkpPoJgWm37nfxRtFgep",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/mtplx/server/openai.py",
+            "offset": 1150,
+            "limit": 290
+          }
+        },
+        {
+          "tool_call_id": "toolu_015BqeXnnjHiQzE3KPzRbXE5",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && sed -n 5340,5440p mtplx/server/openai.py; sed -n 5900,5960p mtplx/server/openai.py",
+            "timeout": 20
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01EdVkpPoJgWm37nfxRtFgep",
+            "content": "else:\n        parsed = value\n    if not isinstance(parsed, dict):\n        raise _tool_protocol_error(f\"{context} arguments must be a JSON object\")\n    return json.dumps(parsed, ensure_ascii=False, separators=(\",\", \":\"))\n\n\ndef _decode_tool_parameter_value(value: str) -> Any:\n    text = value.strip()\n    if not text:\n        return \"\"\n    try:\n        return json.loads(text)\n    except json.JSONDecodeError:\n        return text\n\n\ndef _parse_json_tool_call(block: str) -> tuple[str, Any] | None:\n    try:\n        payload = json.loads(block)\n    except json.JSONDecodeError:\n        return None\n    if not isinstance(payload, dict):\n        raise _tool_protocol_error(\"JSON tool_call payload must be an object\")\n    function = payload.get(\"function\")\n    if isinstance(function, dict):\n        name = function.get(\"name\")\n        arguments = function.get(\"arguments\", {})\n    else:\n        name = payload.get(\"name\")\n        arguments = payload.get(\"arguments\", {})\n    name_text = str(name or \"\").strip()\n    if not name_text:\n        raise _tool_protocol_error(\"JSON tool_call is missing a function name\")\n    return name_text, arguments\n\n\ndef _parse_xml_tool_call(block: str) -> tuple[str, Any] | None:\n    match = _TOOL_FUNCTION_BLOCK_RE.match(block)\n    if match is None:\n        return None\n    name = match.group(1).strip()\n    body = match.group(2)\n    arguments: dict[str, Any] = {}\n    consumed: list[tuple[int, int]] = []\n    for param_match in _TOOL_PARAMETER_BLOCK_RE.finditer(body):\n        param_name = param_match.group(1).strip()\n        if not param_name:\n            raise _tool_protocol_error(\n                f\"tool '{name}' contains an empty parameter name\"\n            )\n        arguments[param_name] = _decode_tool_parameter_value(param_match.group(2))\n        consumed.append(param_match.span())\n    if consumed:\n        residue_parts: list[str] = []\n        cursor = 0\n        for start, end in consumed:\n            residue_parts.append(body[cursor:start])\n            cursor = end\n        residue_parts.append(body[cursor:])\n        residue = \"\".join(residue_parts).strip()\n        if residue:\n            raise _tool_protocol_error(\n                f\"tool '{name}' contains text outside parameters\"\n            )\n    elif body.strip():\n        raise _tool_protocol_error(f\"tool '{name}' contains unwrapped parameter text\")\n    return name, arguments\n\n\ndef _parse_generated_tool_calls(\n    text: str,\n    *,\n    tools: list[dict[str, Any]],\n) -> list[dict[str, Any]] | None:\n    if not tools:\n        return None\n    lowered = text.lower()\n    if \"<tool_call\" not in lowered and \"</tool_call>\" not in lowered:\n        return None\n    blocks = list(_TOOL_CALL_BLOCK_RE.finditer(text))\n    if not blocks:\n        raise _tool_protocol_error(\"unclosed <tool_call> block\")\n    residue = _TOOL_CALL_BLOCK_RE.sub(\"\", text)\n    if \"<tool_call\" in residue.lower() or \"</tool_call>\" in residue.lower():\n        raise _tool_protocol_error(\"nested or unmatched <tool_call> block\")\n    known = {name for tool in tools if (name := _tool_spec_name(tool))}\n    calls: list[dict[str, Any]] = []\n    for index, block_match in enumerate(blocks):\n        block = block_match.group(1).strip()\n        parsed = _parse_json_tool_call(block)\n        if parsed is None:\n            parsed = _parse_xml_tool_call(block)\n        if parsed is None:\n            raise _tool_protocol_error(\"unsupported tool_call payload format\")\n        name, arguments = parsed\n        if name not in known:\n            raise _tool_protocol_error(f\"unknown tool '{name}'\")\n        calls.append(\n            {\n                \"id\": f\"call_{uuid.uuid4().hex[:24]}\",\n                \"type\": \"function\",\n                \"function\": {\n                    \"name\": name,\n                    \"arguments\": _json_object_string(\n                        arguments,\n                        context=f\"tool_call[{index}]\",\n                    ),\n                },\n            }\n        )\n    return calls\n\n\ndef _stream_tool_call_deltas(\n    tool_calls: list[dict[str, Any]],\n    *,\n    argument_chunk_chars: int,\n):\n    chunk_size = max(1, int(argument_chunk_chars))\n    for index, tool_call in enumerate(tool_calls):\n        function = tool_call.get(\"function\") if isinstance(tool_call, dict) else None\n        if not isinstance(function, dict):\n            continue\n        name = str(function.get(\"name\") or \"\")\n        arguments = str(function.get(\"arguments\") or \"\")\n        yield {\n            \"tool_calls\": [\n                {\n                    \"index\": index,\n                    \"id\": str(tool_call.get(\"id\") or f\"call_{index}\"),\n                    \"type\": str(tool_call.get(\"type\") or \"function\"),\n                    \"function\": {\"name\": name, \"arguments\": \"\"},\n                }\n            ]\n        }\n        for start in range(0, len(arguments), chunk_size):\n            yield {\n                \"tool_calls\": [\n                    {\n                        \"index\": index,\n                        \"function\": {\n                            \"arguments\": arguments[start : start + chunk_size]\n                        },\n                    }\n                ]\n            }\n\n\nclass _ToolAwareContentStreamTranslator:\n    \"\"\"Translate streamed assistant text into OpenAI tool-call deltas when needed.\"\"\"\n\n    _START_MARKER = \"<tool_call\"\n\n    def __init__(\n        self,\n        *,\n        tools: list[dict[str, Any]],\n        argument_chunk_chars: int,\n    ) -> None:\n        self._tools = tools\n        self._argument_chunk_chars = max(1, int(argument_chunk_chars))\n        self._pending = \"\"\n        self._trailing = \"\"\n        self._mode = \"passthrough\" if not tools else \"undecided\"\n        self.tool_calls: list[dict[str, Any]] | None = None\n\n    @property\n    def has_tool_calls(self) -> bool:\n        return bool(self.tool_calls)\n\n    def feed(self, field: str, text: str) -> list[dict[str, Any]]:\n        if not text:\n            return []\n        if field != \"content\" or self._mode == \"passthrough\":\n            return [{field: text}]\n        if self._mode == \"content\":\n            return [{\"content\": text}]\n        if self._mode == \"done\":\n            self._trailing += text\n            return []\n\n        self._pending += text\n        if self._mode == \"tool\":\n            return self._tool_deltas_if_complete(final=False)\n\n        stripped = self._pending.lstrip()\n        if not stripped:\n            return []\n        lowered = stripped.lower()\n        if lowered.startswith(self._START_MARKER):\n            self._mode = \"tool\"\n            return self._tool_deltas_if_complete(final=False)\n        if self._START_MARKER.startswith(lowered):\n            return []\n\n        self._mode = \"content\"\n        content = self._pending\n        self._pending = \"\"\n        return [{\"content\": content}]\n\n    def finish(self) -> list[dict[str, Any]]:\n        if self._mode == \"tool\":\n            return self._tool_deltas_if_complete(final=True)\n        if self._mode == \"done\":\n            if self._trailing.strip():\n                raise _tool_protocol_error(\"text after tool_call block\")\n            return []\n        if self._pending:\n            content = self._pending\n            self._pending = \"\"\n            self._mode = \"content\"\n            return [{\"content\": content}]\n        return []\n\n    def _tool_deltas_if_complete(self, *, final: bool) -> list[dict[str, Any]]:\n        if not final:\n            return []\n        tool_calls = _parse_generated_tool_calls(self._pending, tools=self._tools)\n        if not tool_calls:\n            if final:\n                content = self._pending\n                self._pending = \"\"\n                self._mode = \"content\"\n                return [{\"content\": content}]\n            return []\n        self.tool_calls = tool_calls\n        self._pending = \"\"\n        self._mode = \"done\"\n        return list(\n            _stream_tool_call_deltas(\n                tool_calls,\n                argument_chunk_chars=self._argument_chunk_chars,\n            )\n        )\n\n\ndef _template_tool_call(tool_call: dict[str, Any]) -> dict[str, Any]:\n    function = tool_call.get(\"function\")\n    if isinstance(function, dict):\n        name = str(function.get(\"name\") or \"\").strip()\n        arguments = function.get(\"arguments\", {})\n    else:\n        name = str(tool_call.get(\"name\") or \"\").strip()\n        arguments = tool_call.get(\"arguments\", {})\n    if not name:\n        raise HTTPException(\n            status_code=400, detail=\"assistant tool_call is missing a name\"\n        )\n    arguments_text = _json_object_string(\n        arguments, context=f\"assistant tool_call '{name}'\"\n    )\n    normalized = {\n        \"type\": \"function\",\n        \"function\": {\n            \"name\": name,\n            \"arguments\": json.loads(arguments_text),\n        },\n    }\n    call_id = tool_call.get(\"id\")\n    if call_id:\n        normalized[\"id\"] = str(call_id)\n    return normalized\n\n\ndef _message_to_template_dict(\n    message: ChatMessage,\n    *,\n    strip_assistant_reasoning_history: bool,\n) -> dict[str, Any] | None:\n    if not message.role:\n        return None\n    content = _content_to_text(message.content)\n    if message.role == \"assistant\":\n        content = (\n            _strip_assistant_history_baggage(content)\n            if strip_assistant_reasoning_history\n            else _normalize_openwebui_reasoning_details(\n                _strip_stats_footer(content)\n            ).strip()\n        )\n    item: dict[str, Any] = {\"role\": message.role, \"content\": content}\n    if message.name:\n        item[\"name\"] = message.name\n    if message.tool_call_id:\n        item[\"tool_call_id\"] = message.tool_call_id\n    if message.tool_calls:\n        item[\"tool_calls\"] = [_template_tool_call(call) for call in message.tool_calls]\n    if content or message.role == \"tool\" or message.tool_calls:\n        return item\n\n[4969 more lines in file. Use offset=1440 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "toolu_015BqeXnnjHiQzE3KPzRbXE5",
+            "content": "\"created\": created,\n                    \"model\": model,\n                    \"choices\": [\n                        {\n                            \"index\": 0,\n                            \"delta\": {\"role\": \"assistant\"},\n                            \"finish_reason\": None,\n                        }\n                    ],\n                }\n                yield mark_sse_sent(f\"data: {json.dumps(first)}\\n\\n\")\n\n                queue: Queue[tuple[str, Any]] = Queue()\n                cancel_event = Event()\n                decoder = _IncrementalTokenDecoder(state.runtime.tokenizer)\n                splitter = _ThinkingContentStreamSplitter(\n                    thinking_enabled=thinking_enabled\n                )\n                stream_interval = max(1, int(state.args.stream_interval))\n                tool_stream = _ToolAwareContentStreamTranslator(\n                    tools=tool_specs if tools_active else [],\n                    argument_chunk_chars=stream_interval,\n                )\n                pending_stream_tokens: list[int] = []\n                commit_event = Event()\n                commit_state = {\n                    \"commit\": False,\n                    \"assistant_history_content\": None,\n                    \"assistant_tool_calls\": None,\n                    \"postcommit_snapshot\": None,\n                    \"retokenize_inline\": False,\n                }\n\n                def on_tokens(new_tokens: list[int]) -> None:\n                    _raise_if_stream_cancelled(cancel_event)\n                    queue.put(\n                        (\n                            \"tokens\",\n                            {\n                                \"tokens\": list(new_tokens),\n                                \"timestamp_s\": time.perf_counter(),\n                            },\n                        )\n                    )\n                    _raise_if_stream_cancelled(cancel_event)\n\n                def worker() -> None:\n                    try:\n                        _raise_if_stream_cancelled(cancel_event)\n                        if session is None:\n                            generated = _run_generation(\n                                state,\n                                prompt_ids,\n                                max_tokens=request.max_tokens,\n                                temperature=request.temperature,\n                                top_p=request.top_p,\n                                top_k=request.top_k,\n                                seed=request.seed,\n                                generation_mode=request_generation_mode,\n                                depth=request_depth,\n                                token_callback=on_tokens,\n                                session_id=session_id,\n                                cache_miss_reason=cache_miss_reason,\n                                session_restore_mode=session_restore_mode,\n                                session_bank=None\n                                if background or cache_bypass\n                                else state.sessions.bank,\n                                session_template_hash=state.template_hash,\n                                session_draft_head_identity=state.draft_head_identity,\n                                session_policy_fingerprint=policy_fingerprint,\n                                background_request=background,\n                                request_observability=request_observability,\n                            )\n                        else:\n                            with session.in_flight_generation():\n                                generated = _run_generation(\n                                    state,\n                                    prompt_ids,\n                                    max_tokens=request.max_tokens,\n                                    temperature=request.temperature,\n                                    top_p=request.top_p,\n                                    top_k=request.top_k,\n                                    seed=request.seed,\n                                    generation_mode=request_generation_mode,\n                                    depth=request_depth,\n                                    token_callback=on_tokens,\n                                    session_id=session_id,\n                                    cache_miss_reason=cache_miss_reason,\n                                    session_restore_mode=session_restore_mode,\n                                    session_bank=state.sessions.bank,\n                                    session_template_hash=state.template_hash,\n                                    session_draft_head_identity=state.draft_head_identity,\n                                    session_policy_fingerprint=policy_fingerprint,\n                                    commit_final_state_to_bank=False,\n                                    request_observability=request_observability,\n                                )\n                                queue.put((\"done\", generated))\n                                commit_event.wait()\n                                if commit_state[\"commit\"]:\n                                    assistant_history_content = str(\n                                        commit_state.get(\"assistant_history_content\")\n                        }\n                    ],\n                    \"usage\": _usage_payload(generated),\n                    \"mtplx_stats\": _public_mtplx_stats(generated),\n                }\n                yield mark_sse_sent(f\"data: {json.dumps(done)}\\n\\n\")\n                yield mark_sse_sent(\"data: [DONE]\\n\\n\")\n\n            return StreamingResponse(event_stream(), media_type=\"text/event-stream\")\n\n        def run_nonstream_generation() -> dict[str, Any]:\n            return run_generation_for_response()\n\n        loop = asyncio.get_running_loop()\n        try:\n            generated = await loop.run_in_executor(\n                state.generation_executor,\n                run_nonstream_generation,\n            )\n        except EngineSessionBusy as exc:\n            raise HTTPException(status_code=409, detail=str(exc)) from exc\n        tool_calls = (\n            _parse_generated_tool_calls(str(generated[\"text\"]), tools=tool_specs)\n            if tools_active\n            else None\n        )\n        if tool_calls:\n            generated[\"finish_reason\"] = \"tool_calls\"\n            await store_postcommit_snapshot(\n                generated,\n                assistant_content=\"\",\n                assistant_tool_calls=tool_calls,\n            )\n            message: dict[str, Any] = {\n                \"role\": \"assistant\",\n                \"content\": None,\n                \"tool_calls\": tool_calls,\n            }\n            finish_reason = \"tool_calls\"\n        else:\n            display_text = _display_text(\n                state,\n                generated,\n                thinking_enabled=thinking_enabled,\n            )\n            await store_postcommit_snapshot(\n                generated,\n                assistant_content=display_text,\n            )\n            message = {\"role\": \"assistant\", \"content\": display_text}\n            finish_reason = generated.get(\"finish_reason\", \"stop\")\n        return JSONResponse(\n            {\n                \"id\": response_id,\n                \"object\": \"chat.completion\",\n                \"created\": created,\n                \"model\": model,\n                \"choices\": [\n                    {\n                        \"index\": 0,\n                        \"message\": message,",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 4826,
+        "completion_tokens": 222,
+        "cached_tokens": 4824,
+        "cost_usd": 0.0027064000000000003,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 5048
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "4ca8ffa1",
+        "pi_parent_id": "70954b9b",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoUvK828dsH3URBhBG4P",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-08T02:38:00.189Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "I'm checking whether the non-streaming parse already handles text alongside tool calls: the leftover text with the blocks stripped out only errors if a marker is still in it, so a text prefix is fine, though the content ends up dropped. I'll look at how the stream consumes tool_stream and how text is carried through history, and keep the change small by handling the preamble in the translator.\n\nI'm planning to emit the text before the tool-call marker as content, holding back any trailing partial marker so it isn't sent early. Whitespace-only preambles would be dropped, and I'm still weighing whether to strip trailing whitespace from what gets emitted.\n\nNow I'm weighing whether to hold back trailing whitespace in the no-marker case, or just emit the preamble with its trailing whitespace stripped when a marker is found. I'm also checking that the tool-mode parse handles the final pending buffer, and that text between tool blocks is simply dropped by the parser. Last, I'm looking at whether the non-streaming path should keep the preamble as message content, which depends on how streaming records it in history.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01YaM37kvXr2CsdumfUqwG78",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -n \"tool_stream\\|assistant_history_content\" mtplx/server/openai.py | sed -n 1,60p; grep -rn \"ToolAwareContentStream\" tests | head",
+            "timeout": 20
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01YaM37kvXr2CsdumfUqwG78",
+            "content": "5359:                tool_stream = _ToolAwareContentStreamTranslator(\n5367:                    \"assistant_history_content\": None,\n5439:                                    assistant_history_content = str(\n5440:                                        commit_state.get(\"assistant_history_content\")\n5458:                                            assistant_content=assistant_history_content,\n5470:                                            assistant_content=assistant_history_content,\n5634:                    for delta in tool_stream.feed(field, text):\n5641:                    for delta in tool_stream.finish():\n5670:                    if tool_stream.has_tool_calls:\n5775:                            assistant_tool_calls = tool_stream.tool_calls\n5779:                                assistant_history_content = streamed_history_content()\n5780:                                commit_state[\"assistant_history_content\"] = (\n5781:                                    assistant_history_content\n5815:                                        assistant_content=assistant_history_content,\n5851:                            if footer and not tool_stream.has_tool_calls:",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 10606,
+        "completion_tokens": 990,
+        "cached_tokens": 4824,
+        "cost_usd": 0.0248364,
+        "extra": {
+          "cache_write_tokens": 5780,
+          "reasoning_tokens": 851,
+          "pi_total_tokens": 11596
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "0caf7296",
+        "pi_parent_id": "16999042",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoUvUrfRFydCpbNbEYXu",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-08T02:38:02.265Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01342t4aTHsbzhC4oDsjPV4P",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && sed -n 5600,5690p mtplx/server/openai.py; sed -n 5755,5800p mtplx/server/openai.py; grep -n \"def streamed_history_content\" -A15 mtplx/server/openai.py",
+            "timeout": 20
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01342t4aTHsbzhC4oDsjPV4P",
+            "content": "json.dumps(\n                            {\n                                \"event\": \"mtplx_stream_silence\",\n                                \"response_id\": response_id,\n                                \"session_id\": session_id,\n                                \"elapsed_s\": round(now_s - stream_started_s, 6),\n                                \"completion_tokens\": int(streamed_progress_tokens),\n                                \"seconds_since_last_token\": round(\n                                    seconds_since_last_token,\n                                    6,\n                                ),\n                            },\n                            ensure_ascii=False,\n                        ),\n                        flush=True,\n                    )\n                    next_silence_warn_s = now_s + STREAM_SILENCE_WARN_INTERVAL_S\n\n                generated: dict[str, Any] | None = None\n                history_reasoning_chunks: list[str] = []\n                history_content_chunks: list[str] = []\n                streamed_progress_tokens = 0\n                streamed_decode_started_s: float | None = None\n\n                def remember_stream_delta(delta: dict[str, Any]) -> None:\n                    reasoning = delta.get(\"reasoning_content\")\n                    if isinstance(reasoning, str) and reasoning:\n                        history_reasoning_chunks.append(reasoning)\n                    content = delta.get(\"content\")\n                    if isinstance(content, str) and content:\n                        history_content_chunks.append(content)\n\n                def stream_content_delta_chunks(field: str, text: str) -> list[str]:\n                    chunks: list[str] = []\n                    for delta in tool_stream.feed(field, text):\n                        remember_stream_delta(delta)\n                        chunks.append(delta_payload_chunk(delta))\n                    return chunks\n\n                def finish_translated_stream_chunks() -> list[str]:\n                    chunks: list[str] = []\n                    for delta in tool_stream.finish():\n                        remember_stream_delta(delta)\n                        chunks.append(delta_payload_chunk(delta))\n                    return chunks\n\n                def drain_stream_tokens(\n                    tokens: list[int],\n                    *,\n                    force: bool = False,\n                ) -> list[tuple[str, str]]:\n                    pending_stream_tokens.extend(tokens)\n                    chunks: list[tuple[str, str]] = []\n                    while pending_stream_tokens and (\n                        force or len(pending_stream_tokens) >= stream_interval\n                    ):\n                        batch_size = (\n                            len(pending_stream_tokens) if force else stream_interval\n                        )\n                        batch = pending_stream_tokens[:batch_size]\n                        del pending_stream_tokens[:batch_size]\n                        delta = decoder.feed(batch)\n                        chunks.extend(\n                            (field, text)\n                            for field, text in splitter.feed(delta)\n                            if text\n                        )\n                    return chunks\n\n                def streamed_history_content() -> str:\n                    if tool_stream.has_tool_calls:\n                        return \"\"\n                    reasoning = (\n                        \"\".join(history_reasoning_chunks)\n                        .replace(THINK_OPEN, \"\")\n                        .replace(THINK_CLOSE, \"\")\n                        .strip()\n                    )\n                    content = (\n                        \"\".join(history_content_chunks)\n                        .replace(THINK_OPEN, \"\")\n                        .replace(THINK_CLOSE, \"\")\n                        .strip()\n                    )\n                    pieces: list[str] = []\n                    if reasoning:\n                        pieces.append(f\"{THINK_OPEN}\\n{reasoning}\\n{THINK_CLOSE}\")\n                    if content:\n                        pieces.append(content)\n                    return \"\\n\\n\".join(pieces)\n\n                                    yield mark_sse_sent(chunk)\n                        elif kind == \"done\":\n                            generated = item\n                            for field, text in drain_stream_tokens([], force=True):\n                                for chunk in stream_content_delta_chunks(field, text):\n                                    yield mark_sse_sent(chunk)\n                            tail = decoder.finish()\n                            if tail:\n                                for field, text in splitter.feed(tail):\n                                    if text:\n                                        for chunk in stream_content_delta_chunks(\n                                            field, text\n                                        ):\n                                            yield mark_sse_sent(chunk)\n                            for field, text in splitter.finish():\n                                if text:\n                                    for chunk in stream_content_delta_chunks(field, text):\n                                        yield mark_sse_sent(chunk)\n                            for chunk in finish_translated_stream_chunks():\n                                yield mark_sse_sent(chunk)\n                            assistant_tool_calls = tool_stream.tool_calls\n                            if assistant_tool_calls:\n                                generated[\"finish_reason\"] = \"tool_calls\"\n                            if session is not None:\n                                assistant_history_content = streamed_history_content()\n                                commit_state[\"assistant_history_content\"] = (\n                                    assistant_history_content\n                                )\n                                commit_state[\"assistant_tool_calls\"] = (\n                                    assistant_tool_calls\n                                )\n                                commit_state[\"retokenize_inline\"] = (\n                                    state.args.session_postcommit_mode == \"inline\"\n                                    or request_generation_mode == \"ar\"\n                                )\n                                commit_state[\"commit\"] = True\n                                commit_event.set()\n                                commit_kind, commit_item = await asyncio.to_thread(\n                                    queue.get\n                                )\n                                if commit_kind == \"committed\":\n                                    generated = commit_item\n                                elif commit_kind == \"error\":\n                                    yield mark_sse_sent(error_chunk(commit_item))\n                                    yield mark_sse_sent(\"data: [DONE]\\n\\n\")\n                                    return\n5669:                def streamed_history_content() -> str:\n5670-                    if tool_stream.has_tool_calls:\n5671-                        return \"\"\n5672-                    reasoning = (\n5673-                        \"\".join(history_reasoning_chunks)\n5674-                        .replace(THINK_OPEN, \"\")\n5675-                        .replace(THINK_CLOSE, \"\")\n5676-                        .strip()\n5677-                    )\n5678-                    content = (\n5679-                        \"\".join(history_content_chunks)\n5680-                        .replace(THINK_OPEN, \"\")\n5681-                        .replace(THINK_CLOSE, \"\")\n5682-                        .strip()\n5683-                    )\n5684-                    pieces: list[str] = []",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 11921,
+        "completion_tokens": 150,
+        "cached_tokens": 10604,
+        "cost_usd": 0.0058519,
+        "extra": {
+          "cache_write_tokens": 1315,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 12071
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "0159bdc5",
+        "pi_parent_id": "7e30f7a4",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoUwFE9QG3id124vepDh",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-08T02:38:10.975Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "I'm weighing whether to keep the history content empty when tool calls are present. Sending back the preamble as content would match the prefix cache better, but the reasoning gets dropped, so I'm considering making the history content the content chunks whenever there are tool calls.\n\nI'm going back and forth on whether to leave the history content empty when there are tool calls, since sending the preamble back might match the cache better but would drop the reasoning. I'm leaning toward leaving it as is to keep the change minimal, and then moving on to writing the translator.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01PEbn5Un53ThgbyALYWXWRG",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python - <<'EOF'\np='mtplx/server/openai.py'\ns=open(p).read()\na=s.index(\"    def feed(self, field: str, text: str) -> list[dict[str, Any]]:\\n        if not text:\\n            return []\\n        if field != \\\"content\\\" or self._mode == \\\"passthrough\\\"\")\nb=s.index(\"    def _tool_deltas_if_complete\")\nnew='''    def feed(self, field: str, text: str) -> list[dict[str, Any]]:\n        if not text:\n            return []\n        if field != \"content\" or self._mode == \"passthrough\":\n            return [{field: text}]\n        if self._mode == \"done\":\n            self._trailing += text\n            return []\n\n        self._pending += text\n        if self._mode == \"tool\":\n            return self._tool_deltas_if_complete(final=False)\n\n        # \"undecided\"/\"content\": emit text until a <tool_call marker appears.\n        # Preamble text before the marker is content; the marker switches to\n        # tool mode. A possible partial marker at the tail is held back.\n        lowered = self._pending.lower()\n        marker_at = lowered.find(self._START_MARKER)\n        if marker_at >= 0:\n            before = self._pending[:marker_at]\n            self._pending = self._pending[marker_at:]\n            self._mode = \"tool\"\n            deltas: list[dict[str, Any]] = []\n            if before.strip():\n                deltas.append({\"content\": before.rstrip()})\n            return deltas\n\n        hold = 0\n        for size in range(min(len(self._START_MARKER) - 1, len(lowered)), 0, -1):\n            if self._START_MARKER.startswith(lowered[-size:]):\n                hold = size\n                break\n        if self._mode == \"undecided\" and not self._pending.strip():\n            return []\n        emit_len = len(self._pending) - hold\n        if emit_len <= 0:\n            return []\n        content = self._pending[:emit_len]\n        self._pending = self._pending[emit_len:]\n        self._mode = \"content\"\n        return [{\"content\": content}]\n\n    def finish(self) -> list[dict[str, Any]]:\n        if self._mode == \"tool\":\n            return self._tool_deltas_if_complete(final=True)\n        if self._mode == \"done\":\n            if self._trailing.strip():\n                raise _tool_protocol_error(\"text after tool_call block\")\n            return []\n        if self._pending:\n            content = self._pending\n            self._pending = \"\"\n            self._mode = \"content\"\n            return [{\"content\": content}]\n        return []\n\n'''\ns=s[:a]+new+s[b:]\nopen(p,'w').write(s)\nEOF",
+            "timeout": 20
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01PEbn5Un53ThgbyALYWXWRG",
+            "content": "(no output)",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 14215,
+        "completion_tokens": 1157,
+        "cached_tokens": 11919,
+        "cost_usd": 0.0185009,
+        "extra": {
+          "cache_write_tokens": 2294,
+          "reasoning_tokens": 218,
+          "pi_total_tokens": 15372
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "bedbf7b3",
+        "pi_parent_id": "23360dde",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoUwT3JScVu76eqrZhtY",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-08T02:38:17.526Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "I'm checking how the whitespace-only pending case works under the new logic: it gets held, and the leading whitespace is emitted as before. For non-streaming responses, the preamble currently gets dropped from the message content, so I need to add it back by computing content as the leftover text.\n\nI'm weighing whether to leave the non-streaming content as it is or strip tool blocks and include the preamble, and I'm leaning toward including it with a regex removal.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_015SWGnMzJHxzaweGznyeS8c",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python - <<'EOF'\nimport re\np='mtplx/server/openai.py'\ns=open(p).read()\ns=s.replace('''            message: dict[str, Any] = {\n                \"role\": \"assistant\",\n                \"content\": None,\n                \"tool_calls\": tool_calls,''','''            preamble = _TOOL_CALL_BLOCK_RE.sub(\"\", str(generated[\"text\"])).strip()\n            message: dict[str, Any] = {\n                \"role\": \"assistant\",\n                \"content\": preamble or None,\n                \"tool_calls\": tool_calls,''')\nopen(p,'w').write(s)\nEOF\ngrep -n \"_TOOL_CALL_BLOCK_RE =\" -A3 mtplx/server/openai.py\ncat > /tmp/t.py <<'EOF'\nfrom mtplx.server.openai import _ToolAwareContentStreamTranslator as T\ntools=[{\"type\":\"function\",\"function\":{\"name\":\"grep\",\"parameters\":{}}}]\ntxt=\"I'll look.\\n\\n<tool_call>\\n<function=grep>\\n<parameter=pattern>\\nx\\n</parameter>\\n</function>\\n</tool_call>\\n\"\nfor n in (1,3,7,1000):\n    t=T(tools=tools,argument_chunk_chars=50); out=[]\n    for i in range(0,len(txt),n): out+=t.feed(\"content\",txt[i:i+n])\n    out+=t.finish()\n    print(n,[d for d in out if 'content' in d], len(out), t.tool_calls and t.tool_calls[0]['function'])\nt=T(tools=tools,argument_chunk_chars=50); o=[]\nfor c in [\"a <\",\"b \",\"<tool\"]: o+=t.feed(\"content\",c)\nprint(o+t.finish())\nEOF\npython /tmp/t.py; python -m pytest tests -q -x -k \"tool or stream\" 2>&1 | tail -5",
+            "timeout": 300
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_015SWGnMzJHxzaweGznyeS8c",
+            "content": "1040:_TOOL_CALL_BLOCK_RE = re.compile(\n1041-    r\"<tool_call>\\s*(.*?)\\s*</tool_call>\",\n1042-    re.IGNORECASE | re.DOTALL,\n1043-)\nTraceback (most recent call last):\n  File \"/tmp/t.py\", line 1, in <module>\n    from mtplx.server.openai import _ToolAwareContentStreamTranslator as T\nModuleNotFoundError: No module named 'mtplx'\n/opt/conda/bin/python: No module named pytest",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 15381,
+        "completion_tokens": 920,
+        "cached_tokens": 14213,
+        "cost_usd": 0.013540300000000002,
+        "extra": {
+          "cache_write_tokens": 1166,
+          "reasoning_tokens": 211,
+          "pi_total_tokens": 16301
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "a1ad79cf",
+        "pi_parent_id": "ba0a04fa",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoUx3cvDxwf59MmqFgGA",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-08T02:38:19.595Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_015hCktbsWT16Dh8wXnSyDUu",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && PYTHONPATH=. python /tmp/t.py 2>&1 | tail -15; ls tests | head -3",
+            "timeout": 120
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_015hCktbsWT16Dh8wXnSyDUu",
+            "content": "Traceback (most recent call last):\n  File \"/tmp/t.py\", line 1, in <module>\n    from mtplx.server.openai import _ToolAwareContentStreamTranslator as T\n  File \"/testbed/mtplx/server/openai.py\", line 36, in <module>\n    import numpy as np\nModuleNotFoundError: No module named 'numpy'\ntest_adaptive.py\ntest_artifacts.py\ntest_attention_split.py",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 16498,
+        "completion_tokens": 114,
+        "cached_tokens": 15379,
+        "cost_usd": 0.0054744,
+        "extra": {
+          "cache_write_tokens": 1117,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 16612
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "1c0fdc01",
+        "pi_parent_id": "3a972071",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoUxYQXx2zhKyXTWLqmA",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-08T02:38:22.026Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "Numpy isn't available, so I'm considering whether to use a different Python approach, or to stub out the numpy import and see whether the rest of the code can still run without it.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_014Y9nsw4sw9D4x4aGFJRuaP",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && ls /opt/conda/bin | grep -i python; which -a python3 python; (pip install numpy pytest -q 2>&1 | tail -2); PYTHONPATH=. python /tmp/t.py 2>&1 | tail -15",
+            "timeout": 200
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_014Y9nsw4sw9D4x4aGFJRuaP",
+            "content": "activate-global-python-argcomplete\npython\npython-argcomplete-check-easy-install-script\npython3\npython3-config\npython3.1\npython3.12\npython3.12-config\nregister-python-argcomplete\n/opt/conda/bin/python3\n/opt/conda/envs/testbed/bin/python3\n/opt/conda/bin/python3\n/usr/bin/python3\n/bin/python3\n/opt/conda/bin/python\n/opt/conda/envs/testbed/bin/python\n/opt/conda/bin/python\nWARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable.It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.\nTraceback (most recent call last):\n  File \"/tmp/t.py\", line 1, in <module>\n    from mtplx.server.openai import _ToolAwareContentStreamTranslator as T\n  File \"/testbed/mtplx/server/openai.py\", line 42, in <module>\n    from fastapi import FastAPI, HTTPException, Request\nModuleNotFoundError: No module named 'fastapi'",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 16766,
+        "completion_tokens": 184,
+        "cached_tokens": 16496,
+        "cost_usd": 0.0041636,
+        "extra": {
+          "cache_write_tokens": 268,
+          "reasoning_tokens": 28,
+          "pi_total_tokens": 16950
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "61877cfc",
+        "pi_parent_id": "b3de390f",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoUxhah5WXR8HVJYUmt4",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-08T02:39:02.671Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "There's a testbed env; use it.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01VdzN7iasKceukk4MYRoHtW",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && P=/opt/conda/envs/testbed/bin/python; PYTHONPATH=. $P /tmp/t.py 2>&1 | tail -15; $P -m pytest tests -q -x -k \"tool or stream or openai or server\" 2>&1 | tail -8",
+            "timeout": 600
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01VdzN7iasKceukk4MYRoHtW",
+            "content": "1 [{'content': 'I'}, {'content': \"'\"}, {'content': 'l'}, {'content': 'l'}, {'content': ' '}, {'content': 'l'}, {'content': 'o'}, {'content': 'o'}, {'content': 'k'}, {'content': '.'}, {'content': '\\n'}, {'content': '\\n'}] 14 {'name': 'grep', 'arguments': '{\"pattern\":\"x\"}'}\n3 [{'content': \"I'l\"}, {'content': 'l l'}, {'content': 'ook'}, {'content': '.\\n\\n'}] 6 {'name': 'grep', 'arguments': '{\"pattern\":\"x\"}'}\n7 [{'content': \"I'll lo\"}, {'content': 'ok.\\n\\n'}] 4 {'name': 'grep', 'arguments': '{\"pattern\":\"x\"}'}\n1000 [{'content': \"I'll look.\"}] 3 {'name': 'grep', 'arguments': '{\"pattern\":\"x\"}'}\n[{'content': 'a '}, {'content': '<b '}, {'content': '<tool'}]\ntests/test_attention_split.py:3: in <module>\n    from mtplx.attention_split import configure_split_full_attention\nmtplx/attention_split.py:8: in <module>\n    import mlx.core as mx\nE   ModuleNotFoundError: No module named 'mlx'\n=========================== short test summary info ============================\nERROR tests/test_attention_split.py\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17380,
+        "completion_tokens": 178,
+        "cached_tokens": 16764,
+        "cost_usd": 0.0049954000000000005,
+        "extra": {
+          "cache_write_tokens": 614,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 17558
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "ede1c211",
+        "pi_parent_id": "9333acac",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoV1hS6Ut8y5BNs9C77J",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-08T02:39:12.914Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "I'm working out how to stop trailing whitespace from being emitted before the partial marker. The plan is to split off the trailing whitespace, check the remaining text for a partial marker, and hold back both so that nothing leaks out ahead of the marker. The cost is that whitespace-only chunks between content get delayed, which I'm treating as acceptable.\n\nI'm making sure the matched marker is handled consistently, so the text before it gets trimmed of trailing whitespace the same way.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01LcLU4LRExMsysYVxw3GhkC",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python - <<'EOF'\np='mtplx/server/openai.py'\ns=open(p).read()\nold='''        hold = 0\n        for size in range(min(len(self._START_MARKER) - 1, len(lowered)), 0, -1):\n            if self._START_MARKER.startswith(lowered[-size:]):\n                hold = size\n                break\n'''\nnew='''        # Also hold back trailing whitespace so it is not emitted ahead of a\n        # marker that starts in a later chunk.\n        core = lowered.rstrip()\n        hold = len(lowered) - len(core)\n        for size in range(min(len(self._START_MARKER) - 1, len(core)), 0, -1):\n            if self._START_MARKER.startswith(core[-size:]):\n                hold += size\n                break\n'''\nassert old in s\nopen(p,'w').write(s.replace(old,new))\nEOF\nP=/opt/conda/envs/testbed/bin/python; PYTHONPATH=. $P /tmp/t.py 2>&1 | cut -c1-200; $P -m pytest tests -q --ignore=tests/test_attention_split.py 2>&1 | tail -8",
+            "timeout": 600
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01LcLU4LRExMsysYVxw3GhkC",
+            "content": "1 [{'content': 'I'}, {'content': \"'\"}, {'content': 'l'}, {'content': 'l'}, {'content': ' l'}, {'content': 'o'}, {'content': 'o'}, {'content': 'k'}, {'content': '.'}, {'content': '\\n\\n'}] 12 {'name': '\n3 [{'content': \"I'l\"}, {'content': 'l l'}, {'content': 'ook'}, {'content': '.'}, {'content': '\\n\\n'}] 7 {'name': 'grep', 'arguments': '{\"pattern\":\"x\"}'}\n7 [{'content': \"I'll lo\"}, {'content': 'ok.\\n\\n'}] 4 {'name': 'grep', 'arguments': '{\"pattern\":\"x\"}'}\n1000 [{'content': \"I'll look.\"}] 3 {'name': 'grep', 'arguments': '{\"pattern\":\"x\"}'}\n[{'content': 'a '}, {'content': '<b'}, {'content': ' '}, {'content': '<tool'}]\nE   ModuleNotFoundError: No module named 'mlx'\n=========================== short test summary info ============================\nERROR tests/test_cache_state.py\nERROR tests/test_draft_lm_head.py\nERROR tests/test_generation_sustained.py\nERROR tests/test_prefill_bench.py\nERROR tests/test_session_bank.py\n!!!!!!!!!!!!!!!!!!! Interrupted: 5 errors during collection !!!!!!!!!!!!!!!!!!!!",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18127,
+        "completion_tokens": 630,
+        "cached_tokens": 17378,
+        "cost_usd": 0.0099093,
+        "extra": {
+          "cache_write_tokens": 747,
+          "reasoning_tokens": 169,
+          "pi_total_tokens": 18757
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "7b077286",
+        "pi_parent_id": "b9a0020d",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoV2GLG9vfLBSDmWQWMW",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 12,
+      "timestamp": "2026-12-08T02:39:33.660Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "I'm tracing why the \"\\n\\n\" still shows up in cases 1 and 3. The whitespace chunks arrive before the \"<\" marker, so the hold logic may not be catching the trailing newlines in the pending buffer.\n\nI'm now checking whether the whitespace before the partial \"<\" marker is what gets emitted. The hold logic only holds trailing whitespace after the marker is complete, so I'm considering holding any whitespace that sits in front of a partial marker too.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Dm9JjKsqBvR3ddufPHp51g",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python - <<'EOF'\np='mtplx/server/openai.py'\ns=open(p).read()\nold=s[s.index(\"        core = lowered.rstrip()\"):s.index(\"        if self._mode == \\\"undecided\\\" and not\")]\nnew='''        core = lowered.rstrip()\n        hold = len(lowered) - len(core)\n        for size in range(min(len(self._START_MARKER) - 1, len(core)), 0, -1):\n            if self._START_MARKER.startswith(core[-size:]):\n                head = core[:-size]\n                hold = len(lowered) - len(head.rstrip())\n                break\n'''\nopen(p,'w').write(s.replace(old,new))\nEOF\nP=/opt/conda/envs/testbed/bin/python; PYTHONPATH=. $P /tmp/t.py 2>&1 | cut -c1-200; $P -m pytest tests -q --ignore=tests/test_attention_split.py --continue-on-collection-errors 2>&1 | tail -8",
+            "timeout": 600
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Dm9JjKsqBvR3ddufPHp51g",
+            "content": "1 [{'content': 'I'}, {'content': \"'\"}, {'content': 'l'}, {'content': 'l'}, {'content': ' l'}, {'content': 'o'}, {'content': 'o'}, {'content': 'k'}, {'content': '.'}] 11 {'name': 'grep', 'arguments': '\n3 [{'content': \"I'l\"}, {'content': 'l l'}, {'content': 'ook'}, {'content': '.'}] 6 {'name': 'grep', 'arguments': '{\"pattern\":\"x\"}'}\n7 [{'content': \"I'll lo\"}, {'content': 'ok.'}] 4 {'name': 'grep', 'arguments': '{\"pattern\":\"x\"}'}\n1000 [{'content': \"I'll look.\"}] 3 {'name': 'grep', 'arguments': '{\"pattern\":\"x\"}'}\n[{'content': 'a'}, {'content': ' <b'}, {'content': ' <tool'}]\nFAILED tests/test_server_openai.py::test_streaming_session_uses_generation_final_postcommit_without_retokenized_tail\nFAILED tests/test_server_openai.py::test_streaming_unsafe_postcommit_releases_without_blocking_second_request\nFAILED tests/test_server_openai.py::test_streaming_ar_keeps_retokenized_postcommit_path\nERROR tests/test_cache_state.py\nERROR tests/test_draft_lm_head.py\nERROR tests/test_generation_sustained.py\nERROR tests/test_prefill_bench.py\nERROR tests/test_session_bank.py",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19294,
+        "completion_tokens": 672,
+        "cached_tokens": 18125,
+        "cost_usd": 0.011454,
+        "extra": {
+          "cache_write_tokens": 1167,
+          "reasoning_tokens": 262,
+          "pi_total_tokens": 19966
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "d1e825e1",
+        "pi_parent_id": "945500a7",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoV3jC4wfkLpy17Ntuyk",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 13,
+      "timestamp": "2026-12-08T02:40:51.090Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "I'm checking whether the finish-time flush of the pending \"<tool\" fragment is handled correctly, and I still need to compare the failure counts against the baseline.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Cc5fK5n2Zz1BTLPCyL9xMS",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && P=/opt/conda/envs/testbed/bin/python; $P -m pytest tests/test_server_openai.py -q 2>&1 | grep -E \"^FAILED|passed|failed\"; git stash -q; $P -m pytest tests/test_server_openai.py -q 2>&1 | grep -E \"^FAILED|passed|failed\"; git stash pop -q",
+            "timeout": 600
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Cc5fK5n2Zz1BTLPCyL9xMS",
+            "content": "FAILED tests/test_server_openai.py::test_streaming_session_uses_generation_final_postcommit_without_retokenized_tail\nFAILED tests/test_server_openai.py::test_streaming_unsafe_postcommit_releases_without_blocking_second_request\nFAILED tests/test_server_openai.py::test_streaming_ar_keeps_retokenized_postcommit_path\nFAILED tests/test_server_openai.py::test_streaming_session_uses_generation_final_postcommit_without_retokenized_tail\nFAILED tests/test_server_openai.py::test_streaming_unsafe_postcommit_releases_without_blocking_second_request\nFAILED tests/test_server_openai.py::test_streaming_ar_keeps_retokenized_postcommit_path",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20522,
+        "completion_tokens": 241,
+        "cached_tokens": 19292,
+        "cost_usd": 0.0074132,
+        "extra": {
+          "cache_write_tokens": 1228,
+          "reasoning_tokens": 41,
+          "pi_total_tokens": 20763
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "719739da",
+        "pi_parent_id": "e298ced8",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoV9dUh8dcqvSMPr9Zs3",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 14,
+      "timestamp": "2026-12-08T02:41:07.618Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "",
+      "reasoning_content": "The failures appear to have been there before my changes, so I'll add a quick test to cover this case.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_012ZqfN1nKwBvHrH8VJQqo4X",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && cat >> tests/test_server_openai.py <<'EOF'\n\n\ndef test_tool_stream_translator_handles_preamble_before_tool_call():\n    from mtplx.server.openai import _ToolAwareContentStreamTranslator\n\n    tools = [{\"type\": \"function\", \"function\": {\"name\": \"grep\", \"parameters\": {}}}]\n    text = (\n        \"I'll look.\\n\\n<tool_call>\\n<function=grep>\\n<parameter=pattern>\\nx\\n\"\n        \"</parameter>\\n</function>\\n</tool_call>\\n\"\n    )\n    for size in (1, 3, 7, 1000):\n        stream = _ToolAwareContentStreamTranslator(tools=tools, argument_chunk_chars=50)\n        deltas = []\n        for i in range(0, len(text), size):\n            deltas += stream.feed(\"content\", text[i : i + size])\n        deltas += stream.finish()\n        content = \"\".join(d.get(\"content\", \"\") for d in deltas)\n        assert content == \"I'll look.\"\n        assert stream.tool_calls[0][\"function\"][\"name\"] == \"grep\"\n        assert any(\"tool_calls\" in d for d in deltas)\nEOF\n/opt/conda/envs/testbed/bin/python -m pytest tests/test_server_openai.py -q -k preamble 2>&1 | tail -2",
+            "timeout": 120
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_012ZqfN1nKwBvHrH8VJQqo4X",
+            "content": ".                                                                        [100%]",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21034,
+        "completion_tokens": 538,
+        "cached_tokens": 20520,
+        "cost_usd": 0.008716,
+        "extra": {
+          "cache_write_tokens": 512,
+          "reasoning_tokens": 20,
+          "pi_total_tokens": 21572
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "18b583c4",
+        "pi_parent_id": "ed2473c8",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoVAmShSmW8aBqH8et6Y",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_use"
+      }
+    },
+    {
+      "step_id": 15,
+      "timestamp": "2026-12-08T02:41:18.716Z",
+      "source": "agent",
+      "model_name": "anthropic/copperline-router",
+      "message": "I fixed the leak in `mtplx/server/openai.py`. A response with preamble text followed by `<tool_call>` blocks now streams the text as content and the calls as `delta.tool_calls`. I tested the translator on its own and with a new regression test, not through a full streaming request. I haven't re-run the original opencode repro.\n\n**What changed**\n- **Streaming:** `_ToolAwareContentStreamTranslator.feed` no longer locks into content mode. It scans for `<tool_call` in every chunk, emits the text before it as content, then switches to tool mode. It holds back a partial marker at the end of a chunk (for example `<to`) and any trailing whitespace before it, so markup never leaks across chunk boundaries.\n- **Non-streaming:** `_parse_generated_tool_calls` already accepted preamble text, but the response then dropped it. The message `content` now carries the preamble, or `None` if there is none.\n- **Test:** I added `test_tool_stream_translator_handles_preamble_before_tool_call` in `tests/test_server_openai.py`. It feeds the text in 1-, 3-, 7- and 1000-character chunks and checks that the content is only the preamble and the tool call is parsed.\n\n**Test results**\n- The new test passes.\n- Three streaming postcommit tests in `tests/test_server_openai.py` fail, and they fail the same way without my change.\n- Several other test files can't be collected because `mlx` isn't installed here.\n\nWhen the model emits preamble plus tool calls, the session history for that turn is still stored with empty content, as it was for tool-only turns. A client that sends the preamble back may get a cache miss, which affects speed but not correctness. I left it alone.",
+      "metrics": {
+        "prompt_tokens": 21588,
+        "completion_tokens": 565,
+        "cached_tokens": 21032,
+        "cost_usd": 0.0091422,
+        "extra": {
+          "cache_write_tokens": 554,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 22153
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "9d1bc3ad",
+        "pi_parent_id": "b29a9945",
+        "provider": "anthropic",
+        "api": "anthropic-messages",
+        "response_id": "msg_011ChoVBVPpq9XY1S91YYqqc",
+        "response_model": null,
+        "stop_reason": "stop",
+        "raw_stop_reason": "end_turn"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 212657,
+    "total_completion_tokens": 6682,
+    "total_cached_tokens": 195865,
+    "total_cost_usd": 0.1283715,
+    "total_steps": 15,
+    "extra": {
+      "cache_write_tokens": 16762,
+      "reasoning_tokens": 1800,
+      "pi_total_tokens": 219339
+    }
+  }
+}

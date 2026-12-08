@@ -1,0 +1,43 @@
+{
+  "config": "D",
+  "task_id": "scrapy__scrapy-7255",
+  "policy_version": "1.4.1",
+  "engine": "rules",
+  "routing": "on",
+  "calls": 24,
+  "failed_calls": 2,
+  "subtasks": 0,
+  "model_switches": 3,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "calls": 11,
+      "prompt_tokens": 61368,
+      "output_tokens": 1214,
+      "cost_usd": 0
+    },
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 13,
+      "prompt_tokens": 141821,
+      "output_tokens": 5804,
+      "cost_usd": 0.007972
+    }
+  ],
+  "cost_usd": 0.007972,
+  "cost_split_usd": {
+    "cached_input": 0.001101,
+    "uncached_input": 0.003969,
+    "output": 0.002902,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.7143,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.175862,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 33,
+  "wall_clock_s": 672
+}

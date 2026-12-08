@@ -1,0 +1,11 @@
+Copperline router receipt - getmoto__moto-9903
+  routing on | engine llm | policy v1.4.1
+  14 model calls (2 failed), 0 sub-tasks, 3 model switches, 0 effort changes
+  model mix:
+    nvidia/nvidia/nemotron-3-ultra-550b-a55b    3 calls  $0.0000
+    anthropic/claude-haiku-5-5           11 calls  $0.0032
+  cost: $0.0040  (cached input $0.0007, uncached input $0.0009, output $0.0016, decision engine $0.0008)
+  cache hit rate: 83.5%
+  pinned to anthropic/claude-sonnet-5-5: ~$0.0790  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 9371 ms | task wall clock 92 s
+  turn routing off: /route off

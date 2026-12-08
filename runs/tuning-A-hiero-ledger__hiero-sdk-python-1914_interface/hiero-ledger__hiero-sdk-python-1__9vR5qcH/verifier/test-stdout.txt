@@ -1,0 +1,149 @@
+Updated 0 paths from 2cb7c9a
+/tmp/test_patch.diff:300: new blank line at EOF.
++
+warning: 1 line adds whitespace errors.
+============================= test session starts ==============================
+collecting ... collected 44 items
+
+tests/integration/account_create_transaction_e2e_test.py::test_integration_account_create_transaction_can_execute ERROR [  2%]
+tests/integration/account_create_transaction_e2e_test.py::test_create_account_without_alias ERROR [  4%]
+tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_alias_derived_from_ecdsa_key ERROR [  6%]
+tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_alias_derived_from_non_ecdsa_key PASSED [  9%]
+tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_alias_from_seperate_ecdsa_key ERROR [ 11%]
+tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_alias_from_seperate_non_ecdsa_key PASSED [ 13%]
+tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_alias_from_seperate_ecdsa_key_when_not_sign ERROR [ 15%]
+tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_same_alias ERROR [ 18%]
+tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_staked_account_id ERROR [ 20%]
+tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_staked_node_id ERROR [ 22%]
+tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_decline_reward ERROR [ 25%]
+tests/integration/account_create_transaction_e2e_test.py::test_integration_account_create_transaction_can_execute_with_private_key ERROR [ 27%]
+tests/integration/account_create_transaction_e2e_test.py::test_proto_includes_alias_from_ecdsa_key ERROR [ 29%]
+tests/integration/account_create_transaction_e2e_test.py::test_proto_includes_alias_from_main_key ERROR [ 31%]
+tests/integration/account_create_transaction_e2e_test.py::test_proto_excludes_alias_when_not_set ERROR [ 34%]
+tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_can_execute ERROR [ 36%]
+tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_fails_with_invalid_account_id ERROR [ 38%]
+tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_fails_with_invalid_signature ERROR [ 40%]
+tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_partial_update ERROR [ 43%]
+tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_invalid_auto_renew_period ERROR [ 45%]
+tests/integration/account_update_transaction_e2e_test.py::test_account_update_insufficient_fee_with_valid_expiration_bump ERROR [ 47%]
+tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_with_only_account_id ERROR [ 50%]
+tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_with_max_automatic_token_associations ERROR [ 52%]
+tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_with_staking_fields ERROR [ 54%]
+tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_with_staked_node_id ERROR [ 56%]
+tests/unit/account_info_test.py::test_account_info_initialization PASSED [ 59%]
+tests/unit/account_info_test.py::test_account_info_default_initialization PASSED [ 61%]
+tests/unit/account_info_test.py::test_from_proto PASSED                  [ 63%]
+tests/unit/account_info_test.py::test_from_proto_with_token_relationships PASSED [ 65%]
+tests/unit/account_info_test.py::test_from_proto_none_raises_error PASSED [ 68%]
+tests/unit/account_info_test.py::test_to_proto PASSED                    [ 70%]
+tests/unit/account_info_test.py::test_to_proto_with_none_values PASSED   [ 72%]
+tests/unit/account_info_test.py::test_proto_conversion PASSED            [ 75%]
+tests/unit/account_info_test.py::test_proto_conversion_with_staking_info PASSED [ 77%]
+tests/unit/account_info_test.py::test_str_and_repr PASSED                [ 79%]
+tests/unit/account_info_test.py::TestDeprecatedProperties::test_staked_account_id_deprecated PASSED [ 81%]
+tests/unit/account_info_test.py::TestDeprecatedProperties::test_staked_node_id_deprecated PASSED [ 84%]
+tests/unit/account_info_test.py::TestDeprecatedProperties::test_decline_staking_reward_deprecated PASSED [ 86%]
+tests/unit/account_info_test.py::TestDeprecatedProperties::test_deprecated_properties_return_none_without_staking_info PASSED [ 88%]
+tests/unit/account_info_test.py::TestDeprecatedProperties::test_staked_account_id_setter PASSED [ 90%]
+tests/unit/account_info_test.py::TestDeprecatedProperties::test_staked_node_id_setter PASSED [ 93%]
+tests/unit/account_info_test.py::TestDeprecatedProperties::test_decline_staking_reward_setter PASSED [ 95%]
+tests/unit/account_info_test.py::TestDeprecatedProperties::test_setters_preserve_other_staking_fields PASSED [ 97%]
+tests/unit/account_info_test.py::TestDeprecatedProperties::test_constructor_legacy_kwargs_deprecated PASSED [100%]
+
+==================================== ERRORS ====================================
+__ ERROR at setup of test_integration_account_create_transaction_can_execute ___
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+_____________ ERROR at setup of test_create_account_without_alias ______________
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+___ ERROR at setup of test_create_account_with_alias_derived_from_ecdsa_key ____
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+___ ERROR at setup of test_create_account_with_alias_from_seperate_ecdsa_key ___
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+_ ERROR at setup of test_create_account_with_alias_from_seperate_ecdsa_key_when_not_sign _
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+____________ ERROR at setup of test_create_account_with_same_alias _____________
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+_________ ERROR at setup of test_create_account_with_staked_account_id _________
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+__________ ERROR at setup of test_create_account_with_staked_node_id ___________
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+__________ ERROR at setup of test_create_account_with_decline_reward ___________
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+_ ERROR at setup of test_integration_account_create_transaction_can_execute_with_private_key _
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+__________ ERROR at setup of test_proto_includes_alias_from_ecdsa_key __________
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+__________ ERROR at setup of test_proto_includes_alias_from_main_key ___________
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+___________ ERROR at setup of test_proto_excludes_alias_when_not_set ___________
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+__ ERROR at setup of test_integration_account_update_transaction_can_execute ___
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+_ ERROR at setup of test_integration_account_update_transaction_fails_with_invalid_account_id _
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+_ ERROR at setup of test_integration_account_update_transaction_fails_with_invalid_signature _
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+_ ERROR at setup of test_integration_account_update_transaction_partial_update _
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+_ ERROR at setup of test_integration_account_update_transaction_invalid_auto_renew_period _
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+_ ERROR at setup of test_account_update_insufficient_fee_with_valid_expiration_bump _
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+_ ERROR at setup of test_integration_account_update_transaction_with_only_account_id _
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+_ ERROR at setup of test_integration_account_update_transaction_with_max_automatic_token_associations _
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+_ ERROR at setup of test_integration_account_update_transaction_with_staking_fields _
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+_ ERROR at setup of test_integration_account_update_transaction_with_staked_node_id _
+E   ValueError: OPERATOR_ID and OPERATOR_KEY must be set for integration tests
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_alias_derived_from_non_ecdsa_key
+PASSED tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_alias_from_seperate_non_ecdsa_key
+PASSED tests/unit/account_info_test.py::test_account_info_initialization
+PASSED tests/unit/account_info_test.py::test_account_info_default_initialization
+PASSED tests/unit/account_info_test.py::test_from_proto
+PASSED tests/unit/account_info_test.py::test_from_proto_with_token_relationships
+PASSED tests/unit/account_info_test.py::test_from_proto_none_raises_error
+PASSED tests/unit/account_info_test.py::test_to_proto
+PASSED tests/unit/account_info_test.py::test_to_proto_with_none_values
+PASSED tests/unit/account_info_test.py::test_proto_conversion
+PASSED tests/unit/account_info_test.py::test_proto_conversion_with_staking_info
+PASSED tests/unit/account_info_test.py::test_str_and_repr
+PASSED tests/unit/account_info_test.py::TestDeprecatedProperties::test_staked_account_id_deprecated
+PASSED tests/unit/account_info_test.py::TestDeprecatedProperties::test_staked_node_id_deprecated
+PASSED tests/unit/account_info_test.py::TestDeprecatedProperties::test_decline_staking_reward_deprecated
+PASSED tests/unit/account_info_test.py::TestDeprecatedProperties::test_deprecated_properties_return_none_without_staking_info
+PASSED tests/unit/account_info_test.py::TestDeprecatedProperties::test_staked_account_id_setter
+PASSED tests/unit/account_info_test.py::TestDeprecatedProperties::test_staked_node_id_setter
+PASSED tests/unit/account_info_test.py::TestDeprecatedProperties::test_decline_staking_reward_setter
+PASSED tests/unit/account_info_test.py::TestDeprecatedProperties::test_setters_preserve_other_staking_fields
+PASSED tests/unit/account_info_test.py::TestDeprecatedProperties::test_constructor_legacy_kwargs_deprecated
+ERROR tests/integration/account_create_transaction_e2e_test.py::test_integration_account_create_transaction_can_execute
+ERROR tests/integration/account_create_transaction_e2e_test.py::test_create_account_without_alias
+ERROR tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_alias_derived_from_ecdsa_key
+ERROR tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_alias_from_seperate_ecdsa_key
+ERROR tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_alias_from_seperate_ecdsa_key_when_not_sign
+ERROR tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_same_alias
+ERROR tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_staked_account_id
+ERROR tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_staked_node_id
+ERROR tests/integration/account_create_transaction_e2e_test.py::test_create_account_with_decline_reward
+ERROR tests/integration/account_create_transaction_e2e_test.py::test_integration_account_create_transaction_can_execute_with_private_key
+ERROR tests/integration/account_create_transaction_e2e_test.py::test_proto_includes_alias_from_ecdsa_key
+ERROR tests/integration/account_create_transaction_e2e_test.py::test_proto_includes_alias_from_main_key
+ERROR tests/integration/account_create_transaction_e2e_test.py::test_proto_excludes_alias_when_not_set
+ERROR tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_can_execute
+ERROR tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_fails_with_invalid_account_id
+ERROR tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_fails_with_invalid_signature
+ERROR tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_partial_update
+ERROR tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_invalid_auto_renew_period
+ERROR tests/integration/account_update_transaction_e2e_test.py::test_account_update_insufficient_fee_with_valid_expiration_bump
+ERROR tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_with_only_account_id
+ERROR tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_with_max_automatic_token_associations
+ERROR tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_with_staking_fields
+ERROR tests/integration/account_update_transaction_e2e_test.py::test_integration_account_update_transaction_with_staked_node_id
+======================== 21 passed, 23 errors in 1.78s =========================
+Updated 3 paths from 2cb7c9a
+SWE-rebench results:
+PASSED

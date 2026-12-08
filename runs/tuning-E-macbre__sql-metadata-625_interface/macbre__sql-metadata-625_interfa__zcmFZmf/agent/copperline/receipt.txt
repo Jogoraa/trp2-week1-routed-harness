@@ -1,0 +1,10 @@
+Copperline router receipt - macbre__sql-metadata-625_interfa
+  routing on | engine llm | policy v1.4.1
+  12 model calls, 0 sub-tasks, 0 model switches, 0 effort changes
+  model mix:
+    anthropic/claude-sonnet-5-5          12 calls  $0.0735
+  cost: $0.0739  (cached input $0.0134, uncached input $0.0224, output $0.0378, decision engine $0.0004)
+  cache hit rate: 93.7%
+  pinned to anthropic/claude-sonnet-5-5: ~$0.0910  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 6727 ms | task wall clock 83 s
+  turn routing off: /route off
