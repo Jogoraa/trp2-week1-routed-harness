@@ -360,3 +360,24 @@ test("the cost ceiling's move down is not blocked by the no-switch rules (F-11)"
 	assert.equal(d.blockedBy, null);
 	assert.match(d.rule, /cost_ceiling/);
 });
+
+test("latency target: 3 slow calls lower effort on the same model; fast calls or low effort stay", () => {
+	const slow = features({ calls: 8, recentLatenciesSec: [70, 65, 80], lastPromptTokens: 30000, secondsSinceLastCall: 3 });
+	const d = decide(policy, { reason: "continuation", level: "session", previous: { tier: "strong", effort: "high" }, advice: null, features: slow, state: initialState(), estimate: estimator(slow) });
+	assert.equal(policy.latency_target_per_call_seconds, 60);
+	assert.equal(d.rule, "latency_target");
+	assert.deepEqual(d.choice, { tier: "strong", effort: "medium" });
+	// Under the target: stay.
+	const fast = { ...slow, recentLatenciesSec: [20, 30, 25] };
+	const d2 = decide(policy, { reason: "continuation", level: "session", previous: { tier: "strong", effort: "high" }, advice: null, features: fast, state: initialState(), estimate: estimator(fast) });
+	assert.deepEqual(d2.choice, { tier: "strong", effort: "high" });
+	assert.notEqual(d2.rule, "latency_target");
+	// Fewer than 3 calls measured: no average yet, stay.
+	const few = { ...slow, recentLatenciesSec: [90, 95] };
+	const d3 = decide(policy, { reason: "continuation", level: "session", previous: { tier: "strong", effort: "high" }, advice: null, features: few, state: initialState(), estimate: estimator(few) });
+	assert.notEqual(d3.rule, "latency_target");
+	// Already at the lowest effort: nothing to lower, and the model does not change for latency.
+	const d4 = decide(policy, { reason: "continuation", level: "session", previous: { tier: "mid", effort: "low" }, advice: null, features: slow, state: initialState(), estimate: estimator(slow) });
+	assert.deepEqual(d4.choice, { tier: "mid", effort: "low" });
+	assert.notEqual(d4.rule, "latency_target");
+});

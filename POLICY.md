@@ -36,6 +36,14 @@ below fires. The policy decides, in this order (`plugin/src/policy.ts` `decide`)
    within 8 calls, estimated before switching and logged. They never block a move made by a
    floor, a provider refusal or (from plugin 1.0.3) the cost ceiling.
 
+**Latency target: 60 seconds per model call** (`latency_target_per_call_seconds`). When no other
+rule fires and the last 3 calls averaged more than 60 seconds, the router lowers effort by one
+step and keeps the model, so the prompt cache stays valid. It never changes the model for speed,
+and it does nothing at low effort. Unit test: "latency target" in `plugin/tests/router.test.ts`.
+It has not fired in a real run. In the 798 routed tuning calls the median call took 3.1 s, the
+90th percentile 7.2 s and the slowest 56.9 s. Time per task is mostly the agent's own work
+(commands, tests), which this target does not cover.
+
 Sub-tasks (section 7) start in a fresh context, which is a cold cache anyway. The engine's
 advice on the spec sets their tier; with no confident advice they start on the cheap tier. The
 rules engine always answers with confidence 0.65 or more on a task text, so in practice the
