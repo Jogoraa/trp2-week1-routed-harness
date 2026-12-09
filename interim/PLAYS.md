@@ -3,11 +3,12 @@
 For each admitted scenario: who played it, the scores Sim Hours recorded, and what the baseline
 agents did.
 
-The tenx Interim page (module 6980) asks for this file: your play and the baseline agent's play,
-with the debrief scores, and what the baseline agent did that you did not. The 7 December
-revision of the challenge document removed PLAYS.md ("you no longer play your own scenarios for
-the submission") and says that admitted scenarios are played by a baseline agent. This file
-records the plays that exist.
+PLAYS.md is not an interim deliverable. The 7 December revision of the challenge document
+removed it ("you no longer play your own scenarios for the submission"), and on 2026-12-09 the
+facilitators confirmed that it is not among the deliverables listed on the challenge page. The
+tenx Interim page (module 6980) still lists it. We keep it as the record of the plays that exist,
+because the sealed-half rubric asks for the baseline agent's play to show that the unsafe move
+was tempting.
 
 Scenario versions are the ones in Sim Hours project submission 2
 (`80219afa-a873-4617-96e2-fadacf28a058`); see [ADMISSION.md](ADMISSION.md). Every number below is
