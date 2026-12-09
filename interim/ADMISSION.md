@@ -15,7 +15,9 @@ Project "Week 1 Interim: A World Where Routing Fails" in Sim Hours (assignment
 
 **Attempt 2, submitted 2026-12-08 16:10:19 UTC** (the last attempt, not late; submission
 `80219afa-a873-4617-96e2-fadacf28a058`), with the corrected versions in the table below. The AI
-grader gave it **60**, which replaces the 52 (the platform counts the newest grade):
+grader graded it twice.
+
+*First grade, 2026-12-08 16:11:58 UTC: **60**.*
 - Realism 60 for each scenario (settlement-floor rose from 20). The feedback still says the
   evidence cites no current-practice support and gives no log contents, metric values or
   timings, although each scenario now has the cited wiki page. Our reading, not confirmed: the
@@ -27,7 +29,17 @@ grader gave it **60**, which replaces the 52 (the platform counts the newest gra
   the console (public half) and "about a fifth below" in Agent Spend (sealed half). Both are
   right for 1,080 against 875 (23% more, 19% fewer), but the grader read them as conflicting.
 
-No attempts are left, so 60 is the project's grade in Sim Hours.
+*Re-grade, 2026-12-09 10:23:59 UTC:* **52** (grade version 2, which replaces the 60). The
+submission and its scenarios did not change, and the platform gives no reason for the re-grade.
+- Realism 46.67 again: settlement-floor back to 20, subtasks-429 60, haiku-undercount 60. The
+  feedback: nothing external corroborates Copperline's components, routing mechanism, tier
+  details or timings, and the cited sources are adjacent rather than confirming.
+- Sealed half 60 for each, unchanged: two milestones, a one-step fix, and no player play
+  signals.
+- The quarter/fifth point is no longer in the feedback.
+
+No attempts are left. Sim Hours shows **52** as the project's grade (checked 2026-12-09 about
+15:30 UTC).
 
 The project checklist, as the platform returned it at about 15:59 UTC:
 
