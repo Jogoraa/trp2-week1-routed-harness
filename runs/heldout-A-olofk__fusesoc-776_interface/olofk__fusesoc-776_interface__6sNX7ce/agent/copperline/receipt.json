@@ -1,0 +1,36 @@
+{
+  "config": "A",
+  "task_id": "olofk__fusesoc-776_interface",
+  "policy_version": "1.5.0",
+  "engine": "rules",
+  "routing": "off",
+  "calls": 4,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-sonnet-5-5",
+      "calls": 4,
+      "prompt_tokens": 20274,
+      "output_tokens": 1606,
+      "cost_usd": 0.034544
+    }
+  ],
+  "cost_usd": 0.034544,
+  "cost_split_usd": {
+    "cached_input": 0.001342,
+    "uncached_input": 0.017143,
+    "output": 0.01606,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.6617,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.03453,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 5,
+  "wall_clock_s": 13
+}

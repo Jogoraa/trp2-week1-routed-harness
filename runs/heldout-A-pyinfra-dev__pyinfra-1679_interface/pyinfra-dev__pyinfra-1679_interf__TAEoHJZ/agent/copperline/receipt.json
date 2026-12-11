@@ -1,0 +1,36 @@
+{
+  "config": "A",
+  "task_id": "pyinfra-dev__pyinfra-1679_interf",
+  "policy_version": "1.5.0",
+  "engine": "rules",
+  "routing": "off",
+  "calls": 3,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-sonnet-5-5",
+      "calls": 3,
+      "prompt_tokens": 20797,
+      "output_tokens": 1519,
+      "cost_usd": 0.039154
+    }
+  ],
+  "cost_usd": 0.039154,
+  "cost_split_usd": {
+    "cached_input": 0.001168,
+    "uncached_input": 0.022796,
+    "output": 0.01519,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.5615,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.039143,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 9,
+  "wall_clock_s": 14
+}

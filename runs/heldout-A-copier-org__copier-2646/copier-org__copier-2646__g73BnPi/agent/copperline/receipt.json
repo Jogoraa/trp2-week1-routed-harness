@@ -1,0 +1,36 @@
+{
+  "config": "A",
+  "task_id": "copier-org__copier-2646",
+  "policy_version": "1.5.0",
+  "engine": "rules",
+  "routing": "off",
+  "calls": 10,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-sonnet-5-5",
+      "calls": 10,
+      "prompt_tokens": 78441,
+      "output_tokens": 2601,
+      "cost_usd": 0.059355
+    }
+  ],
+  "cost_usd": 0.059355,
+  "cost_split_usd": {
+    "cached_input": 0.006781,
+    "uncached_input": 0.026564,
+    "output": 0.02601,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.8645,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.059318,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 16,
+  "wall_clock_s": 30
+}

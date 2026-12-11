@@ -1,0 +1,10 @@
+Copperline router receipt - pyinfra-dev__pyinfra-1679_interf
+  routing on | engine rules | policy v1.5.0
+  14 model calls, 0 sub-tasks, 0 model switches, 1 effort changes
+  model mix:
+    anthropic/claude-haiku-5-5           14 calls  $0.0117
+  cost: $0.0117  (cached input $0.0023, uncached input $0.0031, output $0.0063, decision engine $0.0000)
+  cache hit rate: 90.0%
+  pinned to anthropic/claude-sonnet-5-5: ~$0.2113  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 27 ms | task wall clock 100 s
+  turn routing off: /route off

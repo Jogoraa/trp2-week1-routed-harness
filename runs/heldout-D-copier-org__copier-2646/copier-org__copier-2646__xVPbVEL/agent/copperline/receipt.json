@@ -1,0 +1,43 @@
+{
+  "config": "D",
+  "task_id": "copier-org__copier-2646",
+  "policy_version": "1.5.0",
+  "engine": "rules",
+  "routing": "on",
+  "calls": 29,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 1,
+  "effort_changes": 1,
+  "model_mix": [
+    {
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "calls": 20,
+      "prompt_tokens": 442600,
+      "output_tokens": 3536,
+      "cost_usd": 0
+    },
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 9,
+      "prompt_tokens": 531665,
+      "output_tokens": 4756,
+      "cost_usd": 0.021491
+    }
+  ],
+  "cost_usd": 0.021491,
+  "cost_split_usd": {
+    "cached_input": 0.004117,
+    "uncached_input": 0.014996,
+    "output": 0.002378,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.7736,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.46825,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 102,
+  "wall_clock_s": 842
+}

@@ -1,0 +1,36 @@
+{
+  "config": "B",
+  "task_id": "pyinfra-dev__pyinfra-1679_interf",
+  "policy_version": "1.5.0",
+  "engine": "rules",
+  "routing": "off",
+  "calls": 87,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "calls": 87,
+      "prompt_tokens": 4327414,
+      "output_tokens": 40848,
+      "cost_usd": 0
+    }
+  ],
+  "cost_usd": 0,
+  "cost_split_usd": {
+    "cached_input": 0,
+    "uncached_input": 0,
+    "output": 0,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.9371,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 1.061409,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 147,
+  "wall_clock_s": 1381
+}

@@ -4,12 +4,15 @@ copperline-router is a plugin (an extension) for the Pi coding agent that picks 
 
 How it works, and its limits: [DESIGN.md](DESIGN.md). The policy in plain words: [POLICY.md](POLICY.md).
 
-**Held-out runs (rules updated 2026-12-07).** By Friday 2026-12-11 the program shares one list of
-SWE-rebench task ids, the same for every trainee. We commit it unchanged as `HELDOUT.md`. A
-(Sonnet 5.5 pinned), B (Nemotron pinned) and Best each run once on every id. Best is **D**: the
-router with the rules engine and policy 1.5.0, chosen from the tuning runs
-([docs/evidence/tuning/README.md](docs/evidence/tuning/README.md)). RESULTS.md reports those runs
-and nothing else. It also names the commit they ran from, which is tagged `heldout-run`.
+**Held-out runs (rules updated 2026-12-07).** On 2026-12-11 the program shared one list of five
+SWE-rebench task ids, the same for every trainee. It is committed unchanged as
+[`HELDOUT.md`](HELDOUT.md). A (Sonnet 5.5 pinned), B (Nemotron pinned) and Best each ran once on
+every id. Best is **D**: the router with the rules engine and policy 1.5.0, chosen from the tuning
+runs ([docs/evidence/tuning/README.md](docs/evidence/tuning/README.md)).
+[RESULTS.md](RESULTS.md) reports those runs and nothing else. They ran from commit `0b676ee`,
+tagged `heldout-run`. In short: A passed 2 of 5 for $0.28, B passed 1 of 5 for $0, and Best passed
+the same 2 as A for $0.05. Best was slower: its median time per task was 151 s, against A's 27 s.
+The one-page summary for Copperline is [MEMO.md](MEMO.md).
 
 ## Pinned versions
 
@@ -34,8 +37,11 @@ Into Pi 1.8.0, one command (inside the container or machine where Pi runs):
 pi install git:github.com/Jogoraa/trp2-week1-routed-harness
 ```
 
-This installs `main`. To install exactly what the held-out runs used, add `@heldout-run`, once
-that tag exists.
+This installs `main`. To install exactly what the held-out runs used, add the tag:
+
+```sh
+pi install git:github.com/Jogoraa/trp2-week1-routed-harness@heldout-run
+```
 
 The repository root is a Pi package (`package.json`, key `pi.extensions` → `plugin/src/index.ts`).
 Pi clones the repository, installs the one runtime dependency (`yaml` 2.8.1), and loads the router in
@@ -75,7 +81,7 @@ rerun, and the first try stays listed and flagged:
 A rate limit, a timeout or a network error counts as it ended. The figures in RESULTS.md come from:
 
 ```sh
-python -I eval/summarize_runs.py --split heldout --json eval/out/heldout-rows.json
+python -I eval/summarize_runs.py --split heldout --json docs/evidence/heldout/heldout-rows.json
 ```
 
 Docker must be running, and the keys come from `.env` (see below).

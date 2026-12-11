@@ -1,0 +1,36 @@
+{
+  "config": "B",
+  "task_id": "sigma67__ytmusicapi-909_interfac",
+  "policy_version": "1.5.0",
+  "engine": "rules",
+  "routing": "off",
+  "calls": 146,
+  "failed_calls": 59,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "calls": 146,
+      "prompt_tokens": 6583192,
+      "output_tokens": 23640,
+      "cost_usd": 0
+    }
+  ],
+  "cost_usd": 0,
+  "cost_split_usd": {
+    "cached_input": 0,
+    "uncached_input": 0,
+    "output": 0,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.9556,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 1.211255,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 591,
+  "wall_clock_s": 1601
+}

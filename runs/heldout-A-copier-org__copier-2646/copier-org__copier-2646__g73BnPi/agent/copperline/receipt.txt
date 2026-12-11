@@ -1,0 +1,10 @@
+Copperline router receipt - copier-org__copier-2646
+  routing off | engine rules | policy v1.5.0
+  10 model calls, 0 sub-tasks, 0 model switches, 0 effort changes
+  model mix:
+    anthropic/claude-sonnet-5-5          10 calls  $0.0594
+  cost: $0.0594  (cached input $0.0068, uncached input $0.0266, output $0.0260, decision engine $0.0000)
+  cache hit rate: 86.5%
+  pinned to anthropic/claude-sonnet-5-5: ~$0.0593  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 16 ms | task wall clock 30 s
+  turn routing off: /route off

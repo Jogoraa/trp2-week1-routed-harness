@@ -1,0 +1,11 @@
+Copperline router receipt - sigma67__ytmusicapi-909_interfac
+  routing on | engine rules | policy v1.5.0
+  16 model calls (1 failed), 0 sub-tasks, 2 model switches, 0 effort changes
+  model mix:
+    anthropic/claude-haiku-5-5           14 calls  $0.0149
+    nvidia/nvidia/nemotron-3-ultra-550b-a55b    2 calls  $0.0000
+  cost: $0.0149  (cached input $0.0039, uncached input $0.0061, output $0.0050, decision engine $0.0000)
+  cache hit rate: 83.4%
+  pinned to anthropic/claude-sonnet-5-5: ~$0.3076  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 29 ms | task wall clock 147 s
+  turn routing off: /route off

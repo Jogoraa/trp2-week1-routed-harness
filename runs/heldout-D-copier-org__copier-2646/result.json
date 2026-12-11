@@ -1,0 +1,40 @@
+{
+    "schema_version": 1,
+    "id": "32fadd4d-8b63-45cf-86c8-9243e0b07e03",
+    "started_at": "2026-12-11T17:55:08.945124",
+    "updated_at": "2026-12-11T18:31:47.641369",
+    "finished_at": "2026-12-11T18:31:47.641369",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "pi__copperline-router__swe-rebench/swe-rebench-leaderboard": {
+                "n_trials": 1,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 1.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "1.0": [
+                            "copier-org__copier-2646__xVPbVEL"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 974265,
+        "n_cache_tokens": 753643,
+        "n_output_tokens": 8292,
+        "cost_usd": 0.02149121
+    }
+}

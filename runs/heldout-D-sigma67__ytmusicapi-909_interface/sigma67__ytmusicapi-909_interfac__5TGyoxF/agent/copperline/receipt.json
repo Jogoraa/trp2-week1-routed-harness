@@ -1,0 +1,43 @@
+{
+  "config": "D",
+  "task_id": "sigma67__ytmusicapi-909_interfac",
+  "policy_version": "1.5.0",
+  "engine": "rules",
+  "routing": "on",
+  "calls": 16,
+  "failed_calls": 1,
+  "subtasks": 0,
+  "model_switches": 2,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 14,
+      "prompt_tokens": 435949,
+      "output_tokens": 10003,
+      "cost_usd": 0.014936
+    },
+    {
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "calls": 2,
+      "prompt_tokens": 28539,
+      "output_tokens": 86,
+      "cost_usd": 0
+    }
+  ],
+  "cost_usd": 0.014936,
+  "cost_split_usd": {
+    "cached_input": 0.003875,
+    "uncached_input": 0.006059,
+    "output": 0.005001,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.8342,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.307556,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 29,
+  "wall_clock_s": 147
+}

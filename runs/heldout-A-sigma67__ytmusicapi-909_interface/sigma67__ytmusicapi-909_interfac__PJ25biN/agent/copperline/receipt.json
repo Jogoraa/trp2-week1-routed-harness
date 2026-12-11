@@ -1,0 +1,36 @@
+{
+  "config": "A",
+  "task_id": "sigma67__ytmusicapi-909_interfac",
+  "policy_version": "1.5.0",
+  "engine": "rules",
+  "routing": "off",
+  "calls": 8,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 0,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-sonnet-5-5",
+      "calls": 8,
+      "prompt_tokens": 88738,
+      "output_tokens": 2891,
+      "cost_usd": 0.073441
+    }
+  ],
+  "cost_usd": 0.073441,
+  "cost_split_usd": {
+    "cached_input": 0.007388,
+    "uncached_input": 0.037143,
+    "output": 0.02891,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.8325,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.073412,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 38,
+  "wall_clock_s": 24
+}

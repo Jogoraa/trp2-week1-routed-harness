@@ -33,23 +33,18 @@ Counts come from the routed tuning runs: 67 counted D and E trials, 820 routed d
 | C-12 | **A policy change is replayed and judged by a rule fixed before the replay.** For 1.5.0, the predictions and the adoption rule were committed before the replay ran (REPLAY.md section 4). On all 67 trials, P4, P5 and P6a held, P6b failed, and the rule was met, so 1.5.0 was adopted. | **High** for the process: the commit times show the order. **Medium** for the benefit: 3 refusals and 7 switches fewer for +0.27% modelled cost, with unknown effect on outcomes. | REPLAY.md sections 4 to 6; `eval/replay/candidate-1.5.0-rc1-run2/` | `node eval/replay.ts --policy policy/candidates/routing-policy-1.5.0-rc1.yaml --configs D,E` |
 | C-13 | **Best is D (router, rules engine, policy 1.5.0), chosen from tuning before the held-out list was shared.** On the 11 tuning tasks, D's pass rate equalled A's on every task, and D cost 0.46 of A's per trial. The 95% interval of the cost difference is −$0.047 to −$0.006. | **Medium.** Only 11 tasks, with D run once per task. The policy was tuned on these tasks, and D is slower than A (median 129 s against 52 s per task). | [docs/evidence/tuning/README.md](docs/evidence/tuning/README.md); `tuning-paired.md`, `tuning-summary.md` | the two commands at the top of that README |
 
-## About results (filled from RESULTS.md after the held-out runs)
+## About results (held-out runs, 2026-12-11)
 
-Under the updated rules (2026-12-07), A, B and Best (D) each run once on every id in
-HELDOUT.md, the program's shared list. RESULTS.md reports those runs and nothing else.
+A, B and Best (D) each ran once on the five ids in HELDOUT.md, from commit `0b676ee` (tag
+`heldout-run`), between 12:25 and 17:33 UTC. Every figure comes from
+`python -I eval/summarize_runs.py --split heldout --json docs/evidence/heldout/heldout-rows.json`. That command
+needs no keys and makes no model calls. Its output is `docs/evidence/heldout/heldout-summary.md`.
 
-Every result claim below will be computed by
-`python -I eval/summarize_runs.py --split heldout --json …` from `runs/heldout-*/` and the
-decision records in them:
-
-- **Tasks passed out of the held-out total**, for A, B and Best.
-- **Cost per passed task at prices paid**, split into cached input, uncached input and output.
-- **Cache hit rate.**
-- **Median latency per LLM call.**
-- **Wall-clock time per task.**
-- **Number of model switches.**
-
-Confidence in a held-out comparison will be stated with the figure. Each configuration runs once
-per task, so differences of one or two tasks are within run-to-run noise. In tuning, A's three
-runs of one task disagreed on 1 of 12 tasks (mtplx-21: 2 of 3 passed). B's free tier can end a
-session on NVIDIA's 429; any such run is reported as it ended.
+| # | Claim | Confidence | Evidence | Check |
+|---|---|---|---|---|
+| C-14 | **Best passed the same held-out tasks as A: 2 of 5 (`copier`, `fusesoc`). B passed 1 of 5 (`fusesoc`).** | **High** for the counts: each is Harbor's verifier reward in `result.json`. **Low** for "routing loses nothing": with five tasks run once, no pass-rate drop is detectable (exact sign test, two-sided p = 0.5 even if Best had failed both of A's passes). | `runs/heldout-{A,B,D}-*/…/result.json`; RESULTS.md table | `python -I eval/summarize_runs.py --split heldout` (second table, Passed) |
+| C-15 | **Best cost 0.19 of A on the held-out tasks: $0.0534 against $0.2840.** Per passed task, $0.0267 against $0.1420. Per task the paired difference (Best − A) averaged −$0.0461 (95% interval −$0.0728 to −$0.0195, t = −4.81, 4 degrees of freedom). Best was cheaper on all five. | **High** for the amounts paid: the receipt equals Harbor's `cost_usd` for every trial. **Medium** for the ratio as a forecast: five tasks, and on three of them Best spent nothing or little because it stayed on the free tier or on Haiku. | `cost_usd` in each `agent/copperline/receipt.json`; `docs/evidence/heldout/heldout-rows.json` | `python -I eval/summarize_runs.py --split heldout` (Paid, total; per pass) |
+| C-16 | **Best was slower than A.** Median agent time per task: 151 s against 27 s (90th percentile 845 s against 36 s). Median latency per LLM call: 3.4 s against 2.5 s (B: 5.8 s). | **High** for the measured times (Harbor's agent execution span; call latency from each record's `actual.durationMs`). **Medium** that the free cheap tier is the cause. Best's slowest tasks spent most calls on Nemotron (`copier` 845 s, `hermes-webui` 563 s), while its three Haiku-first tasks took 104 to 151 s. | `agent_execution` in `result.json`; `latencies_ms` in `docs/evidence/heldout/heldout-rows.json` | same command, third table |
+| C-17 | **Cache hit rates: A 78.0%, B 93.7%, Best 86.1%.** Cost per passed task split: A $0.0111 cached input, $0.0784 uncached input, $0.0525 output; Best $0.0057, $0.0130, $0.0080. | **High**: computed from the provider-reported `cacheRead` and prompt tokens of every call. | `actual` in every record of `traces/heldout/` | same command, third table |
+| C-18 | **Best made 3 model switches on the held-out list, each named and priced in its record.** `copier` call 21: Nemotron to Haiku (`step_up:calls_without_progress`, switch estimated at $0.0052). `ytmusicapi` call 13: Haiku to Nemotron (`step_down:quiet_calls_with_progress`). Call 14: back to Haiku after NVIDIA's 429 (`provider_error:move_up`). It also made 6 effort changes. | **High** for what happened: every switch has its rule, its stay and switch estimates, and the provider's bill. **Medium** for the estimate: the `copier` switch was billed for 55,865 written tokens against 40,035 estimated (C-04, KNOWN_GAPS.md "Token counts differ between providers"). | `traces/heldout/D/copier-org__copier-2646/…xVPbVEL.jsonl` call 21; `…ytmusicapi…5TGyoxF.jsonl` calls 13 and 14 | `python -I eval/scenarios.py --before 2026-12-12T20:00:00Z --verbose` (SCN-04 line) |
+| C-19 | **`ytmusicapi-909` could not be passed on 2026-12-11 by any configuration.** Its reference solution, run by Harbor's oracle agent, failed the same 3 of 25 tests as A's patch. Those tests read YouTube Music's live API. | **High** for the day: the reference solution's verifier output is kept. **Low** for another day, since the live service changes. | `docs/evidence/heldout-oracle/`; `runs/heldout-A-sigma67__ytmusicapi-909_interface/…/verifier/test-stdout.txt` | compare the `FAILED` lines of the two `test-stdout.txt` files |

@@ -1,0 +1,36 @@
+{
+  "config": "D",
+  "task_id": "olofk__fusesoc-776_interface",
+  "policy_version": "1.5.0",
+  "engine": "rules",
+  "routing": "on",
+  "calls": 13,
+  "failed_calls": 0,
+  "subtasks": 0,
+  "model_switches": 0,
+  "effort_changes": 1,
+  "model_mix": [
+    {
+      "model": "anthropic/claude-haiku-5-5",
+      "calls": 13,
+      "prompt_tokens": 128821,
+      "output_tokens": 4698,
+      "cost_usd": 0.005241
+    }
+  ],
+  "cost_usd": 0.005241,
+  "cost_split_usd": {
+    "cached_input": 0.001149,
+    "uncached_input": 0.001743,
+    "output": 0.002349,
+    "engine": 0
+  },
+  "cache_hit_rate": 0.8917,
+  "pinned_estimate": {
+    "model": "anthropic/claude-sonnet-5-5",
+    "cost_usd": 0.093282,
+    "label": "ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path."
+  },
+  "decide_ms_total": 21,
+  "wall_clock_s": 108
+}

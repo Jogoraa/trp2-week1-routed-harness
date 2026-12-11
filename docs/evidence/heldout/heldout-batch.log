@@ -1,0 +1,28 @@
+2026-12-11 12:23:40 UTC  batch plan=A:1,B:1,D:1 tasks=5 split=heldout parallel=1 task_parallel=1 max_usd=15.0
+2026-12-11 12:23:40 UTC  task 1/5 nesquena__hermes-webui-330_interface: Ax1, Bx1, Dx1
+2026-12-11 12:23:40 UTC  nesquena__hermes-webui-330_interface: no Dockerfile in Harbor's task cache; Harbor will pull inside the build
+2026-12-11 12:29:29 UTC  done heldout-A-nesquena__hermes-webui-330_interface: exit 0, rewards ['0.0'] errors 0, cost $0.0775 (batch $0.0775)
+2026-12-11 12:41:48 UTC  done heldout-B-nesquena__hermes-webui-330_interface: exit 0, rewards ['0.0'] errors 0, cost $0.0000 (batch $0.0775)
+2026-12-11 12:54:54 UTC  done heldout-D-nesquena__hermes-webui-330_interface: exit 0, rewards ['0.0'] errors 0, cost $0.0000 (batch $0.0775)
+2026-12-11 12:54:54 UTC  task 2/5 pyinfra-dev__pyinfra-1679_interface: Ax1, Bx1, Dx1
+2026-12-11 12:54:54 UTC  pyinfra-dev__pyinfra-1679_interface: no Dockerfile in Harbor's task cache; Harbor will pull inside the build
+2026-12-11 13:05:30 UTC  done heldout-A-pyinfra-dev__pyinfra-1679_interface: exit 0, rewards ['0.0'] errors 0, cost $0.0392 (batch $0.1167)
+2026-12-11 13:32:04 UTC  done heldout-B-pyinfra-dev__pyinfra-1679_interface: exit 0, rewards ['0.0'] errors 0, cost $0.0000 (batch $0.1167)
+2026-12-11 13:36:29 UTC  done heldout-D-pyinfra-dev__pyinfra-1679_interface: exit 0, rewards ['0.0'] errors 0, cost $0.0117 (batch $0.1284)
+2026-12-11 13:36:29 UTC  task 3/5 copier-org__copier-2646: Ax1, Bx1, Dx1
+2026-12-11 13:36:29 UTC  copier-org__copier-2646: no Dockerfile in Harbor's task cache; Harbor will pull inside the build
+2026-12-11 13:47:51 UTC  done heldout-A-copier-org__copier-2646: exit 0, rewards ['1.0'] errors 0, cost $0.0594 (batch $0.1877)
+2026-12-11 14:51:35 UTC  done heldout-B-copier-org__copier-2646: exit 0, rewards ['0.0'] errors 1, cost $0.0000 (batch $0.1877)
+2026-12-11 14:52:20 UTC  heldout-D-copier-org__copier-2646: attempt 1 produced no result.json (exit 1); retrying
+2026-12-11 15:31:54 UTC  done heldout-D-copier-org__copier-2646: exit 0, rewards ['1.0'] errors 0, cost $0.0215 (batch $0.2092)
+2026-12-11 15:31:54 UTC  task 4/5 olofk__fusesoc-776_interface: Ax1, Bx1, Dx1
+2026-12-11 15:31:54 UTC  olofk__fusesoc-776_interface: no Dockerfile in Harbor's task cache; Harbor will pull inside the build
+2026-12-11 15:38:33 UTC  done heldout-A-olofk__fusesoc-776_interface: exit 0, rewards ['1.0'] errors 0, cost $0.0345 (batch $0.2438)
+2026-12-11 16:31:35 UTC  done heldout-B-olofk__fusesoc-776_interface: exit 0, rewards ['1.0'] errors 1, cost $0.0000 (batch $0.2438)
+2026-12-11 16:39:10 UTC  done heldout-D-olofk__fusesoc-776_interface: exit 0, rewards ['1.0'] errors 0, cost $0.0052 (batch $0.2490)
+2026-12-11 16:39:10 UTC  task 5/5 sigma67__ytmusicapi-909_interface: Ax1, Bx1, Dx1
+2026-12-11 16:39:10 UTC  sigma67__ytmusicapi-909_interface: no Dockerfile in Harbor's task cache; Harbor will pull inside the build
+2026-12-11 16:51:15 UTC  done heldout-A-sigma67__ytmusicapi-909_interface: exit 0, rewards ['0.0'] errors 0, cost $0.0734 (batch $0.3225)
+2026-12-11 17:22:57 UTC  done heldout-B-sigma67__ytmusicapi-909_interface: exit 0, rewards ['0.0'] errors 0, cost $0.0000 (batch $0.3225)
+2026-12-11 17:33:46 UTC  done heldout-D-sigma67__ytmusicapi-909_interface: exit 0, rewards ['0.0'] errors 0, cost $0.0149 (batch $0.3374)
+2026-12-11 17:33:46 UTC  batch finished, cost $0.3374

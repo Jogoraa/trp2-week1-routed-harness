@@ -1,0 +1,10 @@
+Copperline router receipt - nesquena__hermes-webui-330_inter
+  routing off | engine rules | policy v1.5.0
+  6 model calls, 0 sub-tasks, 0 model switches, 0 effort changes
+  model mix:
+    anthropic/claude-sonnet-5-5           6 calls  $0.0775
+  cost: $0.0775  (cached input $0.0056, uncached input $0.0532, output $0.0188, decision engine $0.0000)
+  cache hit rate: 72.4%
+  pinned to anthropic/claude-sonnet-5-5: ~$0.0775  [ESTIMATE - the same calls and token counts repriced on the pinned model with its cache warm between calls; a pinned run would have taken a different path.]
+  router decision time: 7 ms | task wall clock 25 s
+  turn routing off: /route off

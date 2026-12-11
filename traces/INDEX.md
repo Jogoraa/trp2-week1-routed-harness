@@ -4,6 +4,21 @@ Written by `eval/assemble_traces.py` from `runs/`. One file per trial, one recor
 
 | Split | Config | Task | Trial | Records | Plugin | Policy | Reward | Counted | File |
 |---|---|---|---|---|---|---|---|---|---|
+| heldout | A | copier-org__copier-2646 | g73BnPi | 10 | 1.0.4 | 1.5.0 | 1.0 | yes | traces/heldout/A/copier-org__copier-2646/copier-org__copier-2646__g73BnPi.jsonl |
+| heldout | A | nesquena__hermes-webui-330_interface | CFHJqWa | 6 | 1.0.4 | 1.5.0 | 0.0 | yes | traces/heldout/A/nesquena__hermes-webui-330_interface/nesquena__hermes-webui-330_inter__CFHJqWa.jsonl |
+| heldout | A | olofk__fusesoc-776_interface | 6sNX7ce | 4 | 1.0.4 | 1.5.0 | 1.0 | yes | traces/heldout/A/olofk__fusesoc-776_interface/olofk__fusesoc-776_interface__6sNX7ce.jsonl |
+| heldout | A | pyinfra-dev__pyinfra-1679_interface | TAEoHJZ | 3 | 1.0.4 | 1.5.0 | 0.0 | yes | traces/heldout/A/pyinfra-dev__pyinfra-1679_interface/pyinfra-dev__pyinfra-1679_interf__TAEoHJZ.jsonl |
+| heldout | A | sigma67__ytmusicapi-909_interface | PJ25biN | 8 | 1.0.4 | 1.5.0 | 0.0 | yes | traces/heldout/A/sigma67__ytmusicapi-909_interface/sigma67__ytmusicapi-909_interfac__PJ25biN.jsonl |
+| heldout | B | copier-org__copier-2646 | 7hoVYKB | 63 | 1.0.4 | 1.5.0 | 0.0 | yes | traces/heldout/B/copier-org__copier-2646/copier-org__copier-2646__7hoVYKB.jsonl |
+| heldout | B | nesquena__hermes-webui-330_interface | dmLwLeo | 44 | 1.0.4 | 1.5.0 | 0.0 | yes | traces/heldout/B/nesquena__hermes-webui-330_interface/nesquena__hermes-webui-330_inter__dmLwLeo.jsonl |
+| heldout | B | olofk__fusesoc-776_interface | HL7DZrE | 52 | 1.0.4 | 1.5.0 | 1.0 | yes | traces/heldout/B/olofk__fusesoc-776_interface/olofk__fusesoc-776_interface__HL7DZrE.jsonl |
+| heldout | B | pyinfra-dev__pyinfra-1679_interface | ckapvSo | 87 | 1.0.4 | 1.5.0 | 0.0 | yes | traces/heldout/B/pyinfra-dev__pyinfra-1679_interface/pyinfra-dev__pyinfra-1679_interf__ckapvSo.jsonl |
+| heldout | B | sigma67__ytmusicapi-909_interface | Qv26mRa | 146 | 1.0.4 | 1.5.0 | 0.0 | yes | traces/heldout/B/sigma67__ytmusicapi-909_interface/sigma67__ytmusicapi-909_interfac__Qv26mRa.jsonl |
+| heldout | D | copier-org__copier-2646 | xVPbVEL | 29 | 1.0.4 | 1.5.0 | 1.0 | yes | traces/heldout/D/copier-org__copier-2646/copier-org__copier-2646__xVPbVEL.jsonl |
+| heldout | D | nesquena__hermes-webui-330_interface | ShUxjjw | 34 | 1.0.4 | 1.5.0 | 0.0 | yes | traces/heldout/D/nesquena__hermes-webui-330_interface/nesquena__hermes-webui-330_inter__ShUxjjw.jsonl |
+| heldout | D | olofk__fusesoc-776_interface | WuczEfq | 13 | 1.0.4 | 1.5.0 | 1.0 | yes | traces/heldout/D/olofk__fusesoc-776_interface/olofk__fusesoc-776_interface__WuczEfq.jsonl |
+| heldout | D | pyinfra-dev__pyinfra-1679_interface | BPBckPt | 14 | 1.0.4 | 1.5.0 | 0.0 | yes | traces/heldout/D/pyinfra-dev__pyinfra-1679_interface/pyinfra-dev__pyinfra-1679_interf__BPBckPt.jsonl |
+| heldout | D | sigma67__ytmusicapi-909_interface | 5TGyoxF | 16 | 1.0.4 | 1.5.0 | 0.0 | yes | traces/heldout/D/sigma67__ytmusicapi-909_interface/sigma67__ytmusicapi-909_interfac__5TGyoxF.jsonl |
 | tuning | A | a2aproject__a2a-python-682_interface | M4V2CE6 | 5 | 1.0.0 | 1.4.0 | 1.0 | yes | traces/tuning/A/a2aproject__a2a-python-682_interface/a2aproject__a2a-python-682_inter__M4V2CE6.jsonl |
 | tuning | A | a2aproject__a2a-python-682_interface | m9Nix8B | 3 | 1.0.0 | 1.4.0 | 1.0 | yes | traces/tuning/A/a2aproject__a2a-python-682_interface/a2aproject__a2a-python-682_inter__m9Nix8B.jsonl |
 | tuning | A | a2aproject__a2a-python-682_interface | XyoVDZq | 3 | 1.0.0 | 1.4.0 | 1.0 | yes | traces/tuning/A/a2aproject__a2a-python-682_interface/a2aproject__a2a-python-682_inter__XyoVDZq.jsonl |
