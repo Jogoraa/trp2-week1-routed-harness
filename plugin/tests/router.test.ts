@@ -10,7 +10,7 @@ import { RulesEngine } from "../src/engines/rules.ts";
 import { LlmJudgeEngine, parseJudge } from "../src/engines/llm.ts";
 import { FALLBACK_PRICES, priceUsage } from "../src/prices.ts";
 import { buildReceipt } from "../src/receipt.ts";
-import { initialState, type Choice, type Price, type SessionFeatures } from "../src/types.ts";
+import { effortRank, initialState, tierRank, TIERS, type Choice, type Price, type SessionFeatures } from "../src/types.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const policy = loadPolicy(join(here, "..", "..", "policy", "routing-policy.yaml"));
@@ -393,4 +393,59 @@ test("latency target: 3 slow calls lower effort on the same model; fast calls or
 	const d4 = decide(policy, { reason: "continuation", level: "session", previous: { tier: "mid", effort: "low" }, advice: null, features: slow, state: initialState(), estimate: estimator(slow) });
 	assert.deepEqual(d4.choice, { tier: "mid", effort: "low" });
 	assert.notEqual(d4.rule, "latency_target");
+});
+
+// Floors bind the final choice, after the no-switch rules too (FAILURES.md F-15). Up to plugin 1.0.4
+// a no-switch rule could keep a call below a floor matched on that call, when the rule that proposed
+// the move (engine:raise, step_up) had already chosen the floor's tier, so the floor itself changed nothing.
+const paymentsPath = 'task\n{"path":"src/payments/settle.py"}';
+const migrationsPath = 'task\n{"path":"db/migrations/0042_add_column.py"}';
+const strongAdvice = { engine: "test", tier: "strong" as const, effort: "medium" as const, confidence: 0.9, rationale: "x", latencyMs: 0, costUsd: 0 };
+
+test("a floor matched as the engine raises to it is not blocked by max_model_switches (F-15)", () => {
+	const f = features({ calls: 12, floorHaystack: paymentsPath, lastPromptTokens: 20000, newTokensSinceLastCall: 300, secondsSinceLastCall: 5 });
+	const st = { ...initialState(), modelSwitches: 3, callsAtLastModelSwitch: 2 };
+	const d = decide(policy, { reason: "continuation", level: "session", previous: { tier: "mid", effort: "medium" }, advice: strongAdvice, features: f, state: st, estimate: estimator(f) });
+	assert.equal(d.floor, "payments-auth-secrets");
+	assert.equal(d.blockedBy, null);
+	assert.deepEqual(d.choice, { tier: "strong", effort: "medium" });
+});
+
+test("a floor matched as step_up reaches it is not blocked by min_calls_between_model_switches (F-15)", () => {
+	const f = features({ calls: 12, callsWithoutProgress: 10, floorHaystack: paymentsPath, lastPromptTokens: 20000, newTokensSinceLastCall: 300, secondsSinceLastCall: 5 });
+	const st = { ...initialState(), modelSwitches: 1, callsAtLastModelSwitch: 10 };
+	const d = decide(policy, { reason: "continuation", level: "session", previous: { tier: "mid", effort: "high" }, advice: null, features: f, state: st, estimate: estimator(f) });
+	assert.match(d.rule, /^step_up:calls_without_progress/);
+	assert.equal(d.blockedBy, null);
+	assert.equal(d.choice.tier, "strong");
+});
+
+test("a blocked step-down keeps the model but still meets the floor's effort (F-15)", () => {
+	// strong/low steps down to mid/medium, which meets the migrations floor (mid/medium), so the floor
+	// changes nothing. The no-switch rule then keeps strong, and the kept effort must rise to medium.
+	const f = features({ calls: 30, quietCallsWithProgress: 12, floorHaystack: migrationsPath, lastPromptTokens: 40000, newTokensSinceLastCall: 500, secondsSinceLastCall: 5 });
+	const st = { ...initialState(), modelSwitches: 1, callsAtLastModelSwitch: 28 };
+	const d = decide(policy, { reason: "continuation", level: "session", previous: { tier: "strong", effort: "low" }, advice: null, features: f, state: st, estimate: estimator(f) });
+	assert.equal(d.floor, "data-migrations");
+	assert.match(d.blockedBy ?? "", /too_soon/);
+	assert.deepEqual(d.choice, { tier: "strong", effort: "medium" });
+});
+
+test("no combination of proposer, switch state and floor leaves the final choice below the floor (F-15)", () => {
+	const efforts = ["low", "medium", "high"] as const;
+	const floors: Record<string, { tier: Choice["tier"]; effort: Choice["effort"] } | null> = { none: null, [paymentsPath]: { tier: "strong", effort: "medium" }, [migrationsPath]: { tier: "mid", effort: "medium" } };
+	const states = [initialState(), { ...initialState(), modelSwitches: 3, callsAtLastModelSwitch: 2 }, { ...initialState(), modelSwitches: 1, callsAtLastModelSwitch: 11 }];
+	const signals: Partial<SessionFeatures>[] = [{}, { callsWithoutProgress: 10 }, { quietCallsWithProgress: 12 }, { failedCommandsInARow: 3 }];
+	const advices = [null, strongAdvice, cheapAdvice()];
+	let cases = 0;
+	for (const prevTier of TIERS) for (const prevEffort of efforts) for (const [hay, floor] of Object.entries(floors)) for (const st of states) for (const sig of signals) for (const advice of advices) for (const reason of ["continuation", "retry"] as const) {
+		const f = features({ calls: 12, floorHaystack: hay === "none" ? "task" : hay, lastPromptTokens: 30000, newTokensSinceLastCall: 400, secondsSinceLastCall: 5, ...sig });
+		const d = decide(policy, { reason, level: "session", previous: { tier: prevTier, effort: prevEffort }, advice, features: f, state: st, estimate: estimator(f) });
+		cases++;
+		if (!floor) continue;
+		const at = `${prevTier}/${prevEffort} ${JSON.stringify(sig)} switches=${st.modelSwitches} advice=${advice?.tier ?? "none"} ${reason}: ${d.rule} -> ${d.choice.tier}/${d.choice.effort}`;
+		assert.ok(tierRank(d.choice.tier) >= tierRank(floor.tier), `tier below floor: ${at}`);
+		assert.ok(effortRank(d.choice.effort) >= effortRank(floor.effort), `effort below floor: ${at}`);
+	}
+	assert.equal(cases, 3 * 3 * 3 * 3 * 4 * 3 * 2);
 });

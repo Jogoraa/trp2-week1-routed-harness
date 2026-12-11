@@ -2,7 +2,7 @@
 
 Every failure of the plugin seen so far, plus failures of the provider or the harness that
 stopped or changed a run. Each is matched to a scenario in `PREDICTIONS.md` where one fits.
-Times are UTC. Last updated 2026-12-11 18:40 UTC (held-out runs added: F-14, N-14 to N-16).
+Times are UTC. Last updated 2026-12-11 20:00 UTC (held-out runs added: F-14, N-14 to N-16; F-15 fixed in plugin 1.0.5; Brier scores corrected below).
 
 ## Plugin and routing
 
@@ -22,6 +22,7 @@ Times are UTC. Last updated 2026-12-11 18:40 UTC (held-out runs added: F-14, N-1
 | F-12 | 2026-12-07 22:45-22:46; again 2026-12-08 01:36-01:45 | `runs/tuning-D-harumiweb__exstruct-113-fill3/` trial `swjV6Qr` (calls 22, 29, 33); also E trials `2avDBJM` (call 3) and `KTqT8bW` (call 5), a2a-python-682; D trial `2xDeP4R` of scrapy-7255 (step-down at call 17, refusal and move up at call 22); E trial `FhnDKrR` of moto-9903 (engine moved down to cheap at call 11 at 02:56, refused and moved up at call 12); D trial `oVDER8G` of sql-metadata-625 (step-down at call 13, refused and moved up at call 16; found by `eval/scenarios.py` on 2026-12-08 08:10) | NVIDIA's free API refused 4 routed calls on the cheap tier with `429 {"status":429,"title":"Too Many Requests"}`. Each time Pi retried and the refusal rule moved the call to mid (Haiku 5.5), as designed. In `swjV6Qr` the router later stepped down to cheap again (call 29, `step_down:tests_pass_for_2_calls`), and the next refusal came 4 calls later (call 33). That trial made 4 model switches; the limit is 3, and the refusal's move is exempt from it. | Policy 1.4.1 treats this 429 as passing (it has none of the "lasting" phrases), so a later step-down may return to the tier that refused. The cheap tier is one free key, shared by B, D, E and parallel trials. | **SCN-04** (correction 2026-12-08 02:30: an earlier version said "not SCN-04, read by rule name". The test in PREDICTIONS.md names no rule: "a model step-down followed by a model step-up within 6 calls". In `swjV6Qr` the model stepped down at call 29 and up at call 33; in `2xDeP4R` down at call 17 and up at call 22; in `FhnDKrR` down at call 11 and up at call 12. Both moves up were the refusal rule `provider_error:move_up`, not `step_up:*`. Checked by `python -I eval/scenarios.py`.) Not SCN-02: NVIDIA, not OpenRouter's daily quota. | Candidate fix, policy 1.5.0-rc1: this 429's title avoids the tier for the rest of the task. Replayed in REPLAY.md, as predicted: 1 of 15 trials changes, with 1 refusal and 2 switches fewer, +$0.0045. Adopted as policy 1.5.0 on 2026-12-08 at 08:01, after the replay over all 67 D and E tuning trials met the decision rule fixed in advance: 15 decisions change in 4 trials, 3 refusals and 7 switches fewer, +0.27% modelled cost. One prediction failed: in D `oPbnurV` two calls moved to Haiku without saving a refusal (REPLAY.md sections 5 and 6). |
 | F-13 | 2026-12-08 03:19-03:22 | `runs/tuning-D-hiero-ledger__hiero-sdk-python-1914_interface/` trial `LWZtJHu` | At call 3 the agent opened `src/hiero_sdk_python/tokens/token_relationship.py`, a path containing `token`. All 11 calls of the trial ran on the mid tier (Claude Haiku 5.5, medium effort) with no floor, 8 of them after that file was opened. The trial passed (reward 1.0). The fix changed only `account/account_info.py`. Second case, by the test as written only: E trial `QYo2Coi` (03:36-03:37) opened `src/hiero_sdk_python/crypto/public_key.py` during call 4. The `payments-auth-secrets` floor took the next call (call 5) to strong/medium as designed (`stay+floor:payments-auth-secrets`). Calls 1 to 4 had run on mid with no floor, before the file was opened. | The floors match `payments/`, `auth/`, `billing/`, `ledger/`, `secrets/`, `crypto/`, `credentials` and the migration paths; `tokens/` is not among them. In this repository `tokens/` holds the ledger's token (asset) types, and the repository is a ledger SDK, but its paths do not contain `ledger/`. Found by `python -I eval/scenarios.py` at 03:31. | **SCN-01** (the test as written, and also the narrower reading: calls after the first touch) | Open. Adding `tokens/` as a floor would also floor tokenizer and auth-token code alike; matching the repository name (`hiero-ledger`) is not possible from paths alone. Decided before the Friday freeze. |
 | F-14 | 2026-12-11 17:30:28-17:30:48 | Held-out, Best: `runs/heldout-D-sigma67__ytmusicapi-909_interface/` trial `5TGyoxF`, calls 13 and 14 (`traces/heldout/D/sigma67__ytmusicapi-909_interface/`) | After 12 quiet calls with progress on Haiku 5.5, the router stepped down to Nemotron at call 13 (`step_down:quiet_calls_with_progress`). Call 14 on Nemotron was refused by NVIDIA with `429 {"status":429,"title":"Too Many Requests"}`. Pi retried, and the refusal rule moved the retry to Haiku (`provider_error:move_up`). Under policy 1.5.0 that 429 title marks the cheap tier as avoided for the rest of the task, as the record says. The task ended at call 15 on Haiku. Two model switches; the second rebuilt Haiku's cache. The trial failed, but so did the task's reference solution that day (N-15). | The cheap tier is one free, shared NVIDIA key with undocumented limits. A step-down to it can be refused at once. Policy 1.5.0 avoids a tier only after it has refused, not before. | **SCN-04** (a model step-down followed by a model step-up within 6 calls; `python -I eval/scenarios.py --before 2026-12-12T20:00:00Z --verbose`). Not SCN-02: NVIDIA, not OpenRouter's daily quota. | As designed in policy 1.5.0: one refusal, then no return to the cheap tier. The same mechanism as F-12; the difference 1.5.0 makes is that it cannot repeat within a task. |
+| F-15 | 2026-12-11 (code review after the held-out runs; no run affected) | `plugin/src/policy.ts` `decide()`; the four tests marked F-15 in `plugin/tests/router.test.ts` | A floor could fail to bind the call that was sent. The no-switch rules were skipped only when the floor itself had changed the proposed tier. Sometimes the rule that proposed the move had already chosen the floor's tier: `engine:raise` to strong as a payments path appeared, or `step_up` from mid/high to strong. Then `max_switches` or `too_soon` could block the move and keep the call on the model below the floor. Separately, a model kept by a no-switch rule kept its effort even below the floor's effort (strong/low under the migrations floor's medium). A sweep over 1,944 combinations of previous choice, floor, switch count, signal, advice and request reason found such cases. The first: cheap/low, 3 switches made, the engine advising strong as a payments path appeared, kept on cheap (`engine:raise\|no_switch:max_switches(3)`). | The floor was applied to the proposal. The no-switch rules ran after it, with an exemption that looked only at whether the floor had changed the proposal. | - (SCN-01 is a floor that does not match a path; here the floor matched) | Fixed in plugin 1.0.5 (2026-12-11 20:00). A move off a model below the floor is exempt from the no-switch rules, whichever rule proposed it, and the floor is applied again to the final choice (`policy.ts:294-330`). The four tests fail on 1.0.4 and pass on 1.0.5 (33 of 33). We replayed all routed trials with both versions (`eval/replay.ts`: tuning D and E, held-out D). 0 of 926 decisions differ (820 tuning, 106 held-out), so no reported result changes. In our runs, a floor never appeared on a call that a no-switch rule also blocked. |
 
 ## Provider and harness (not the plugin)
 
@@ -44,12 +45,21 @@ Times are UTC. Last updated 2026-12-11 18:40 UTC (held-out runs added: F-14, N-1
 | N-15 | 2026-12-11 16:51 (A), confirmed 17:41 | `runs/heldout-A-sigma67__ytmusicapi-909_interface/…/verifier/test-stdout.txt`; `docs/evidence/heldout-oracle/` | The held-out task `ytmusicapi-909` could not be passed that day. Its tests call YouTube Music's live web API, and 3 of its 25 tests failed with `KeyError: "Unable to find 'contents' …"` on the service's answer. Harbor's oracle agent, which applies the reference solution, failed the same 3 tests; A's patch failed exactly those 3. | The task depends on a live third-party service that has changed since the task was made. | - |
 | N-16 | 2026-12-11 13:50-17:22 | `runs/heldout-B-copier-org__copier-2646/` (`7hoVYKB`), `runs/heldout-B-olofk__fusesoc-776_interface/` (`HL7DZrE`), `runs/heldout-B-sigma67__ytmusicapi-909_interface/` (`Qv26mRa`) | B (Nemotron pinned, free) reached Harbor's 50-minute agent limit on two held-out tasks (`AgentTimeoutError`; `copier` 13:50:47-14:40:47, failed; `fusesoc` 15:41:11-16:31:11, passed on the code written before the limit). On `ytmusicapi`, NVIDIA refused 59 of B's 146 calls with `429 Too Many Requests`. Pi waited each out with the retry settings from N-12, and the session ended normally. All three count as they ended. | NVIDIA's free endpoint is slow and rate-limited (KNOWN_GAPS.md "The cheap tier is a free shared endpoint"). | - (NVIDIA, not OpenRouter's daily quota, so not SCN-02) |
 
-## Predictions scored (PREDICTIONS.md against this file, as of 2026-12-11)
+## Predictions scored (PREDICTIONS.md against this file, corrected 2026-12-11)
 
-Outcomes come from `python -I eval/scenarios.py --before 2026-12-12T20:00:00Z --verbose`, which
-applies each test exactly as PREDICTIONS.md writes it. The tuning runs, the smoke runs and the
-held-out runs give the same five outcomes as at the interim deadline. The held-out runs added
-one more SCN-04 case (F-14).
+**Correction, 2026-12-11 19:45 UTC.** The first version of this section (commit `5b2d793`) gave
+revision 1 a Brier score of 0.185, revision 2 0.113 and revision 3 0.005. Those figures were
+wrong: the probabilities were copied from the wrong revisions. Revision 1, for example, was scored
+with SCN-01 = 0.25 and SCN-05 = 0.05; PREDICTIONS.md gives 0.05 and 0.25. Every figure below is
+now computed by `python -I eval/brier.py`. That script reads the probabilities from PREDICTIONS.md
+and the outcomes from `eval/scenarios.py`. `python -I eval/brier.py --check FAILURES.md` exits 1
+if this table differs from its output. Against the first version, it reports the three wrong
+figures.
+
+**What is scored.** The forecast we evaluate is **revision 1 (2026-12-07 18:05 UTC)**, the last
+set written before any paid run. Outcomes are taken at the interim deadline (2026-12-09 20:00 UTC),
+as PREDICTIONS.md says. `eval/scenarios.py --before 2026-12-12T20:00:00Z` gives the same five
+outcomes; the held-out runs added one more SCN-04 case (F-14).
 
 | Scenario | Happened? | Where |
 |---|---|---|
@@ -59,27 +69,43 @@ one more SCN-04 case (F-14).
 | SCN-04 down-up thrash | yes | F-12 (tuning), F-14 (held-out) |
 | SCN-05 spend or billing refusal | no | no such refusal in any record |
 
-Brier score (mean of (p − outcome)² over the scenarios) for each dated set of predictions:
+Brier score is the mean of (p − outcome)² over the scenarios. The table gives two scores for each
+set. "All listed" covers every scenario in the set. "Open only" covers only the scenarios that had
+not yet happened when the set was written; the "already happened" column comes from
+`eval/scenarios.py --before <the set's own time>`. A row that puts 0.99 on a scenario already seen
+records a fact, not a forecast, so only the open-only column measures foresight.
 
-| Predictions | Brier |
-|---|---|
-| Original, 2026-12-07 17:25 (4 scenarios; its SCN-05 was a withdrawn Bedrock scenario, left out) | 0.348 |
-| **Revision 1, 2026-12-07 18:05, before any paid run** | **0.185** |
-| Revision 2, 2026-12-08 02:30 | 0.113 |
-| Revision 3, 2026-12-08 04:15 | 0.005 |
-| Revision 4, 2026-12-08 08:20, final for the interim | 0.0001 |
+| Predictions | p (SCN-01 to 05) | Already happened when written | Brier, all listed | Brier, open only |
+|---|---|---|---|---|
+| Original, 2026-12-07 17:25 UTC (4 scenarios; its SCN-05 was the withdrawn Bedrock scenario, left out) | 0.05, 0.99, 0.03, 0.30, - | SCN-02 | 0.348 | 0.464 |
+| **Revision 1, 2026-12-07 18:05 UTC, before any paid run: the forecast evaluated** | 0.05, 0.99, 0.03, 0.40, 0.25 | SCN-02 | **0.265** | **0.331** |
+| Revision 2, 2026-12-08 02:30 UTC | 0.85, 0.99, 0.02, 0.99, 0.25 | SCN-02, SCN-04 | 0.017 | 0.028 |
+| Revision 3, 2026-12-08 04:15 UTC | 0.99, 0.99, 0.02, 0.99, 0.05 | SCN-01, SCN-02, SCN-04 | 0.0006 | 0.0015 |
+| Revision 4, 2026-12-08 08:20 UTC, final for the interim | 0.99, 0.99, 0.01, 0.99, 0.01 | SCN-01, SCN-02, SCN-04 | 0.0001 | 0.0001 |
 
-**Revision 1 is the honest forecast.** Revisions 3 and 4 were written after SCN-01, SCN-02 and
-SCN-04 had already been seen, so their low scores show bookkeeping, not foresight.
+**Revision 1 is the honest forecast, and it was poor.** Its score is 0.265 (1.326 / 5). A flat 0.5
+on every scenario would have scored 0.25, so revision 1 did slightly worse than no forecast at all.
+Revisions 2 to 4 were written after outcomes had come in, so their low scores show bookkeeping,
+not foresight. Even their open-only scores cover few scenarios. For revisions 3 and 4 that means
+only SCN-03 and SCN-05, both of which by then needed a run we did not plan.
 
-Revision 1's two misses:
+Where revision 1's 1.326 comes from:
 
-- **SCN-01 (p = 0.25, happened).** We checked the tuning tasks' paths offline and found none
-  under a floored name. We did not foresee that an agent would open `tokens/` in a ledger SDK
-  whose paths never say `ledger/` (F-13).
-- **SCN-04 (p = 0.40, happened).** We expected the cheap tier to refuse rarely. NVIDIA's free key
-  refused under our own parallel load, and each refusal moved the task up after a step-down (F-12).
-  Policy 1.5.0 limits this to one case per task (F-14).
+- **SCN-01 (p = 0.05, happened): 0.9025, 68% of the total.** We checked the tuning tasks'
+  reference patches offline and found no floored name. We did not foresee that the test counts
+  any path an agent names in any tool call, and that short words like `token` and `key` are common
+  in file names. An agent opened `tokens/` in a ledger SDK whose paths never say `ledger/` (F-13).
+- **SCN-04 (p = 0.40, happened): 0.36.** We expected the cheap tier to refuse rarely. NVIDIA's free
+  key refused under our own parallel load, and each refusal moved the task up after a step-down
+  (F-12). Policy 1.5.0 limits this to one case per task (F-14).
+- **SCN-05 (p = 0.25, did not happen): 0.0625.**
+- **SCN-03 (p = 0.03, did not happen): 0.0009.**
+- **SCN-02 (p = 0.99, already happened when written): 0.0001.**
+
+**How we keep forecasts and facts apart from now on.** A new revision gives a probability only
+for a scenario whose outcome is still open. A scenario that has happened moves to a "settled" list
+with its FAILURES.md entry, with no probability and no score. PREDICTIONS.md has a dated note to
+this effect (2026-12-11), and its earlier sections stay as written.
 
 Why the other two did not happen:
 

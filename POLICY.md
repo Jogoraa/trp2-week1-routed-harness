@@ -34,7 +34,12 @@ below fires. The policy decides, in this order (`plugin/src/policy.ts` `decide`)
 5. **No-switch rules** (section 6) can keep the current model: at least 4 calls between model
    switches and at most 3 per task; a down-switch on a warm cache must pay back its cache rebuild
    within 8 calls, estimated before switching and logged. They never block a move made by a
-   floor, a provider refusal or (from plugin 1.0.3) the cost ceiling.
+   floor, a provider refusal or (from plugin 1.0.3) the cost ceiling, nor (from plugin 1.0.5)
+   any move off a model below the floor, whichever rule proposed it.
+6. **The floor again**, on the final choice: a model the no-switch rules kept is raised to the
+   floor's effort. Nothing changes the choice after this, so a floor binds the call that is sent.
+   Up to plugin 1.0.4 a no-switch rule could keep a call below a floor that appeared on that
+   call, when the engine or a step-up had already proposed the floor's tier (FAILURES.md F-15).
 
 **Latency target: 60 seconds per model call** (`latency_target_per_call_seconds`). When no other
 rule fires and the last 3 calls averaged more than 60 seconds, the router lowers effort by one

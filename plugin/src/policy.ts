@@ -298,7 +298,11 @@ export function decide(p: Policy, i: DecideInput): PolicyDecision {
 	const est = i.estimate(prev, proposed);
 	// Forced moves (a floor, a provider refusal, an unavailable tier, the cost ceiling) are not subject
 	// to no-switch rules. Up to plugin 1.0.2 the ceiling's move down could be blocked (FAILURES.md F-11).
-	if (i.level === "session" && i.reason !== "direct" && prev && proposed.tier !== prev.tier && !floorForced && !providerForced && !avoidForced && !ceilingHit) {
+	// A move off a model below the floor is forced whichever rule proposed it. Up to plugin 1.0.4 only a
+	// move the floor itself made was exempt, so an engine:raise or step_up that had already chosen the
+	// floor's tier could be blocked, leaving the call below the floor (FAILURES.md F-15).
+	const leavesBelowFloor = !!prev && !!floorTier && tierRank(prev.tier) < tierRank(floorTier);
+	if (i.level === "session" && i.reason !== "direct" && prev && proposed.tier !== prev.tier && !floorForced && !leavesBelowFloor && !providerForced && !avoidForced && !ceilingHit) {
 		const goingDown = tierRank(proposed.tier) < tierRank(prev.tier);
 		const sinceSwitch = f.calls - i.state.callsAtLastModelSwitch;
 		if (i.state.modelSwitches >= p.no_switch.max_model_switches_per_task) blockedBy = `no_switch:max_switches(${i.state.modelSwitches})`;
@@ -311,6 +315,17 @@ export function decide(p: Policy, i: DecideInput): PolicyDecision {
 			const effortOnly = goingDown ? prev.effort : (stepUp(p, prev)?.tier === prev.tier ? stepUp(p, prev)!.effort : prev.effort);
 			choice = { tier: prev.tier, effort: effortOnly };
 			because += `; but ${blockedBy.replace("no_switch:", "the no-switch rule ")} kept ${prev.tier}`;
+		}
+	}
+
+	// The floor binds the final choice, not only the proposal: a model kept by a no-switch rule still
+	// gets the floor's effort (FAILURES.md F-15). Nothing after this line changes the choice.
+	if (floorTier && floorEffort) {
+		const t = maxTier(choice.tier, floorTier);
+		const e = clampEffort(p, maxEffort(choice.effort, floorEffort));
+		if (t !== choice.tier || e !== choice.effort) {
+			because += `; the floor "${floorName}" holds after the no-switch rules, so ${t}/${e}`;
+			choice = { tier: t, effort: e };
 		}
 	}
 

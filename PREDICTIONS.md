@@ -13,6 +13,23 @@ everything in `runs/` and `docs/evidence/` (F's runs included, though F came lat
 Every revision is a new dated section; older ones stay as written. The Brier score can be taken
 on any of them; we will report it for each after the deadline.
 
+## Note, 2026-12-11 19:45 UTC: which revision is scored (no number changed)
+
+- **The forecast we evaluate is revision 1 (2026-12-07 18:05 UTC),** the last set written before
+  any paid run.
+- **Its Brier score is 0.265** over all five scenarios, and 0.331 over the four whose outcome was
+  still open when it was written. A flat 0.5 would have scored 0.25.
+- **Where these come from:** `python -I eval/brier.py` computes them from the tables below and
+  the outcomes of `eval/scenarios.py` at the interim deadline. FAILURES.md "Predictions scored"
+  gives the figures for every set.
+- **Correction:** that section first gave revision 1 0.185, a figure scored with the wrong
+  revision's probabilities. It is corrected there.
+- **Rows that record facts:** revisions 2 to 4 stay as written. Where they put 0.99 on a scenario
+  that had already happened (SCN-02 throughout, SCN-04 from revision 2, SCN-01 from revision 3),
+  the row records a fact, not a forecast.
+- **From now on:** any later revision gives probabilities only for scenarios still open, and lists
+  the settled ones separately, with no score.
+
 ## Note, 2026-12-08 13:45 UTC: the scenarios loaded in Sim Hours (no number changed)
 
 Three scenarios are now admitted in Sim Hours (interim/ADMISSION.md). Each keeps the symptom of
