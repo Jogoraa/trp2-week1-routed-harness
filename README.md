@@ -92,7 +92,7 @@ python -I harbor_adapter/run_config.py --config D --tasks tasks/tuning.txt --rep
 |---|---|
 | `--config` | `A`, `B`, `D`, `E` or `F` (and the smoke configurations `S1`, `S2`) |
 | `--tasks` | a file with one task name per line; lines starting with `#` are skipped |
-| `--split` | `tuning` (default; dataset `swe-rebench/swe-rebench-leaderboard`) or `heldout` (`ibragim-badertdinov/swe-rebench-07-2026`) |
+| `--split` | `tuning` (default; dataset `swe-rebench/swe-rebench-leaderboard`) or `heldout` (the same dataset; the ids come from `HELDOUT.md`) |
 | `--repeats` | samples per task (Harbor's `-k`), default 1 |
 | `--concurrency` | trials at once (Harbor's `-n`), default 1 |
 | `--only` | run only these task names from the list |

@@ -9,6 +9,8 @@ The newest window (15 May - 1 July 2026, 111 tasks) is published as a separate H
 
 Note: the tuning tasks are all Python; the held-out window spans Go, Java, Python, Rust and TypeScript. This shift is disclosed in KNOWN_GAPS.md.
 
+**Update 2026-12-11 (after tuning).** The shared held-out list (HELDOUT.md) did not come from `ibragim-badertdinov/swe-rebench-07-2026`. Its five tasks are from `swe-rebench/swe-rebench-leaderboard`, the dataset above: all Python, created 2026-04-12 to 2026-05-07, none of them in this list. The two lines above are kept as written before tuning; `--split heldout` now points at the leaderboard dataset.
+
 | # | Task | Created | FAIL_TO_PASS tests | Gold patch lines | Interface task | In F subset |
 |---|---|---|---|---|---|---|
 | 1 | `a2aproject__a2a-python-682_interface` | 2026-02-11 | 2 | 33 | yes | yes |
